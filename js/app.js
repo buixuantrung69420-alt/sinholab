@@ -115,7 +115,7 @@ function presentModal(backdropId, modalId) {
   const md = document.getElementById(modalId);
   if (!bd || !md) return;
   bd.classList.remove('hidden', 'anim-fade-out', 'anim-fade-in');
-  md.classList.remove('hidden', 'anim-modal-out', 'anim-modal-in');
+  md.classList.remove('hidden', 'anim-modal-out', 'anim-modal-in', 'anim-modal-shake');
   void md.offsetWidth;
   bd.classList.add('anim-fade-in');
   md.classList.add('anim-modal-in');
@@ -129,7 +129,7 @@ function dismissModal(backdropId, modalId, onDone) {
     return;
   }
   bd.classList.remove('anim-fade-in');
-  md.classList.remove('anim-modal-in');
+  md.classList.remove('anim-modal-in', 'anim-modal-shake');
   bd.classList.add('anim-fade-out');
   md.classList.add('anim-modal-out');
   setTimeout(() => {
@@ -1001,9 +1001,9 @@ function closeQuizModal(fromUser = false) {
     LabAudio.playLockBump();
     const md = document.getElementById('quizModal');
     if (md) {
-      md.classList.remove('anim-shake');
+      md.classList.remove('anim-modal-in', 'anim-modal-shake');
       void md.offsetWidth;
-      md.classList.add('anim-shake');
+      md.classList.add('anim-modal-shake');
     }
     showToast('Em cần hoàn thành hết câu hỏi tổng kết trước khi đóng!', 'warn');
     return;

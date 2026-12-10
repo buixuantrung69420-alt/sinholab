@@ -1361,3 +1361,13 @@ html[data-theme="dark"] .ryo-sketch-img {
 .kn-list strong {
   color: var(--text-primary);
 }
+
+@keyframes modalShake {
+  0%, 100% { transform: translate3d(-50%, -50%, 0); }
+  20% { transform: translate3d(calc(-50% - 7px), -50%, 0); }
+  45% { transform: translate3d(calc(-50% + 7px), -50%, 0); }
+  70% { transform: translate3d(calc(-50% - 4px), -50%, 0); }
+}
+.anim-modal-shake {
+  animation: modalShake 0.34s ease-in-out forwards;
+}
