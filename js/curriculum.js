@@ -78,6 +78,12 @@ const EASTER_EGGS = [
     hint: 'Bài 26 (TN2): Hơ bật lửa dưới đáy ống nghiệm chứa cồn khan...',
     desc: 'Nhiệt độ gần 78°C làm cồn sôi sục, tăng tốc phản ứng với Natri và dễ cháy hơi cồn ở miệng ống.'
   },
+  {
+    id: 'bench_alcohol_spill', lesson: 'Bài 26',
+    title: 'Vũng cồn khan trên mặt bàn',
+    hint: 'Bài 26 (TN2): Mở nắp chai cồn khan rồi dốc đổ trực tiếp ra mặt bàn...',
+    desc: 'Cồn khan bay hơi rất nhanh và cực kỳ dễ bắt lửa lan rộng trên mặt bàn thí nghiệm!'
+  },
   // Bài 27 (3)
   {
     id: 'cuo_no_heat', lesson: 'Bài 27',

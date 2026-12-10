@@ -168,9 +168,41 @@ const LabBai29 = {
       if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: tu.y + 84 - tu.ml * 34 });
     }
 
-    // 2. Adding NH3 5% dropwise (drops 1..3 create brown-gray precipitate; drops 4..6 dissolve precipitate completely!)
+    // 2. Adding NH3 5% dropwise -> Top-Down Precision Minigame in manual mode!
     nh.dropCooldown = Math.max(0, nh.dropCooldown - dt);
     const overNh = !tu.inBath && nh.x > tu.x - 118 && nh.x < tu.x + 82 && nh.y < tu.y - 74;
+    if (overNh && nh.capOpen && !autoActive && dragTarget === 'b29_nh3' && tu.agno3Ml >= 0.6 && !tu.tollensReady && !LabMinigame.active) {
+      helpers.cancelDrag();
+      nh.x = nh.hx; nh.y = nh.hy; nh.angle = 0;
+      LabMinigame.open({
+        mode: 'tube_topdown',
+        title: 'Nhỏ từ từ NH₃ 5% vào AgNO₃ 1%',
+        subtitle: 'Nhìn từ miệng ống nghiệm · Nhỏ đến khi kết tủa nâu xám tan hoàn toàn',
+        actionLabel: 'NHỎ NH₃ 5%',
+        hitText: 'Tiếp tục nhỏ NH₃ để hòa tan kết tủa!',
+        needed: 4,
+        initialHits: Math.min(3, Math.floor(tu.nh3Drops / 2)),
+        speed: 0.90,
+        zoneWidth: 0.30,
+        getCloudiness: () => tu.targetCloud,
+        onHit: (hits) => {
+          tu.nh3Drops += 2;
+          tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.12 + tu.glucoseMl);
+          LabAudio.playDrop();
+          if (hits <= 2) {
+            tu.targetCloud = hits === 1 ? 0.55 : 1.0;
+          } else if (hits === 3) {
+            tu.targetCloud = 0.42;
+          } else {
+            tu.targetCloud = 0;
+            tu.tollensReady = true;
+            helpers.unlockDiscovery('b29_tollens', 'Điều chế dung dịch phức bạc–ammonia trong suốt');
+          }
+        }
+      });
+      return;
+    }
+
     if (overNh && nh.capOpen) {
       nh.angle = damp(nh.angle, 0.92, 5.2, dt);
       if (nh.angle > 0.58 && nh.dropCooldown <= 0 && tu.nh3Drops < 8) {

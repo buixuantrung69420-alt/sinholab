@@ -261,7 +261,7 @@
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <span id="achDockCount" class="badge-pill badge-dev">0/13</span>
+        <span id="achDockCount" class="badge-pill badge-dev">0/14</span>
         <span id="achMenuDot" class="hidden status-dot dot-amber"></span>
       </div>
     </button>
@@ -524,6 +524,35 @@
     <div id="achievementContent" style="flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;"></div>
   </aside>
 
+  <!-- ==================== PRECISION CLOSE-UP MINIGAME HUD ==================== -->
+  <div id="minigameOverlay" class="hidden glass-strong squircle mg-hud" role="dialog" aria-label="Thao tác chính xác">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="mgTitle" style="font-size:0.95rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Thao tác chính xác</span>
+          <span id="mgProgress" class="badge-pill badge-sky">0/3</span>
+        </div>
+        <div id="mgSub" style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;"></div>
+      </div>
+      <button onclick="LabMinigame.close()" class="icon-close-btn btn-press" style="width:30px;height:30px;" title="Thoát góc nhìn cận cảnh">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div id="mgTrack" class="mg-track">
+      <div id="mgGreenZone" class="mg-green-zone"></div>
+      <div id="mgNeedle" class="mg-needle"></div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <span id="mgStatusText" style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);flex:1;">Canh vạch trượt vào vùng xanh lá!</span>
+      <button id="mgActionBtn" onclick="LabMinigame.trigger()" class="primary-cta btn-press" style="padding:10px 20px;font-size:0.88rem;flex-shrink:0;">NHỎ 1 GIỌT</button>
+    </div>
+  </div>
+
   <!-- ==================== TOAST ==================== -->
   <div id="toast" class="hidden glass-strong toast-pill">
     <span id="toastIcon" style="display:inline-flex;align-items:center;flex-shrink:0;"></span>
@@ -534,6 +563,7 @@
   <script defer src="js/audio.js"></script>
   <script defer src="js/curriculum.js"></script>
   <script defer src="js/draw-props.js"></script>
+  <script defer src="js/minigame.js"></script>
   <script defer src="js/labs-bai26.js"></script>
   <script defer src="js/labs-bai27.js"></script>
   <script defer src="js/labs-bai29.js"></script>

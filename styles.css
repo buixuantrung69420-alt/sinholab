@@ -1276,3 +1276,88 @@ html[data-theme="dark"] .ryo-sketch-img {
   .knowledge-body { padding: 14px 12px 86px; }
   .knowledge-hero { padding: 16px; }
 }
+
+/* ==================== PRECISION TIMING MINIGAME HUD ==================== */
+.mg-hud {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 42;
+  width: min(94vw, 440px);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (max-width: 767px) {
+  .mg-hud {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px);
+    padding: 13px 14px;
+  }
+}
+
+.mg-track {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--seg-bg);
+  border: 1px solid var(--surface-border);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.mg-track.mg-hit {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+}
+.mg-track.mg-miss {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.25);
+}
+.mg-green-zone {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.72), rgba(5, 150, 105, 0.92), rgba(16, 185, 129, 0.72));
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+}
+.mg-needle {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1.5px solid #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.45);
+  will-change: left;
+}
+
+/* Scientific Concise Knowledge Grid */
+.kn-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+.kn-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kn-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.kn-list strong {
+  color: var(--text-primary);
+}

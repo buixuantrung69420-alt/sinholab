@@ -404,21 +404,42 @@ const LabBai27 = {
         helpers.showToast('Chạm nắp xanh lọ Acetic acid để mở nắp trước khi hút!', 'warn');
       }
 
-      // Dripping onto purple litmus paper
+      // Dripping onto purple litmus paper -> Top-Down Precision Minigame (manual mode)
       if (pip.fill > 0.05 && helpers.hitBox(pip.x, pip.y + 68, w.x, w.y - 34, 130, 80)) {
-        pip.squeezing = true;
-        if (pip.dropCooldown <= 0) {
-          pip.dropCooldown = 0.42;
-          pip.fill = Math.max(0, pip.fill - 0.16);
-          w.drops++;
-          w.targetRed = Math.min(1.0, w.targetRed + 0.34);
-          LabAudio.playDrop();
-          helpers.spawn({
-            type: 'drop', x: pip.x, y: pip.y + 68, vx: 0, vy: 115,
-            size: 3.1, life: 0.7, decay: 1.4, targetY: w.y + 2
+        if (!autoActive && dragTarget === 'b27_1_pip' && w.drops < 3 && !LabMinigame.active) {
+          helpers.cancelDrag();
+          pip.x = pip.hx; pip.y = pip.hy;
+          LabMinigame.open({
+            mode: 'litmus_topdown',
+            title: 'Nhỏ giọt CH₃COOH lên giấy quỳ tím',
+            subtitle: 'Góc nhìn từ trên xuống · Canh vạch vào vùng xanh lá để nhỏ chuẩn xác',
+            actionLabel: 'NHỎ 1 GIỌT',
+            hitText: 'Chuẩn! Acid thấm lên giấy quỳ tím.',
+            needed: 3,
+            initialHits: w.drops,
+            speed: 0.88,
+            zoneWidth: 0.30,
+            getRedness: () => w.targetRed,
+            onHit: () => {
+              w.drops++;
+              pip.fill = Math.max(0, pip.fill - 0.28);
+              w.targetRed = Math.min(1.0, w.drops / 3);
+              LabAudio.playDrop();
+              if (w.drops >= 2) helpers.unlockDiscovery('b27_litmus', 'Acetic acid làm quỳ tím hóa đỏ');
+            }
           });
-          if (w.drops >= 2) {
-            helpers.unlockDiscovery('b27_litmus', 'Acetic acid làm quỳ tím hóa đỏ');
+          return;
+        }
+        if (autoActive) {
+          pip.squeezing = true;
+          if (pip.dropCooldown <= 0) {
+            pip.dropCooldown = 0.42;
+            pip.fill = Math.max(0, pip.fill - 0.16);
+            w.drops++;
+            w.targetRed = Math.min(1.0, w.targetRed + 0.34);
+            LabAudio.playDrop();
+            helpers.spawn({ type: 'drop', x: pip.x, y: pip.y + 68, vx: 0, vy: 115, size: 3.1, life: 0.7, decay: 1.4, targetY: w.y + 2 });
+            if (w.drops >= 2) helpers.unlockDiscovery('b27_litmus', 'Acetic acid làm quỳ tím hóa đỏ');
           }
         }
       }
@@ -447,6 +468,27 @@ const LabBai27 = {
       }
 
       if (!f.holding && !tu.mgIn && helpers.hitBox(f.x - 52, f.y, d.mgDish.x, d.mgDish.y, 76, 48)) {
+        if (!autoActive && dragTarget === 'b27_2_forceps' && !LabMinigame.active) {
+          helpers.cancelDrag();
+          f.x = f.hx; f.y = f.hy;
+          LabMinigame.open({
+            mode: 'dish_solid_topdown',
+            solidKind: 'mg',
+            title: 'Gắp mảnh kim loại Magie (Mg)',
+            subtitle: 'Góc nhìn từ trên xuống · Chạm vùng xanh lá để kẹp mảnh Mg',
+            actionLabel: 'GẮP MẢNH Mg',
+            hitText: 'Đã gắp chắc mảnh Magie!',
+            needed: 1,
+            speed: 0.90,
+            zoneWidth: 0.30,
+            onHit: () => {
+              f.holding = 'mg';
+              LabAudio.playMetalClink();
+              helpers.showToast('Đã gắp mảnh Magie (Mg)', 'info');
+            }
+          });
+          return;
+        }
         f.holding = 'mg'; LabAudio.playMetalClink();
         helpers.showToast('Đã gắp mảnh Magie (Mg)', 'info');
       }
@@ -503,6 +545,27 @@ const LabBai27 = {
       }
 
       if (!sp.hasCuO && !tu.cuoIn && helpers.hitBox(sp.x - 48, sp.y, d.cuoDish.x, d.cuoDish.y, 76, 48)) {
+        if (!autoActive && dragTarget === 'b27_3_spatula' && !LabMinigame.active) {
+          helpers.cancelDrag();
+          sp.x = sp.hx; sp.y = sp.hy;
+          LabMinigame.open({
+            mode: 'dish_solid_topdown',
+            solidKind: 'cuo',
+            title: 'Xúc 1/3 thìa bột CuO đen',
+            subtitle: 'Góc nhìn cận cảnh · Chạm đúng vùng xanh lá để lấy vừa đủ lượng bột CuO',
+            actionLabel: 'XÚC BỘT CuO',
+            hitText: 'Tuyệt vời! Đã lấy vừa đủ 1/3 thìa CuO.',
+            needed: 1,
+            speed: 0.92,
+            zoneWidth: 0.28,
+            onHit: () => {
+              sp.hasCuO = true;
+              LabAudio.playGlassClick();
+              helpers.showToast('Đã xúc 1/3 thìa bột CuO màu đen', 'info');
+            }
+          });
+          return;
+        }
         sp.hasCuO = true; LabAudio.playGlassClick();
         helpers.showToast('Đã xúc 1/3 thìa bột CuO màu đen', 'info');
       }
@@ -597,19 +660,52 @@ const LabBai27 = {
         if (pip.fill < 1.0) { pip.fill = Math.min(1.0, pip.fill + dt * 1.15); pip.squeezing = true; }
       }
       if (pip.fill > 0.05 && helpers.hitBox(pip.x, pip.y + 68, tu.x, tu.y - 98, 66, 70)) {
-        pip.squeezing = true;
-        if (pip.dropCooldown <= 0) {
-          pip.dropCooldown = 0.36;
-          pip.fill = Math.max(0, pip.fill - 0.14);
-          tu.acidMl += 0.25;
-          tu.ml = Math.min(5.2, tu.naohMl + tu.acidMl);
-          LabAudio.playDrop();
-          helpers.spawn({ type: 'drop', x: pip.x, y: pip.y + 68, vx: (tu.x - pip.x) * 1.6, vy: 135, size: 2.9, life: 0.72, decay: 1.4, targetY: tu.y + 84 - tu.ml * 28 });
-          if (tu.hasPheno && tu.pinkLevel > 0) {
-            tu.pinkLevel = Math.max(0, tu.pinkLevel - 0.24);
-            if (tu.pinkLevel <= 0.04) {
-              tu.pinkLevel = 0; tu.neutralized = true;
-              helpers.unlockDiscovery('b27_naoh', 'Phản ứng trung hòa CH₃COOH + NaOH làm mất màu hồng');
+        if (!autoActive && dragTarget === 'b27_4_pip' && tu.hasPheno && !tu.neutralized && !LabMinigame.active) {
+          helpers.cancelDrag();
+          pip.x = pip.hx; pip.y = pip.hy;
+          LabMinigame.open({
+            mode: 'tube_topdown',
+            title: 'Chuẩn độ CH₃COOH vào NaOH',
+            subtitle: 'Nhìn từ miệng ống nghiệm · Nhỏ từng giọt tới khi dung dịch mất màu hồng',
+            actionLabel: 'NHỎ CHUẨN ĐỘ',
+            hitText: 'Màu hồng đang nhạt dần!',
+            needed: 4,
+            initialHits: Math.round((1 - tu.pinkLevel) * 4),
+            speed: 0.94,
+            zoneWidth: 0.28,
+            getColor: () => {
+              const pk = tu.pinkLevel;
+              return `rgba(${Math.round(186 + pk * 58)}, ${Math.round(230 - pk * 168)}, ${Math.round(253 - pk * 105)}, ${0.65 + pk * 0.28})`;
+            },
+            onHit: () => {
+              pip.fill = Math.max(0, pip.fill - 0.18);
+              tu.acidMl += 0.3;
+              tu.ml = Math.min(5.2, tu.naohMl + tu.acidMl);
+              LabAudio.playDrop();
+              tu.pinkLevel = Math.max(0, tu.pinkLevel - 0.26);
+              if (tu.pinkLevel <= 0.05) {
+                tu.pinkLevel = 0; tu.neutralized = true;
+                helpers.unlockDiscovery('b27_naoh', 'Phản ứng trung hòa CH₃COOH + NaOH làm mất màu hồng');
+              }
+            }
+          });
+          return;
+        }
+        if (autoActive) {
+          pip.squeezing = true;
+          if (pip.dropCooldown <= 0) {
+            pip.dropCooldown = 0.36;
+            pip.fill = Math.max(0, pip.fill - 0.14);
+            tu.acidMl += 0.25;
+            tu.ml = Math.min(5.2, tu.naohMl + tu.acidMl);
+            LabAudio.playDrop();
+            helpers.spawn({ type: 'drop', x: pip.x, y: pip.y + 68, vx: (tu.x - pip.x) * 1.6, vy: 135, size: 2.9, life: 0.72, decay: 1.4, targetY: tu.y + 84 - tu.ml * 28 });
+            if (tu.hasPheno && tu.pinkLevel > 0) {
+              tu.pinkLevel = Math.max(0, tu.pinkLevel - 0.24);
+              if (tu.pinkLevel <= 0.04) {
+                tu.pinkLevel = 0; tu.neutralized = true;
+                helpers.unlockDiscovery('b27_naoh', 'Phản ứng trung hòa CH₃COOH + NaOH làm mất màu hồng');
+              }
             }
           }
         }
@@ -640,6 +736,27 @@ const LabBai27 = {
     }
 
     if (!f.holding && !tu.stoneIn && helpers.hitBox(f.x - 52, f.y, d.stoneDish.x, d.stoneDish.y, 76, 48)) {
+      if (!autoActive && dragTarget === 'b27_5_forceps' && !LabMinigame.active) {
+        helpers.cancelDrag();
+        f.x = f.hx; f.y = f.hy;
+        LabMinigame.open({
+          mode: 'dish_solid_topdown',
+          solidKind: 'caco3',
+          title: 'Gắp mẫu đá vôi (CaCO₃)',
+          subtitle: 'Góc nhìn từ trên xuống · Chạm vùng xanh lá để kẹp chắc viên đá vôi',
+          actionLabel: 'GẮP ĐÁ VÔI',
+          hitText: 'Đã kẹp chắc mẫu đá vôi!',
+          needed: 1,
+          speed: 0.90,
+          zoneWidth: 0.30,
+          onHit: () => {
+            f.holding = 'caco3';
+            LabAudio.playMetalClink();
+            helpers.showToast('Đã gắp mẫu đá vôi (CaCO₃)', 'info');
+          }
+        });
+        return;
+      }
       f.holding = 'caco3'; LabAudio.playMetalClink();
       helpers.showToast('Đã gắp mẫu đá vôi (CaCO₃)', 'info');
     }
