@@ -74,7 +74,7 @@ function getActiveQuizKey() {
 }
 
 function isBai26TN2Unlocked() {
-  return !!(app.unlocked.b26_blueFlame && app.unlocked.b26_exothermic);
+  return !!(app.unlocked.b26_blueFlame && app.unlocked.b26_exothermic && app.quiz.completed.bai26_tn1);
 }
 
 function isCurrentExpCompleted() {
@@ -380,7 +380,7 @@ function switchExperiment(lessonId, expId, triggerEl) {
       void triggerEl.offsetWidth;
       triggerEl.classList.add('anim-shake');
     }
-    showToast('Hãy hoàn thành Thí nghiệm 1 trước khi sang Thí nghiệm 2', 'warn');
+    showToast('Hãy hoàn thành Thí nghiệm 1 và trả lời câu hỏi trước khi sang Thí nghiệm 2', 'warn');
     return;
   }
 
@@ -721,88 +721,219 @@ function unlockEasterEgg(eggId) {
 }
 
 function toggleKnowledgeSheet(force) {
-  const sh = document.getElementById('knowledgeSheet');
-  const bd = document.getElementById('knowledgeBackdrop');
-  const isClosed = !sh.classList.contains('open');
+  const page = document.getElementById('knowledgePage');
+  if (!page) return;
+  const isClosed = page.classList.contains('hidden');
   const open = typeof force === 'boolean' ? force : isClosed;
   if (open !== !isClosed) LabAudio.playGlassClick();
   if (open) {
     toggleAchievementSheet(false);
     toggleDockMoreMenu(false);
     toggleChecklistPopover(false);
-    sh.classList.add('open');
-    bd.classList.remove('hidden');
+    app.knowledgeLessonId = app.activeLessonId || 'bai26';
+    page.classList.remove('hidden');
     document.getElementById('knowledgeDot').classList.add('hidden');
-    renderKnowledgeSheet();
+    renderKnowledgeSheet(app.knowledgeLessonId);
   } else {
-    sh.classList.remove('open');
-    bd.classList.add('hidden');
+    page.classList.add('hidden');
   }
 }
 
-function renderKnowledgeSheet() {
+function switchKnowledgeLesson(lessonId) {
+  LabAudio.playGlassClick();
+  app.knowledgeLessonId = lessonId;
+  renderKnowledgeSheet(lessonId);
+}
+
+function renderKnowledgeSheet(viewLessonId) {
   const wrap = document.getElementById('knowledgeContent');
-  const sub = document.getElementById('knowledgeSubtitle');
+  const tabsEl = document.getElementById('knowledgeLessonTabs');
   if (!wrap) return;
+  const lid = viewLessonId || app.knowledgeLessonId || app.activeLessonId || 'bai26';
   const u = app.unlocked;
 
+  if (tabsEl) {
+    const lessons = [
+      { id: 'bai26', label: 'Bài 26 · Ethylic alcohol' },
+      { id: 'bai27', label: 'Bài 27 · Acetic acid' },
+      { id: 'bai29', label: 'Bài 29 · Glucose & Saccharose' }
+    ];
+    tabsEl.innerHTML = lessons.map(l => `
+      <button role="tab" aria-selected="${lid === l.id}" onclick="switchKnowledgeLesson('${l.id}')" class="seg-btn ${lid === l.id ? 'active' : ''}" style="height:32px;padding:0 12px;font-size:0.8rem;">
+        ${l.label}
+      </button>`).join('');
+  }
+
   const lockedCard = (title, teaser) => `
-    <div onclick="triggerLockedFeedback(this,'locked')" class="locked-surface" style="padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
+    <div onclick="triggerLockedFeedback(this,'locked')" class="locked-surface" style="padding:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;">
       <div class="locked-dim" style="min-width:0;">
-        <div style="font-size:0.92rem;font-weight:700;">${title}</div>
-        <div style="font-size:0.8rem;margin-top:3px;line-height:1.4;">${teaser}</div>
+        <div style="font-size:0.94rem;font-weight:800;">${title}</div>
+        <div style="font-size:0.82rem;margin-top:4px;line-height:1.45;">${teaser}</div>
       </div>
       <span class="badge-pill badge-dev">${SVG_ICONS.lockSm} Chưa mở</span>
     </div>`;
 
   const card = (title, desc, eq = '') => `
-    <div class="glass-card" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;align-items:center;gap:8px;">${SVG_ICONS.check}<div style="font-size:0.94rem;font-weight:800;">${title}</div></div>
-      <p style="margin:0;font-size:0.84rem;line-height:1.5;color:var(--text-secondary);">${desc}</p>
+    <div class="glass-card" style="padding:16px;display:flex;flex-direction:column;gap:9px;">
+      <div style="display:flex;align-items:center;gap:8px;">${SVG_ICONS.check}<div style="font-size:0.96rem;font-weight:800;">${title}</div></div>
+      <p style="margin:0;font-size:0.85rem;line-height:1.55;color:var(--text-secondary);">${desc}</p>
       ${eq ? `<div class="chem-eq">${eq}</div>` : ''}
     </div>`;
 
-  if (app.activeLessonId === 'bai26') {
-    if (sub) sub.textContent = 'Bài 26: Ethylic alcohol (SGK tr.119–120)';
+  const tableSection = (rows) => `
+    <div>
+      <p class="sidebar-section-label">Phần 1 · Danh mục thí nghiệm, dụng cụ &amp; cách tiến hành (SGK KNTT)</p>
+      <div class="knowledge-table-wrap">
+        <table class="knowledge-table">
+          <thead>
+            <tr>
+              <th style="width:18%;">Vị trí SGK</th>
+              <th style="width:22%;">Tên thí nghiệm</th>
+              <th style="width:26%;">Hóa chất &amp; Dụng cụ</th>
+              <th style="width:34%;">Cách tiến hành</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `<tr>
+              <td><strong>${r.loc}</strong></td>
+              <td><strong>${r.name}</strong></td>
+              <td>${r.tools}</td>
+              <td>${r.steps}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  if (lid === 'bai26') {
+    const done = [u.b26_blueFlame, u.b26_exothermic, u.b26_naReaction, u.b26_h2Pop].filter(Boolean).length;
     wrap.innerHTML = `
-      <p class="sidebar-section-label">Thí nghiệm 1 · Phản ứng cháy</p>
-      ${u.b26_blueFlame ? card('Ngọn lửa màu xanh lam', 'Ethylic alcohol dễ cháy trong không khí với ngọn lửa màu xanh lam nhạt, không khói đen.', 'C₂H₅OH + 3O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2CO₂ + 3H₂O') : lockedCard('Phản ứng cháy của ethylic alcohol', 'Đốt ~1 mL cồn trong bát sứ để quan sát màu ngọn lửa.')}
-      ${u.b26_exothermic ? card('Phản ứng tỏa nhiều nhiệt', 'Nhiệt độ quanh ngọn lửa tăng nhanh, chứng tỏ phản ứng tỏa nhiệt mạnh → ứng dụng làm nhiên liệu sinh học.') : lockedCard('Tỏa nhiệt khi cháy', 'Đưa nhiệt kế lại gần phía trên ngọn lửa cồn.')}
-      <p class="sidebar-section-label" style="margin-top:6px;">Thí nghiệm 2 · Tác dụng với Natri</p>
-      ${u.b26_naReaction ? card('Natri thế H trong nhóm –OH', 'Mẩu natri tan dần trong ethylic alcohol tuyệt đối và giải phóng bọt khí H₂ không màu.', 'C₂H₅OH + Na → C₂H₅ONa + ½H₂↑') : lockedCard('Phản ứng với kim loại Natri', 'Rót cồn khan vào ống nghiệm rồi thả mẩu Na vào.')}
-      ${u.b26_h2Pop ? card('Nhận biết khí Hydrogen (H₂)', 'Đưa que đóm cháy lại miệng ống nghiệm đang sủi bọt nghe tiếng nổ nhẹ "PỐP!" đặc trưng.') : lockedCard('Thử khí H₂ thoát ra', 'Đưa que đóm đang cháy sát miệng ống nghiệm đang phản ứng.')}
-      <div class="glass-card" style="padding:14px;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;align-items:center;gap:8px;">${SVG_ICONS.shield}<div style="font-size:0.92rem;font-weight:800;">Ứng dụng &amp; An toàn</div></div>
-        <p style="margin:0;font-size:0.83rem;line-height:1.5;color:var(--text-secondary);">Dùng làm nhiên liệu sinh học, dung dịch sát khuẩn, dung môi. Học sinh không sử dụng đồ uống có cồn và tuyệt đối cẩn trọng với nguồn lửa.</p>
+      <div class="knowledge-container">
+        <div class="glass-card knowledge-hero">
+          <div>
+            <span class="badge-pill badge-sky">KHTN 9 Kết nối tri thức · Chương 8</span>
+            <h2 style="margin:8px 0 4px;font-size:1.35rem;font-weight:800;">Bài 26: Ethylic alcohol (C₂H₅OH)</h2>
+            <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Phản ứng cháy trong không khí và phản ứng thế nguyên tử H trong nhóm –OH với kim loại Natri.</p>
+          </div>
+          <span class="badge-pill ${done === 4 ? 'badge-ready' : 'badge-amber'}" style="font-size:0.82rem;padding:6px 13px;">Đã khám phá ${done}/4 mục</span>
+        </div>
+
+        ${tableSection([
+          {
+            loc: 'Hoạt động 3 (tr.119)',
+            name: 'Phản ứng cháy của ethylic alcohol',
+            tools: 'Ethylic alcohol (cồn 96°), bát sứ, que đóm.',
+            steps: 'Lấy khoảng 1 mL ethylic alcohol (chú ý không lấy nhiều hơn) cho vào bát sứ và dùng que đóm dài để đốt cháy.'
+          },
+          {
+            loc: 'Hoạt động (tr.120)',
+            name: 'Phản ứng giữa natri và ethylic alcohol',
+            tools: 'Ethylic alcohol tuyệt đối, kim loại natri, ống nghiệm, panh.',
+            steps: 'Cho khoảng 5 mL ethylic alcohol tuyệt đối vào ống nghiệm; dùng panh kẹp một mẩu natri bằng hạt ngô đưa vào ống nghiệm.'
+          }
+        ])}
+
+        <div>
+          <p class="sidebar-section-label">Phần 2 · Hiện tượng &amp; Phương trình hóa học</p>
+          <div class="knowledge-grid">
+            ${u.b26_blueFlame ? card('Ngọn lửa màu xanh lam (TN1)', 'Khi đốt cháy khoảng 1 mL ethylic alcohol trong bát sứ, ngọn lửa có màu xanh lam nhạt, phản ứng với oxygen tạo thành CO₂ và H₂O.', 'C₂H₅OH + 3O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2CO₂ + 3H₂O') : lockedCard('Phản ứng cháy của ethylic alcohol', 'Hoàn thành đốt cháy ~1 mL cồn trong bát sứ ở Thí nghiệm 1 để mở khóa.')}
+            ${u.b26_exothermic ? card('Phản ứng tỏa nhiệt mạnh (TN1)', 'Nhiệt độ xung quanh ngọn lửa tăng nhanh, chứng tỏ ethylic alcohol cháy tỏa nhiều nhiệt → ứng dụng làm nhiên liệu sinh học.') : lockedCard('Kiểm chứng sự tỏa nhiệt', 'Đưa nhiệt kế lại gần ngọn lửa ở Thí nghiệm 1 để mở khóa.')}
+            ${u.b26_naReaction ? card('Phản ứng thế H trong nhóm –OH (TN2)', 'Mẩu natri tan dần và xuất hiện bọt khí không màu trong ống nghiệm do nguyên tử H trong nhóm –OH được thay thế bởi nguyên tử Na.', 'C₂H₅OH + Na → C₂H₅ONa + ½H₂↑') : lockedCard('Phản ứng giữa Na và ethylic alcohol', 'Thực hiện Thí nghiệm 2 để quan sát hiện tượng và phương trình.')}
+            ${u.b26_h2Pop ? card('Nhận biết khí Hydrogen H₂ (TN2)', 'Đưa que đóm đang cháy lại sát miệng ống nghiệm đang sủi bọt khí nghe tiếng nổ nhẹ "PỐP!" đặc trưng của khí H₂.') : lockedCard('Thử khí thoát ra ở miệng ống', 'Dùng que đóm đang cháy thử khí ở miệng ống nghiệm trong Thí nghiệm 2.')}
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">${SVG_ICONS.shield}<div style="font-size:0.96rem;font-weight:800;">Bản chất, Ứng dụng &amp; Quy tắc an toàn</div></div>
+          <p style="margin:0;font-size:0.85rem;line-height:1.58;color:var(--text-secondary);">
+            Ethylic alcohol được dùng làm <strong>nhiên liệu sinh học</strong> (lưu ý không dùng diêm, bật lửa đốt trực tiếp khi sử dụng), sản xuất <strong>dung dịch sát khuẩn</strong> (nhờ hòa tan tốt trong nước) và làm <strong>dung môi</strong> trong mĩ phẩm, dược phẩm, vecni, sơn.
+            <br/><strong>Cảnh báo sức khỏe:</strong> Lạm dụng rượu, bia gây ung thư dạ dày, tăng men gan, ảnh hưởng thần kinh và mất kiểm soát hành vi — học sinh tuyệt đối không sử dụng đồ uống có cồn và không tham gia giao thông sau khi đã uống rượu, bia.
+          </p>
+        </div>
       </div>`;
     return;
   }
 
-  if (app.activeLessonId === 'bai27') {
-    if (sub) sub.textContent = 'Bài 27: Acetic acid (SGK tr.124–126)';
+  if (lid === 'bai27') {
+    const done = [u.b27_litmus, u.b27_mg, u.b27_cuo, u.b27_naoh, u.b27_caco3].filter(Boolean).length;
     wrap.innerHTML = `
-      <p class="sidebar-section-label">5 Tính chất hóa học của Acetic acid (CH₃COOH)</p>
-      ${u.b27_litmus ? card('1. Làm đổi màu chất chỉ thị', 'Acetic acid làm giấy quỳ tím chuyển sang màu đỏ — thể hiện tính acid do có nhóm chức –COOH.') : lockedCard('1. Tác dụng với giấy quỳ tím', 'Nhỏ vài giọt acetic acid 10% lên giấy quỳ tím.')}
-      ${u.b27_mg ? card('2. Tác dụng với kim loại (Mg)', 'Mảnh Mg tan dần và có bọt khí không màu H₂ thoát ra.', '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑') : lockedCard('2. Tác dụng với kim loại Mg', 'Cho mảnh Mg vào ống nghiệm chứa acetic acid 10%.')}
-      ${u.b27_cuo ? card('3. Tác dụng với oxide kim loại (CuO)', 'Khi đun nhẹ trên đèn cồn, bột CuO màu đen tan dần tạo dung dịch màu xanh lam.', '2CH₃COOH + CuO <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> (CH₃COO)₂Cu + H₂O') : lockedCard('3. Tác dụng với bột CuO đen', 'Cho bột CuO + acetic acid vào ống nghiệm và đun nhẹ bằng đèn cồn.')}
-      ${u.b27_naoh ? card('4. Phản ứng trung hòa với base (NaOH)', 'Dung dịch NaOH có phenolphthalein màu hồng bị mất màu hoàn toàn khi nhỏ từ từ acetic acid.', 'CH₃COOH + NaOH → CH₃COONa + H₂O') : lockedCard('4. Tác dụng với NaOH + Phenolphthalein', 'Nhỏ từ từ CH₃COOH 10% vào dung dịch NaOH màu hồng.')}
-      ${u.b27_caco3 ? card('5. Tác dụng với đá vôi (CaCO₃)', 'Đá vôi tan dần và sủi bọt khí CO₂ → giấm ăn dùng tẩy lớp cặn CaCO₃ trong ấm đun nước.', '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O') : lockedCard('5. Tác dụng với đá vôi CaCO₃', 'Cho đá vôi tác dụng với acetic acid 10%.')}
-      <div class="glass-card" style="padding:14px;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;align-items:center;gap:8px;">${SVG_ICONS.shield}<div style="font-size:0.92rem;font-weight:800;">Mở rộng SGK (tr.125–126)</div></div>
-        <p style="margin:0;font-size:0.83rem;line-height:1.5;color:var(--text-secondary);">Nhóm –COOH quyết định tính acid của CH₃COOH. Ngoài ra, acetic acid tác dụng với alcohol (xúc tác H₂SO₄ đặc, t°) tạo <strong>ester có mùi thơm</strong> và được điều chế bằng phương pháp lên men giấm.</p>
+      <div class="knowledge-container">
+        <div class="glass-card knowledge-hero">
+          <div>
+            <span class="badge-pill badge-amber">KHTN 9 Kết nối tri thức · Chương 9</span>
+            <h2 style="margin:8px 0 4px;font-size:1.35rem;font-weight:800;">Bài 27: Acetic acid (CH₃COOH)</h2>
+            <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Cụm 5 phép thử kiểm chứng tính chất acid của acetic acid (công thức phân tử C₂H₄O₂, nhóm chức –COOH).</p>
+          </div>
+          <span class="badge-pill ${done === 5 ? 'badge-ready' : 'badge-amber'}" style="font-size:0.82rem;padding:6px 13px;">Đã khám phá ${done}/5 phép thử</span>
+        </div>
+
+        ${tableSection([
+          {
+            loc: 'Hoạt động (tr.124) · 5 phép thử',
+            name: 'Tìm hiểu tính chất hóa học của acetic acid',
+            tools: 'Dung dịch acetic acid 10%, NaOH 10%, Mg, bột CuO, đá vôi đập nhỏ; ống nghiệm, giấy quỳ tím, phenolphthalein, đèn cồn, ống hút nhỏ giọt.',
+            steps: '(1) Nhỏ vài giọt acetic acid lên giấy quỳ; (2) Cho 2 mL acid vào ống nghiệm + mảnh Mg; (3) Cho 1/3 thìa bột CuO + 2 mL acid rồi đun nhẹ; (4) Cho 1 mL NaOH 10% + vài giọt phenolphthalein, nhỏ từ từ acid tới mất màu; (5) Cho đá vôi đập nhỏ tác dụng với acetic acid.'
+          }
+        ])}
+
+        <div>
+          <p class="sidebar-section-label">Phần 2 · Hiện tượng &amp; Phương trình 5 phép thử</p>
+          <div class="knowledge-grid">
+            ${u.b27_litmus ? card('1. Phản ứng với chất chỉ thị', 'Nhỏ dung dịch acetic acid làm giấy quỳ tím chuyển sang màu đỏ, thể hiện tính chất giống với acid thông thường.') : lockedCard('1. Phản ứng với giấy quỳ tím', 'Thực hiện Phép thử 1 (nhỏ CH₃COOH lên giấy quỳ tím).')}
+            ${u.b27_mg ? card('2. Phản ứng với kim loại (Mg)', 'Mảnh Mg tan dần, có bọt khí không màu (H₂) thoát ra liên tục.', '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑') : lockedCard('2. Phản ứng với kim loại Mg', 'Thực hiện Phép thử 2 để quan sát Mg tan và sủi bọt H₂.')}
+            ${u.b27_cuo ? card('3. Phản ứng với oxide kim loại (CuO)', 'Khi đun nhẹ trên đèn cồn, bột CuO màu đen tan dần và xuất hiện dung dịch màu xanh lam.', '2CH₃COOH + CuO <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> (CH₃COO)₂Cu + H₂O') : lockedCard('3. Phản ứng với bột CuO đen', 'Thực hiện Phép thử 3 và đun nhẹ bằng đèn cồn.')}
+            ${u.b27_naoh ? card('4. Phản ứng trung hòa với base (NaOH)', 'Dung dịch NaOH 10% có phenolphthalein ban đầu màu hồng, nhỏ từ từ acetic acid 10% vào thì mất màu hồng do tạo muối và nước.', 'CH₃COOH + NaOH → CH₃COONa + H₂O') : lockedCard('4. Phản ứng với NaOH + Phenolphthalein', 'Thực hiện Phép thử 4 để quan sát sự mất màu hồng.')}
+            ${u.b27_caco3 ? card('5. Phản ứng với đá vôi (CaCO₃)', 'Chất rắn CaCO₃ tan ra, có bọt khí CO₂ thoát ra → giấm ăn được ứng dụng để loại bỏ lớp cặn chứa CaCO₃ bám ở đáy và thành ấm đun nước.', '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O') : lockedCard('5. Phản ứng với đá vôi CaCO₃', 'Thực hiện Phép thử 5 để quan sát đá vôi tan và sủi khí CO₂.')}
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">${SVG_ICONS.shield}<div style="font-size:0.96rem;font-weight:800;">Bản chất cấu tạo &amp; Kiến thức mở rộng (tr.125–126)</div></div>
+          <p style="margin:0;font-size:0.85rem;line-height:1.58;color:var(--text-secondary);">
+            So với alkane cùng số carbon (C₂H₆), phân tử acetic acid có thêm nguyên tử O và có <strong>nhóm –COOH</strong> gắn trực tiếp vào nguyên tử C, từ đó quyết định tính chất acid của chất.
+            <br/>Ngoài cụm thí nghiệm trên, acetic acid còn tác dụng với alcohol khi đun nóng có <strong>H₂SO₄ đặc làm xúc tác</strong> để tạo <strong>ester có mùi thơm</strong> (như propyl acetate có mùi quả lê) và được sản xuất thành giấm ăn từ quá trình lên men hoa quả chín hoặc rượu độ cồn thấp.
+          </p>
+        </div>
       </div>`;
     return;
   }
 
   // Bài 29
-  if (sub) sub.textContent = 'Bài 29: Carbohydrate · Glucose & Saccharose (SGK tr.132)';
+  const done = [u.b29_tollens, u.b29_silver].filter(Boolean).length;
   wrap.innerHTML = `
-    <p class="sidebar-section-label">Phản ứng tráng bạc của Glucose (C₆H₁₂O₆)</p>
-    ${u.b29_tollens ? card('1. Chuẩn bị thuốc thử AgNO₃ / NH₃', 'Nhỏ từ từ dung dịch NH₃ 5% vào AgNO₃ 1% thấy xuất hiện kết tủa nâu xám, tiếp tục nhỏ và lắc đều đến khi kết tủa tan hoàn toàn tạo dung dịch trong suốt.') : lockedCard('1. Hòa tan kết tủa bằng NH₃ 5%', 'Nhỏ từ từ NH₃ 5% vào AgNO₃ 1% cho đến khi kết tủa tan hoàn toàn.')}
-    ${u.b29_silver ? card('2. Tạo lớp bạc kim loại (Ag) sáng bóng', 'Thêm glucose 10% rồi đặt ống nghiệm vào cốc nước nóng 70–80°C khoảng 5 phút, glucose phản ứng với AgNO₃ trong dung dịch NH₃ tạo thành bạc kim loại (Ag) bám sáng như gương lên thành ống.', 'Glucose + AgNO₃ / NH₃ <span class="chem-arrow"><span class="cond">70–80°C</span><span>→</span></span> Bạc kim loại (Ag↓)') : lockedCard('2. Phản ứng tráng bạc ở 70–80°C', 'Thêm glucose 10% và đặt ống nghiệm vào cốc nước nóng để quan sát lớp bạc Ag.')}
-    <div class="glass-card" style="padding:14px;display:flex;flex-direction:column;gap:6px;">
-      <div style="display:flex;align-items:center;gap:8px;">${SVG_ICONS.shield}<div style="font-size:0.92rem;font-weight:800;">Ứng dụng của Glucose &amp; Saccharose</div></div>
-      <p style="margin:0;font-size:0.83rem;line-height:1.5;color:var(--text-secondary);">Phản ứng tráng bạc được ứng dụng để <strong>tráng gương soi, tráng ruột phích</strong>. Do saccharose thủy phân tạo glucose nên cả hai đều được ứng dụng rộng rãi trong sản xuất thực phẩm, bánh kẹo, nước trái cây, lên men rượu và pha chế dịch truyền y tế.</p>
+    <div class="knowledge-container">
+      <div class="glass-card knowledge-hero">
+        <div>
+          <span class="badge-pill badge-ready">KHTN 9 Kết nối tri thức · Chương 10</span>
+          <h2 style="margin:8px 0 4px;font-size:1.35rem;font-weight:800;">Bài 29: Carbohydrate. Glucose và Saccharose</h2>
+          <p style="margin:0;font-size:0.86rem;color:var(--text-secondary);">Phản ứng đặc trưng của glucose với silver nitrate (AgNO₃) trong dung dịch ammonia (NH₃) tạo bạc kim loại.</p>
+        </div>
+        <span class="badge-pill ${done === 2 ? 'badge-ready' : 'badge-amber'}" style="font-size:0.82rem;padding:6px 13px;">Đã khám phá ${done}/2 mục</span>
+      </div>
+
+      ${tableSection([
+        {
+          loc: 'Hoạt động (tr.132)',
+          name: 'Phản ứng của glucose với AgNO₃ trong dung dịch NH₃',
+          tools: 'Dung dịch glucose 10%, dung dịch AgNO₃ 1%, dung dịch NH₃ 5%; cốc nước nóng (70–80 °C), ống nghiệm.',
+          steps: 'Cho ~1 mL AgNO₃ 1% vào ống nghiệm; thêm từ từ NH₃ 5% và lắc đều đến khi kết tủa tan hoàn toàn; thêm ~1 mL glucose 10%, lắc đều; đặt ống nghiệm vào cốc nước nóng (70–80 °C) và để yên khoảng 5 phút.'
+        }
+      ])}
+
+      <div>
+        <p class="sidebar-section-label">Phần 2 · Hiện tượng &amp; Kết luận định tính (SGK tr.132)</p>
+        <div class="knowledge-grid">
+          ${u.b29_tollens ? card('1. Hòa tan kết tủa bằng dung dịch NH₃ 5%', 'Khi nhỏ từ từ dung dịch NH₃ 5% vào dung dịch AgNO₃ 1%, ban đầu xuất hiện kết tủa nâu xám rồi tan hoàn toàn khi lắc đều, thu được dung dịch trong suốt chứa phức bạc–ammonia.') : lockedCard('1. Chuẩn bị thuốc thử AgNO₃ / NH₃', 'Nhỏ từ từ NH₃ 5% vào AgNO₃ 1% đến khi kết tủa tan hết trong phòng thí nghiệm.')}
+          ${u.b29_silver ? card('2. Tạo thành bạc kim loại (Ag) sáng bóng', 'Sau khi thêm glucose 10% và đặt vào cốc nước nóng (70–80 °C) khoảng 5 phút, phản ứng hóa học xảy ra tạo thành lớp <strong>bạc kim loại (Ag)</strong> sáng bóng như gương bám trên thành ống nghiệm.', 'Glucose + AgNO₃ / NH₃ <span class="chem-arrow"><span class="cond">70–80 °C</span><span>→</span></span> Bạc kim loại (Ag↓)') : lockedCard('2. Phản ứng tráng bạc ở 70–80 °C', 'Thêm glucose 10% và đặt ống nghiệm vào cốc nước nóng để quan sát lớp bạc Ag.')}
+        </div>
+      </div>
+
+      <div class="glass-card" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">${SVG_ICONS.shield}<div style="font-size:0.96rem;font-weight:800;">Ứng dụng của Glucose và Saccharose</div></div>
+        <p style="margin:0;font-size:0.85rem;line-height:1.58;color:var(--text-secondary);">
+          Phản ứng trên được ứng dụng trực tiếp để <strong>tráng gương soi, tráng ruột phích</strong>. Do saccharose có phản ứng thủy phân tạo glucose nên các ứng dụng của glucose và saccharose tương tự nhau: làm gương soi, sản xuất rượu, nước trái cây, thực phẩm, bánh kẹo và pha chế dịch truyền y tế.
+        </p>
+      </div>
     </div>`;
 }
 
@@ -870,7 +1001,12 @@ function checkExperimentSuccess() {
   const qk = getActiveQuizKey();
   if (isCurrentExpCompleted() && !app.quiz.notifiedReady[qk]) {
     app.quiz.notifiedReady[qk] = true;
-    showToast('Thí nghiệm hoàn thành! Bấm "Câu hỏi" ở thanh công cụ để tổng kết.', 'check');
+    showToast('Thí nghiệm hoàn thành! Hãy trả lời câu hỏi tổng kết kiến thức.', 'check');
+    setTimeout(() => {
+      if (!app.quiz.open && !app.incidentLocked && !app.quiz.completed[qk]) {
+        openQuizModal(false);
+      }
+    }, 1150);
   }
 }
 
@@ -885,6 +1021,14 @@ function updateQuizDockBadge() {
   btn.classList.toggle('dock-btn-ghost', unlocked);
   ic.innerHTML = unlocked ? SVG_ICONS.quizCheck : SVG_ICONS.lock;
   dot.classList.toggle('hidden', !unlocked || !!app.quiz.completed[qk]);
+}
+
+function updateQuizMandatoryUI() {
+  const mustFinish = app.quiz.open && !app.quiz.completed[app.quiz.key];
+  const badge = document.getElementById('quizMandatoryBadge');
+  const closeBtn = document.getElementById('quizCloseBtn');
+  if (badge) badge.classList.toggle('hidden', !mustFinish);
+  if (closeBtn) closeBtn.style.opacity = mustFinish ? '0.35' : '1';
 }
 
 function openQuizModal(fromButton = false) {
@@ -907,11 +1051,23 @@ function openQuizModal(fromButton = false) {
   app.quiz.selected = -1;
 
   document.getElementById('quizSubtitle').textContent = QUIZ_BANK[qk].subtitle;
+  updateQuizMandatoryUI();
   presentModal('quizBackdrop', 'quizModal');
   renderQuizStep();
 }
 
-function closeQuizModal() {
+function closeQuizModal(fromUser = false) {
+  if (fromUser && app.quiz.open && !app.quiz.completed[app.quiz.key]) {
+    LabAudio.playLockBump();
+    const md = document.getElementById('quizModal');
+    if (md) {
+      md.classList.remove('anim-shake');
+      void md.offsetWidth;
+      md.classList.add('anim-shake');
+    }
+    showToast('Em cần hoàn thành hết câu hỏi tổng kết trước khi đóng!', 'warn');
+    return;
+  }
   app.quiz.open = false;
   dismissModal('quizBackdrop', 'quizModal');
 }
@@ -926,6 +1082,9 @@ function renderQuizStep() {
   if (idx >= total) {
     app.quiz.completed[app.quiz.key] = true;
     updateQuizDockBadge();
+    updateQuizMandatoryUI();
+    renderTopChrome();
+    renderSidebar();
     progWrap.classList.add('hidden');
     const nxt = bank.nextAction;
     body.innerHTML = `
@@ -943,6 +1102,7 @@ function renderQuizStep() {
         </div>
         <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
           <button onclick="openQuizModal(true)" class="secondary-cta btn-press">Làm lại câu hỏi</button>
+          <button onclick="closeQuizModal()" class="secondary-cta btn-press">Quay lại thí nghiệm</button>
           ${nxt ? `<button onclick="closeQuizModal(); switchExperiment('${nxt.lesson}','${nxt.exp}');" class="primary-cta btn-press">${nxt.label}</button>` : ''}
         </div>
       </div>`;

@@ -1143,3 +1143,136 @@ html[data-theme="dark"] .ryo-sketch-img {
   filter: invert(1) brightness(1.45);
   opacity: 0.9;
 }
+
+/* ==================== FULL-PAGE KNOWLEDGE STUDIO UI ==================== */
+.knowledge-page {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  background: var(--bg-base);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: fadeIn 0.22s ease forwards;
+}
+
+.knowledge-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  padding: max(10px, env(safe-area-inset-top)) 16px 12px;
+}
+
+.knowledge-topbar-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.knowledge-back-btn {
+  padding: 8px 14px;
+  font-size: 0.84rem;
+}
+
+.knowledge-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.knowledge-lesson-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--seg-bg);
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+.knowledge-lesson-tabs::-webkit-scrollbar { display: none; }
+
+.knowledge-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 16px 86px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.knowledge-container {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.knowledge-hero {
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.knowledge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.knowledge-table-wrap {
+  overflow-x: auto;
+  border-radius: 18px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-card);
+}
+
+.knowledge-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  min-width: 620px;
+}
+
+.knowledge-table th {
+  text-align: left;
+  padding: 12px 14px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--seg-bg);
+  border-bottom: 1px solid var(--divider);
+}
+
+.knowledge-table td {
+  padding: 12px 14px;
+  vertical-align: top;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--divider);
+}
+
+.knowledge-table tr:last-child td {
+  border-bottom: none;
+}
+
+@media (max-width: 767px) {
+  .knowledge-brand-group { display: none; }
+  .knowledge-topbar { padding: max(10px, env(safe-area-inset-top)) 12px 10px; }
+  .knowledge-lesson-tabs { width: 100%; }
+  .knowledge-body { padding: 14px 12px 86px; }
+  .knowledge-hero { padding: 16px; }
+}
