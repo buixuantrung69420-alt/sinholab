@@ -306,6 +306,11 @@ const LabBai29 = {
       ctx.restore();
     }
 
+    // Volume readout pill below wooden stand when tube has liquid
+    if (tu.ml > 0.05 && !tu.inBath) {
+      drawReadoutPill(ctx, tu.hx, tu.hy + 132, tu.ml.toFixed(1) + ' mL', 'normal', isDark, 74);
+    }
+
     // Hot Water Bath Beaker FRONT glass & graduations
     drawHotWaterBeakerFront(ctx, bk, isDark);
 
