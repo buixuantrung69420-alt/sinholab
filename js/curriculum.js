@@ -20,20 +20,8 @@ const SVG_ICONS = {
 
 function getCryingCharacterSketchSVG() {
   return `
-    <div style="display:inline-flex;align-items:center;justify-content:center;padding:16px;border-radius:24px;border:1px solid var(--divider);background:var(--surface-card);">
-      <svg width="160" height="160" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <ellipse cx="110" cy="204" rx="58" ry="6" fill="currentColor" fill-opacity="0.08"/>
-        <path d="M52 198 C50 168, 62 152, 84 146 L136 146 C158 152, 170 168, 168 198" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.82"/>
-        <path d="M88 145 L103 162 L110 153 L117 162 L132 145" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>
-        <path d="M68 92 C66 118, 78 138, 106 142 C132 144, 149 124, 151 94" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-opacity="0.8"/>
-        <path d="M54 94 C52 52, 76 26, 110 26 C145 26, 168 52, 166 94 C172 104, 177 111, 182 115 C171 119, 162 116, 157 110 C155 122, 150 132, 144 139" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.88"/>
-        <path d="M54 94 C48 103, 43 111, 38 115 C49 119, 58 116, 63 110" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85"/>
-        <path d="M65 82 L66 112 L79 112 L82 84 M84 82 L84 114 L98 113 L103 74 L112 108 L124 109 L126 80 M128 80 L130 113 L144 112 L146 82" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.86"/>
-        <path d="M79 102 C85 104, 92 104, 98 102 M121 102 C127 104, 134 104, 140 102" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.88"/>
-        <ellipse cx="83" cy="107" rx="3.4" ry="2.4" stroke="#0284c7" stroke-width="1.7" fill="#38bdf8" fill-opacity="0.35"/>
-        <ellipse cx="137" cy="107" rx="3.4" ry="2.4" stroke="#0284c7" stroke-width="1.7" fill="#38bdf8" fill-opacity="0.35"/>
-        <path d="M82 110 C80 117, 79 122, 81 126 M138 110 C140 116, 141 120, 139 124" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.75"/>
-      </svg>
+    <div style="display:inline-flex;align-items:center;justify-content:center;padding:12px;border-radius:24px;border:1px solid var(--divider);background:var(--surface-card);">
+      <img src="assets/ryo-sketch.png" alt="Đang phát triển" class="ryo-sketch-img" />
     </div>`;
 }
 

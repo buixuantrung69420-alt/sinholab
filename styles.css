@@ -1131,3 +1131,15 @@ html[data-theme="dark"] .locked-surface { background: rgba(2, 6, 23, 0.48); }
   justify-content: center;
   overflow: hidden;
 }
+
+.ryo-sketch-img {
+  width: 176px;
+  height: 176px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+html[data-theme="dark"] .ryo-sketch-img {
+  filter: invert(1) brightness(1.45);
+  opacity: 0.9;
+}
