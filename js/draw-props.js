@@ -6,7 +6,7 @@
      spirit lamp, slender lab thermometer, watch glass + litmus, hot beaker
    ========================================================================== */
 
-const FONT = "'Be Vietnam Pro', -apple-system, sans-serif";
+const FONT = "'Samsung Sans', 'Be Vietnam Pro', -apple-system, sans-serif";
 
 // Framerate-independent smooth exponential damping (identical feel on 60Hz & 120Hz!)
 function damp(current, target, lambda, dt) {

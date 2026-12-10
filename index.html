@@ -6,6 +6,8 @@
   <title>SinHoLab – Phòng Thí Nghiệm Hóa Học Ảo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin />
+  <link href="https://fonts.cdnfonts.com/css/samsung-sans-4" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -34,10 +36,12 @@
             <line x1="4" y1="17" x2="20" y2="17"></line>
           </svg>
         </span>
+        <span class="brand-wordmark">SinHoLab</span>
+        <span class="lesson-trigger-sep" aria-hidden="true"></span>
         <span class="lesson-trigger-meta">
           <span class="lesson-trigger-kicker">
             <span class="lesson-trigger-dot"></span>
-            <span id="topLessonCode">SinHoLab · Bài 26</span>
+            <span id="topLessonCode">Bài 26</span>
           </span>
           <span id="topLessonTitle" class="lesson-trigger-title">Ethylic alcohol</span>
         </span>
@@ -321,7 +325,7 @@
       <!-- Real Audio Toggle -->
       <div class="glass-card setting-row">
         <div>
-          <div class="setting-title">Âm thanh thí nghiệm (CC0 thực tế)</div>
+          <div class="setting-title">Âm thanh thí nghiệm</div>
           <div class="setting-sub">Tiếng rót dung dịch, nhỏ giọt, bật lửa, sủi bọt &amp; nổ H₂</div>
         </div>
         <button id="setSoundToggle" onclick="toggleSound()" class="toggle-pill btn-press on">Đang bật</button>
@@ -447,7 +451,7 @@
     <div style="padding:16px 16px 12px;border-bottom:1px solid var(--divider);">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
         <div>
-          <div style="font-size:1.1rem;font-weight:800;letter-spacing:-0.01em;">SinHoLab</div>
+          <div class="brand-wordmark" style="font-size:1.22rem;">SinHoLab</div>
           <div style="font-size:0.78rem;color:var(--text-muted);">Phòng thí nghiệm Hóa học KHTN</div>
         </div>
         <button onclick="toggleSidebar(false)" class="icon-close-btn btn-press" title="Đóng">

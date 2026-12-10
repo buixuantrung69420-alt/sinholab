@@ -345,7 +345,7 @@ function renderTopChrome() {
   const meta = getActiveLessonMeta();
   const codeEl = document.getElementById('topLessonCode');
   const titleEl = document.getElementById('topLessonTitle');
-  if (codeEl) codeEl.textContent = app.activeGrade === 9 ? `SinHoLab · ${meta.code}` : `SinHoLab · Lớp ${app.activeGrade}`;
+  if (codeEl) codeEl.textContent = app.activeGrade === 9 ? meta.code : `Lớp ${app.activeGrade}`;
   if (titleEl) titleEl.textContent = app.activeGrade === 9 ? meta.title : `Hóa học Lớp ${app.activeGrade}`;
 
   const bar = document.getElementById('expSegmentedBar');
@@ -600,7 +600,7 @@ function renderSidebar() {
     return;
   }
 
-  let html = `<div><p class="sidebar-section-label">Thí nghiệm thực hành KHTN 9 (3/9 bài sẵn sàng)</p><div style="display:flex;flex-direction:column;gap:10px;">`;
+  let html = `<div><p class="sidebar-section-label">Thí nghiệm thực hành KHTN 9</p><div style="display:flex;flex-direction:column;gap:10px;">`;
   CURRICULUM.labLessons.forEach(l => {
     const active = app.activeLessonId === l.id;
     if (l.status === 'ready') {
