@@ -1,0 +1,1754 @@
+/* ==========================================================================
+   SinHoLab v2.0 — High-Craft Scientific Apparatus Renderer & Sprite Caches
+   - Pre-rendered offscreen ParticleSprites (ZERO createRadialGradient/frame!)
+   - Pre-rendered LabBenchCache (light/dark)
+   - Redesigned realistic borosilicate glassware, GL45 caps, Bic-style lighter,
+     spirit lamp, slender lab thermometer, watch glass + litmus, hot beaker
+   ========================================================================== */
+
+const FONT = "'Be Vietnam Pro', -apple-system, sans-serif";
+
+// Framerate-independent smooth exponential damping (identical feel on 60Hz & 120Hz!)
+function damp(current, target, lambda, dt) {
+  return current + (target - current) * (1 - Math.exp(-lambda * dt));
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
+function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+  roundRectPath(ctx, x, y, w, h, r);
+  if (fill) ctx.fill();
+  if (stroke) ctx.stroke();
+}
+
+// =========================================================================
+// 1. OFFSCREEN SPRITE & BENCH CACHES (MASSIVE 120FPS PERFORMANCE BOOST!)
+// =========================================================================
+const ParticleSprites = {};
+const BenchCache = { light: null, dark: null };
+
+function initRenderCaches() {
+  function makeRadialSprite(size, stops) {
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const gctx = c.getContext('2d');
+    const half = size * 0.5;
+    const grad = gctx.createRadialGradient(half, half, 1, half, half, half);
+    stops.forEach(([pos, col]) => grad.addColorStop(pos, col));
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  ParticleSprites.blueFlame = makeRadialSprite(64, [
+    [0, 'rgba(235,248,255,0.92)'],
+    [0.35, 'rgba(56,189,248,0.68)'],
+    [0.72, 'rgba(37,99,235,0.22)'],
+    [1, 'rgba(37,99,235,0)']
+  ]);
+
+  ParticleSprites.dangerFlame = makeRadialSprite(64, [
+    [0, 'rgba(254,249,195,0.95)'],
+    [0.4, 'rgba(249,115,22,0.78)'],
+    [0.78, 'rgba(220,38,38,0.28)'],
+    [1, 'rgba(220,38,38,0)']
+  ]);
+
+  ParticleSprites.warmFlame = makeRadialSprite(64, [
+    [0, 'rgba(255,251,235,0.95)'],
+    [0.4, 'rgba(251,191,36,0.72)'],
+    [0.78, 'rgba(249,115,22,0.20)'],
+    [1, 'rgba(249,115,22,0)']
+  ]);
+
+  ParticleSprites.smoke = makeRadialSprite(48, [
+    [0, 'rgba(148,163,184,0.42)'],
+    [0.55, 'rgba(148,163,184,0.18)'],
+    [1, 'rgba(148,163,184,0)']
+  ]);
+
+  ParticleSprites.steam = makeRadialSprite(48, [
+    [0, 'rgba(255,255,255,0.44)'],
+    [0.55, 'rgba(226,232,240,0.16)'],
+    [1, 'rgba(226,232,240,0)']
+  ]);
+
+  ParticleSprites.spark = makeRadialSprite(24, [
+    [0, 'rgba(255,255,255,1)'],
+    [0.4, 'rgba(253,224,71,0.92)'],
+    [1, 'rgba(249,115,22,0)']
+  ]);
+
+  // Pre-render studio granite bench for both light & dark themes
+  function buildBench(isDark) {
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 190;
+    const b = c.getContext('2d');
+    b.translate(40, 0);
+
+    // Subtle terrazzo/stone speckle pattern
+    const pat = document.createElement('canvas');
+    pat.width = 96; pat.height = 96;
+    const pctx = pat.getContext('2d');
+    pctx.fillStyle = isDark ? '#172030' : '#dde5ef';
+    pctx.fillRect(0, 0, 96, 96);
+    const dots = isDark
+      ? ['rgba(255,255,255,0.045)', 'rgba(2,6,23,0.32)', 'rgba(148,163,184,0.06)']
+      : ['rgba(148,163,184,0.18)', 'rgba(255,255,255,0.52)', 'rgba(100,116,139,0.10)'];
+    for (let i = 0; i < 150; i++) {
+      pctx.fillStyle = dots[i % dots.length];
+      pctx.beginPath();
+      pctx.arc(Math.random() * 96, Math.random() * 96, 0.55 + Math.random() * 0.95, 0, Math.PI * 2);
+      pctx.fill();
+    }
+
+    b.beginPath();
+    b.moveTo(22, 6);
+    b.lineTo(978, 6);
+    b.lineTo(1026, 146);
+    b.lineTo(-26, 146);
+    b.closePath();
+    b.fillStyle = b.createPattern(pat, 'repeat');
+    b.fill();
+
+    // Subtle architectural lighting sheen across tabletop
+    const topG = b.createLinearGradient(0, 6, 0, 146);
+    if (isDark) {
+      topG.addColorStop(0, 'rgba(255,255,255,0.055)');
+      topG.addColorStop(0.5, 'rgba(15,23,42,0.08)');
+      topG.addColorStop(1, 'rgba(2,6,23,0.46)');
+    } else {
+      topG.addColorStop(0, 'rgba(255,255,255,0.68)');
+      topG.addColorStop(0.55, 'rgba(203,213,225,0.06)');
+      topG.addColorStop(1, 'rgba(148,163,184,0.24)');
+    }
+    b.fillStyle = topG;
+    b.fill();
+
+    // Back horizon rim highlight
+    b.strokeStyle = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.92)';
+    b.lineWidth = 1.5;
+    b.beginPath(); b.moveTo(22, 6); b.lineTo(978, 6); b.stroke();
+
+    // Front chamfered countertop lip
+    const lipG = b.createLinearGradient(0, 146, 0, 174);
+    lipG.addColorStop(0, isDark ? '#121a29' : '#cbd5e1');
+    lipG.addColorStop(0.4, isDark ? '#0d1421' : '#b8c5d6');
+    lipG.addColorStop(1, isDark ? '#070b13' : '#94a3b8');
+    b.fillStyle = lipG;
+    b.fillRect(-26, 146, 1052, 26);
+
+    // Subtle highlight line along front bevel
+    b.strokeStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.55)';
+    b.lineWidth = 1;
+    b.beginPath(); b.moveTo(-26, 146.5); b.lineTo(1026, 146.5); b.stroke();
+
+    return c;
+  }
+
+  BenchCache.light = buildBench(false);
+  BenchCache.dark = buildBench(true);
+}
+
+function drawLabBench(ctx, isDark) {
+  const img = isDark ? BenchCache.dark : BenchCache.light;
+  if (img) ctx.drawImage(img, -40, 392);
+}
+
+function drawContactShadow(ctx, cx, cy, rx, ry, lifted = false) {
+  ctx.save();
+  const s = lifted ? 0.68 : 1.0;
+  ctx.fillStyle = lifted ? 'rgba(15,23,42,0.09)' : 'rgba(15,23,42,0.17)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx * s, ry * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = lifted ? 'rgba(15,23,42,0.06)' : 'rgba(15,23,42,0.14)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx * s * 0.65, ry * s * 0.62, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Subtle interactive lift indicator when grabbing on touch/mouse
+function drawActiveHalo(ctx, x, y, r) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(14, 165, 233, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// =========================================================================
+// 2. REDESIGNED BOROSILICATE REAGENT BOTTLE (Clear & Amber)
+// =========================================================================
+function drawReagentBottle(ctx, b, opts, isDark) {
+  const {
+    labelMain = 'CỒN 96°',
+    formula = 'C₂H₅OH',
+    subNote = '100 mL',
+    accent = '#0284c7',
+    liquidColor = 'rgba(186,230,253,0.44)',
+    liquidDeep = 'rgba(125,211,252,0.28)',
+    amber = false,
+    capColor1 = '#0369a1',
+    capColor2 = '#38bdf8',
+    capColor3 = '#0c4a6e',
+    scale = 1.0
+  } = opts;
+
+  // Removed cap resting cleanly on tabletop
+  if (b.capOpen) {
+    ctx.save();
+    ctx.translate(b.capX, b.capY);
+    ctx.scale(scale, scale);
+    drawContactShadow(ctx, 0, 12, 19, 5, false);
+    const cg = ctx.createLinearGradient(-15, 0, 15, 0);
+    cg.addColorStop(0, capColor1);
+    cg.addColorStop(0.42, capColor2);
+    cg.addColorStop(1, capColor3);
+    ctx.fillStyle = cg;
+    roundRect(ctx, -15, -10, 30, 20, 4.5, true, false);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    roundRect(ctx, -13, -10, 26, 4, 2, true, false);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1;
+    for (let rx = -10; rx <= 10; rx += 4) {
+      ctx.beginPath(); ctx.moveTo(rx, -6); ctx.lineTo(rx, 8); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.save();
+  const lifted = Math.hypot(b.x - b.hx, b.y - b.hy) > 12;
+  if (!lifted) drawContactShadow(ctx, b.x, b.y + 77 * scale, 43 * scale, 10 * scale, false);
+  ctx.translate(b.x, b.y);
+  ctx.scale(scale, scale);
+  ctx.rotate(b.angle || 0);
+
+  function bottleShape() {
+    ctx.beginPath();
+    ctx.moveTo(-13, -76);
+    ctx.lineTo(13, -76);
+    ctx.lineTo(13, -55);
+    ctx.bezierCurveTo(13, -43, 38, -38, 38, -12);
+    ctx.lineTo(38, 60);
+    ctx.quadraticCurveTo(38, 74, 24, 74);
+    ctx.lineTo(-24, 74);
+    ctx.quadraticCurveTo(-38, 74, -38, 60);
+    ctx.lineTo(-38, -12);
+    ctx.bezierCurveTo(-38, -38, -13, -43, -13, -55);
+    ctx.closePath();
+  }
+
+  // Interior glass + liquid clipped to bottle contour
+  ctx.save();
+  bottleShape();
+  ctx.clip();
+
+  if (amber) {
+    const amb = ctx.createLinearGradient(-38, 0, 38, 0);
+    amb.addColorStop(0, 'rgba(120,53,15,0.92)');
+    amb.addColorStop(0.28, 'rgba(217,119,6,0.72)');
+    amb.addColorStop(0.75, 'rgba(180,83,9,0.78)');
+    amb.addColorStop(1, 'rgba(92,38,9,0.94)');
+    ctx.fillStyle = amb;
+    ctx.fillRect(-42, -80, 84, 160);
+  } else {
+    ctx.fillStyle = isDark ? 'rgba(226,232,240,0.08)' : 'rgba(255,255,255,0.58)';
+    ctx.fillRect(-42, -80, 84, 160);
+  }
+
+  // Gravity-leveled liquid with curved meniscus
+  ctx.save();
+  ctx.rotate(-(b.angle || 0) * 0.78);
+  const liqG = ctx.createLinearGradient(0, -10, 0, 76);
+  liqG.addColorStop(0, liquidColor);
+  liqG.addColorStop(1, liquidDeep);
+  ctx.fillStyle = liqG;
+  ctx.fillRect(-62, -6, 124, 108);
+  ctx.fillStyle = 'rgba(255,255,255,0.42)';
+  ctx.beginPath();
+  ctx.ellipse(0, -6, 48, 3.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Thick refractive borosilicate glass bottom wall
+  ctx.fillStyle = amber ? 'rgba(69,26,3,0.45)' : (isDark ? 'rgba(226,232,240,0.18)' : 'rgba(148,163,184,0.22)');
+  ctx.fillRect(-40, 64, 80, 12);
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-28, 65); ctx.quadraticCurveTo(0, 68, 28, 65);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Cylindrical glass sheen overlay
+  bottleShape();
+  const sheenG = ctx.createLinearGradient(-38, 0, 38, 0);
+  sheenG.addColorStop(0, 'rgba(255,255,255,0.46)');
+  sheenG.addColorStop(0.16, 'rgba(255,255,255,0.06)');
+  sheenG.addColorStop(0.82, 'rgba(15,23,42,0.06)');
+  sheenG.addColorStop(0.95, 'rgba(255,255,255,0.34)');
+  sheenG.addColorStop(1, 'rgba(255,255,255,0.12)');
+  ctx.fillStyle = sheenG;
+  ctx.fill();
+  ctx.strokeStyle = amber
+    ? 'rgba(251,191,36,0.48)'
+    : (isDark ? 'rgba(226,232,240,0.44)' : 'rgba(71,85,105,0.32)');
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Soft curved shoulder highlight
+  ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-29, -8);
+  ctx.lineTo(-29, 55);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-26, -24);
+  ctx.quadraticCurveTo(-22, -36, -12, -45);
+  ctx.stroke();
+
+  // Subtle graduation ticks on right side
+  ctx.strokeStyle = amber ? 'rgba(254,243,199,0.36)' : (isDark ? 'rgba(226,232,240,0.32)' : 'rgba(71,85,105,0.26)');
+  ctx.lineWidth = 1;
+  [50, 36, 22, 8].forEach((yy, idx) => {
+    ctx.beginPath(); ctx.moveTo(28, yy); ctx.lineTo(idx % 2 === 0 ? 35 : 33, yy); ctx.stroke();
+  });
+
+  // Realistic wrapped lab paper label
+  const lblG = ctx.createLinearGradient(-32, 0, 32, 0);
+  lblG.addColorStop(0, '#ebe8df');
+  lblG.addColorStop(0.2, '#fcfbf7');
+  lblG.addColorStop(0.8, '#faf8f2');
+  lblG.addColorStop(1, '#e6e2d8');
+  ctx.fillStyle = lblG;
+  roundRect(ctx, -32, -10, 64, 54, 4, true, false);
+  ctx.strokeStyle = 'rgba(100,116,139,0.26)';
+  ctx.lineWidth = 0.9;
+  roundRect(ctx, -32, -10, 64, 54, 4, false, true);
+
+  // Color-coded top stripe
+  ctx.fillStyle = accent;
+  roundRect(ctx, -32, -10, 64, 6.5, 2.5, true, false);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 ${labelMain.length > 9 ? 9 : 10.5}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(labelMain, 0, 12);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = `700 ${formula.length > 10 ? 8 : 10.2}px ${FONT}`;
+  ctx.fillText(formula, 0, 26);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = `600 8px ${FONT}`;
+  ctx.fillText(subNote, 0, 38);
+
+  // Rolled neck ring & screw threads (visible when open)
+  ctx.fillStyle = amber ? 'rgba(217,119,6,0.62)' : (isDark ? 'rgba(226,232,240,0.38)' : 'rgba(255,255,255,0.88)');
+  roundRect(ctx, -15, -79, 30, 5.5, 2.5, true, true);
+  if (b.capOpen) {
+    ctx.strokeStyle = 'rgba(148,163,184,0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-12, -71); ctx.lineTo(12, -71);
+    ctx.moveTo(-12, -66); ctx.lineTo(12, -66);
+    ctx.stroke();
+  }
+
+  // Attached GL45 polypropylene ribbed screw cap
+  if (!b.capOpen) {
+    const cg = ctx.createLinearGradient(-15, 0, 15, 0);
+    cg.addColorStop(0, capColor1);
+    cg.addColorStop(0.42, capColor2);
+    cg.addColorStop(1, capColor3);
+    ctx.fillStyle = cg;
+    roundRect(ctx, -15, -94, 30, 19, 4.5, true, false);
+    ctx.fillStyle = 'rgba(255,255,255,0.24)';
+    roundRect(ctx, -13, -94, 26, 3.5, 2, true, false);
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1;
+    for (let rx = -10; rx <= 10; rx += 4) {
+      ctx.beginPath(); ctx.moveTo(rx, -90); ctx.lineTo(rx, -77); ctx.stroke();
+    }
+  }
+
+  // Flash flare if vapor ignited at neck
+  if (b.flare > 0 && ParticleSprites.blueFlame) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, b.flare);
+    const sz = 72 * b.flare;
+    ctx.drawImage(ParticleSprites.blueFlame, -sz * 0.5, -88 - sz * 0.5, sz, sz);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// =========================================================================
+// 3. REDESIGNED GLAZED PORCELAIN EVAPORATING DISH (WITH POURING SPOUT)
+// =========================================================================
+function drawPorcelainDish(ctx, d, isDark) {
+  ctx.save();
+  ctx.translate(d.x, d.y);
+  drawContactShadow(ctx, 0, 31, 68, 12, false);
+
+  // Subtle foot ring base
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.ellipse(0, 29, 32, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Glazed ceramic outer bowl with realistic specular falloff
+  const bodyG = ctx.createLinearGradient(-66, 0, 66, 0);
+  bodyG.addColorStop(0, '#cfd8e3');
+  bodyG.addColorStop(0.22, '#f8fafc');
+  bodyG.addColorStop(0.45, '#ffffff');
+  bodyG.addColorStop(0.82, '#e2e8f0');
+  bodyG.addColorStop(1, '#bcc7d6');
+  ctx.fillStyle = bodyG;
+  ctx.beginPath();
+  ctx.moveTo(-68, -14);
+  ctx.bezierCurveTo(-62, 18, -42, 30, -28, 30);
+  ctx.lineTo(28, 30);
+  ctx.bezierCurveTo(42, 30, 62, 18, 66, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.28)' : 'rgba(100,116,139,0.34)';
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+
+  // Inner glazed cavity with small pouring beak on left
+  const innerG = ctx.createRadialGradient(8, -16, 4, 0, -10, 68);
+  innerG.addColorStop(0, '#ffffff');
+  innerG.addColorStop(0.55, '#e8eef5');
+  innerG.addColorStop(1, '#c3cedc');
+  ctx.fillStyle = innerG;
+  ctx.beginPath();
+  ctx.ellipse(0, -12, 65, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Small pouring spout lip on left rim
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.moveTo(-64, -15);
+  ctx.quadraticCurveTo(-74, -12, -64, -8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Thick glossy ceramic rim edge
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.ellipse(0, -12, 65, 16, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Shimmering ethanol liquid pool
+  if (d.ml > 0.02) {
+    const ratio = Math.min(1, d.ml / 2.2);
+    const rx = 24 + ratio * 31;
+    const ry = 5 + ratio * 6.5;
+    const poolG = ctx.createRadialGradient(-10, -10, 2, 0, -9, rx);
+    poolG.addColorStop(0, 'rgba(224,242,254,0.82)');
+    poolG.addColorStop(0.65, 'rgba(125,211,252,0.48)');
+    poolG.addColorStop(1, 'rgba(56,189,248,0.28)');
+    ctx.fillStyle = poolG;
+    ctx.beginPath();
+    ctx.ellipse(0, -9, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Specular reflection arc on liquid
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.25, -10, rx * 0.42, ry * 0.35, 0, Math.PI * 1.1, Math.PI * 1.85);
+    ctx.stroke();
+  }
+
+  // Calm layered flame base glow
+  if (d.burning) {
+    const fuelScale = Math.min(1, 0.38 + (d.ml / 0.45) * 0.62);
+    const sprite = d.overburn ? ParticleSprites.dangerFlame : ParticleSprites.blueFlame;
+    if (sprite) {
+      const sz = (d.overburn ? 175 : 122) * fuelScale;
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(sprite, -sz * 0.5, -24 - sz * 0.5, sz, sz);
+      ctx.restore();
+    }
+  }
+
+  // Clean pill readout below dish
+  if (d.ml > 0.05) {
+    const warn = d.ml > 1.8;
+    drawReadoutPill(ctx, 0, 50, d.ml.toFixed(1) + ' mL', warn ? 'danger' : 'normal', isDark);
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// 4. REDESIGNED REALISTIC UTILITY LIGHTER (TRANSLUCENT TANK + WIND GUARD)
+// =========================================================================
+function drawUtilityLighter(ctx, x, y, on, spark, sc = 1.0, angle = 0, scorched = 0, nowMs = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+  ctx.rotate(angle);
+  drawContactShadow(ctx, 0, 48, 20, 5.5, false);
+
+  // Translucent butane body
+  const bodyG = ctx.createLinearGradient(-13, 0, 13, 0);
+  if (scorched > 0.1) {
+    bodyG.addColorStop(0, '#1e293b'); bodyG.addColorStop(0.5, '#475569'); bodyG.addColorStop(1, '#0f172a');
+  } else {
+    bodyG.addColorStop(0, '#0369a1'); bodyG.addColorStop(0.32, '#38bdf8'); bodyG.addColorStop(0.75, '#0284c7'); bodyG.addColorStop(1, '#0c4a6e');
+  }
+  ctx.fillStyle = bodyG;
+  roundRect(ctx, -13, -15, 26, 61, 6, true, false);
+
+  // Visible butane fuel chamber & white central dip tube inside
+  ctx.fillStyle = 'rgba(224,242,254,0.22)';
+  roundRect(ctx, -9.5, 4, 19, 37, 3.5, true, false);
+  ctx.fillStyle = 'rgba(255,255,255,0.42)';
+  ctx.fillRect(-1.2, -10, 2.4, 51);
+  // Fuel meniscus
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-9, 10); ctx.lineTo(9, 10); ctx.stroke();
+
+  // Body vertical gloss
+  ctx.fillStyle = 'rgba(255,255,255,0.30)';
+  roundRect(ctx, -10, -12, 3.5, 54, 2, true, false);
+
+  // Top collar (dark molded nylon)
+  ctx.fillStyle = '#1e293b';
+  roundRect(ctx, -13.5, -21, 27, 8, 2.5, true, false);
+
+  // Contoured red ignition thumb lever on right
+  const redG = ctx.createLinearGradient(3, -30, 14, -20);
+  redG.addColorStop(0, '#f87171');
+  redG.addColorStop(1, '#dc2626');
+  ctx.fillStyle = redG;
+  ctx.beginPath();
+  ctx.moveTo(3, -29);
+  ctx.lineTo(13, -27);
+  ctx.quadraticCurveTo(15, -24, 13, -20);
+  ctx.lineTo(3, -20);
+  ctx.closePath();
+  ctx.fill();
+
+  // Brushed stainless wind guard hood on left
+  const metalG = ctx.createLinearGradient(-13, 0, 5, 0);
+  metalG.addColorStop(0, '#94a3b8');
+  metalG.addColorStop(0.4, '#f8fafc');
+  metalG.addColorStop(0.85, '#cbd5e1');
+  metalG.addColorStop(1, '#64748b');
+  ctx.fillStyle = metalG;
+  roundRect(ctx, -12.5, -42, 16.5, 22, 3.5, true, false);
+  ctx.strokeStyle = 'rgba(71,85,105,0.4)';
+  ctx.lineWidth = 0.8;
+  roundRect(ctx, -12.5, -42, 16.5, 22, 3.5, false, true);
+
+  // Wind guard vent slots
+  ctx.fillStyle = '#334155';
+  roundRect(ctx, -9.5, -37, 3.5, 9, 1.5, true, false);
+  roundRect(ctx, -4, -37, 3.5, 9, 1.5, true, false);
+
+  // Serrated flint spark wheel
+  ctx.fillStyle = '#64748b';
+  ctx.beginPath();
+  ctx.arc(5, -33, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  if (scorched > 0.05) {
+    ctx.fillStyle = `rgba(15,23,42,${0.55 * scorched})`;
+    roundRect(ctx, -14, -43, 29, 90, 6, true, false);
+  }
+
+  // Calm natural teardrop flame
+  if (on) {
+    const sway = Math.sin(nowMs * 0.012) * 1.8;
+    const fx = -4.5;
+    if (ParticleSprites.warmFlame) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(ParticleSprites.warmFlame, fx - 26, -84, 52, 52);
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(249,115,22,0.92)';
+    ctx.beginPath();
+    ctx.moveTo(fx - 6, -43);
+    ctx.bezierCurveTo(fx - 8, -58, fx + sway - 2, -72, fx + sway, -80);
+    ctx.bezierCurveTo(fx + sway + 2, -72, fx + 8, -58, fx + 6, -43);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(fx - 3.2, -43);
+    ctx.bezierCurveTo(fx - 4, -54, fx + sway * 0.5, -64, fx + sway * 0.55, -67);
+    ctx.bezierCurveTo(fx + sway * 0.5 + 1, -64, fx + 4, -54, fx + 3.2, -43);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.ellipse(fx, -46, 3.2, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (spark > 0) {
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + spark * 6;
+      ctx.beginPath();
+      ctx.moveTo(0, -40);
+      ctx.lineTo(Math.cos(a) * 13, -40 + Math.sin(a) * 13);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// 5. GLASS SPIRIT LAMP (ĐÈN CỒN THỦY TINH — BÀI 27 ĐUN CuO)
+// =========================================================================
+function drawSpiritLamp(ctx, lamp, isDark, nowMs = 0) {
+  ctx.save();
+  const lifted = Math.hypot(lamp.x - lamp.hx, lamp.y - lamp.hy) > 12;
+  if (!lifted) drawContactShadow(ctx, lamp.x, lamp.y + 42, 42, 10, false);
+  ctx.translate(lamp.x, lamp.y);
+
+  function lampBody() {
+    ctx.beginPath();
+    ctx.moveTo(-12, -26);
+    ctx.lineTo(12, -26);
+    ctx.lineTo(14, -18);
+    ctx.bezierCurveTo(34, -12, 40, 12, 36, 32);
+    ctx.quadraticCurveTo(34, 40, 22, 40);
+    ctx.lineTo(-22, 40);
+    ctx.quadraticCurveTo(-34, 40, -36, 32);
+    ctx.bezierCurveTo(-40, 12, -34, -12, -14, -18);
+    ctx.closePath();
+  }
+
+  ctx.save();
+  lampBody();
+  ctx.clip();
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.09)' : 'rgba(255,255,255,0.62)';
+  ctx.fillRect(-44, -30, 88, 76);
+
+  // Alcohol inside lamp
+  const alcG = ctx.createLinearGradient(0, 0, 0, 42);
+  alcG.addColorStop(0, 'rgba(186,230,253,0.52)');
+  alcG.addColorStop(1, 'rgba(125,211,252,0.34)');
+  ctx.fillStyle = alcG;
+  ctx.fillRect(-44, 2, 88, 42);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.beginPath(); ctx.ellipse(0, 2, 34, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Cotton wick dipping inside alcohol
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -28);
+  ctx.quadraticCurveTo(3, 8, -4, 34);
+  ctx.stroke();
+  ctx.restore();
+
+  // Glass outline & highlights
+  lampBody();
+  const sheen = ctx.createLinearGradient(-38, 0, 38, 0);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.44)');
+  sheen.addColorStop(0.25, 'rgba(255,255,255,0.05)');
+  sheen.addColorStop(0.85, 'rgba(148,163,184,0.10)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0.35)');
+  ctx.fillStyle = sheen;
+  ctx.fill();
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.46)' : 'rgba(71,85,105,0.34)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Brass wick collar
+  const brass = ctx.createLinearGradient(-12, 0, 12, 0);
+  brass.addColorStop(0, '#b45309');
+  brass.addColorStop(0.45, '#fde68a');
+  brass.addColorStop(1, '#92400e');
+  ctx.fillStyle = brass;
+  roundRect(ctx, -12, -31, 24, 9, 3, true, false);
+
+  // Wick tip protruding above collar
+  ctx.fillStyle = lamp.on ? '#1e293b' : '#e2e8f0';
+  roundRect(ctx, -2.5, -40, 5, 10, 2, true, false);
+
+  // Spirit lamp flame (calm blue-gold heating flame)
+  if (lamp.on) {
+    const sway = Math.sin(nowMs * 0.011) * 2.2;
+    if (ParticleSprites.warmFlame) {
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      ctx.drawImage(ParticleSprites.warmFlame, -34, -98, 68, 68);
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(249,115,22,0.88)';
+    ctx.beginPath();
+    ctx.moveTo(-9, -40);
+    ctx.bezierCurveTo(-11, -60, sway - 3, -78, sway, -88);
+    ctx.bezierCurveTo(sway + 3, -78, 11, -60, 9, -40);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(-5, -40);
+    ctx.bezierCurveTo(-6, -55, sway * 0.6, -68, sway * 0.6, -73);
+    ctx.bezierCurveTo(sway * 0.6 + 1, -68, 6, -55, 5, -40);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(56,189,248,0.88)';
+    ctx.beginPath();
+    ctx.ellipse(0, -44, 4.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Label badge on glass lamp
+  ctx.fillStyle = isDark ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.86)';
+  roundRect(ctx, -23, 8, 46, 17, 4, true, false);
+  ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+  ctx.font = `700 8.5px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('ĐÈN CỒN', 0, 19.5);
+
+  ctx.restore();
+}
+
+// =========================================================================
+// 6. REDESIGNED NATURAL WOODEN SPLINT
+// =========================================================================
+function drawWoodenSplint(ctx, x, y, lit, len = 140, fuel = 1.0, burntOut = false, nowMs = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  const half = len / 2;
+  const burnedPx = Math.max(0, Math.min(len * 0.34, (1 - fuel) * len * 0.34));
+  const leftEdge = -half + burnedPx;
+  const curLen = Math.max(38, len - burnedPx);
+
+  drawContactShadow(ctx, burnedPx * 0.5, 13, curLen * 0.42, 4.2, false);
+
+  const woodG = ctx.createLinearGradient(0, -3.5, 0, 3.5);
+  woodG.addColorStop(0, '#ebd0a7');
+  woodG.addColorStop(0.5, '#d4a66a');
+  woodG.addColorStop(1, '#9c6c38');
+  ctx.fillStyle = woodG;
+  ctx.beginPath();
+  ctx.moveTo(leftEdge, -2.5);
+  ctx.lineTo(half, -3.5);
+  ctx.quadraticCurveTo(half + 3, 0, half, 3.5);
+  ctx.lineTo(leftEdge, 2.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Fine wood fibers
+  ctx.strokeStyle = 'rgba(120, 73, 38, 0.32)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(leftEdge + 10, -1); ctx.lineTo(half - 6, -1.2);
+  ctx.moveTo(leftEdge + 18, 1.3); ctx.lineTo(half - 12, 1.2);
+  ctx.stroke();
+
+  if (lit || burntOut || fuel < 0.99) {
+    const charLen = Math.min(curLen * 0.42, 10 + (1 - fuel) * 16);
+    ctx.fillStyle = '#1e293b';
+    roundRect(ctx, leftEdge - 0.5, -2.8, charLen, 5.6, 2, true, false);
+  }
+
+  if (lit && fuel > 0) {
+    const fScale = Math.min(1, 0.42 + fuel * 1.15);
+    const sway = Math.sin(nowMs * 0.013) * 1.8 * fScale;
+
+    if (ParticleSprites.warmFlame) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(ParticleSprites.warmFlame, leftEdge - 18, -28 * fScale, 36, 36);
+      ctx.restore();
+    }
+
+    // Glowing red-orange ember core
+    ctx.fillStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.arc(leftEdge + 2, 0, 3 * fScale, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.92)';
+    ctx.beginPath();
+    ctx.moveTo(leftEdge - 4.5 * fScale, -1.5);
+    ctx.bezierCurveTo(leftEdge - 5.5 * fScale, -12 * fScale, leftEdge + sway - 1, -24 * fScale, leftEdge + sway, -27 * fScale);
+    ctx.bezierCurveTo(leftEdge + sway + 1, -24 * fScale, leftEdge + 5.5 * fScale, -12 * fScale, leftEdge + 4.5 * fScale, -1.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(leftEdge - 2.2 * fScale, -1.5);
+    ctx.quadraticCurveTo(leftEdge + sway * 0.55, -16 * fScale, leftEdge + 2.2 * fScale, -1.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// 7. REDESIGNED SLENDER LABORATORY GLASS THERMOMETER (NO LOLLIPOP BALL!)
+// =========================================================================
+function drawLabThermometer(ctx, x, y, temp, isDark, cracked = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  drawContactShadow(ctx, 0, 96, 13, 4.5, false);
+
+  // Top glass hanging ring loop
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.52)' : 'rgba(71,85,105,0.42)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, -96, 5.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Outer clear borosilicate stem
+  const stemG = ctx.createLinearGradient(-8.5, 0, 8.5, 0);
+  stemG.addColorStop(0, 'rgba(255,255,255,0.88)');
+  stemG.addColorStop(0.35, 'rgba(248,250,252,0.72)');
+  stemG.addColorStop(0.85, 'rgba(203,213,225,0.68)');
+  stemG.addColorStop(1, 'rgba(255,255,255,0.78)');
+  ctx.fillStyle = stemG;
+  roundRect(ctx, -8.5, -91, 17, 158, 8, true, false);
+
+  // Internal white enamel scale backing plate
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  roundRect(ctx, -5.5, -80, 11, 140, 2, true, false);
+
+  // Outer stem stroke
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.5)' : 'rgba(71,85,105,0.38)';
+  ctx.lineWidth = 1.25;
+  roundRect(ctx, -8.5, -91, 17, 158, 8, false, true);
+
+  // Fine graduation lines
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 0.85;
+  for (let t = 0; t <= 100; t += 5) {
+    const ty = 56 - (t / 100) * 128;
+    const major = t % 20 === 0;
+    const mid = t % 10 === 0;
+    const len = major ? 5.2 : (mid ? 3.6 : 2.2);
+    ctx.beginPath(); ctx.moveTo(1.8, ty); ctx.lineTo(1.8 + len, ty); ctx.stroke();
+  }
+
+  // Capillary channel
+  ctx.fillStyle = 'rgba(148,163,184,0.28)';
+  ctx.fillRect(-1.4, -76, 2.8, 138);
+
+  if (!cracked) {
+    const clamped = Math.max(0, Math.min(100, temp));
+    const colH = 12 + (clamped / 100) * 128;
+    ctx.fillStyle = '#dc2626';
+    roundRect(ctx, -1.6, 68 - colH, 3.2, colH, 1.5, true, false);
+
+    // Realistic elongated cylindrical-oval alcohol bulb (authentic lab thermometer!)
+    const bulbG = ctx.createLinearGradient(-6, 66, 6, 90);
+    bulbG.addColorStop(0, '#f87171');
+    bulbG.addColorStop(0.45, '#dc2626');
+    bulbG.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = bulbG;
+    roundRect(ctx, -5.5, 65, 11, 25, 5.5, true, false);
+
+    // Glass sheath highlight around bulb
+    ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-3.2, 70); ctx.lineTo(-3.2, 84); ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-6, 66); ctx.lineTo(-1, 74); ctx.lineTo(-5, 86);
+    ctx.moveTo(6, 68); ctx.lineTo(1, 75); ctx.lineTo(5, 85);
+    ctx.stroke();
+  }
+
+  // Vertical glass highlight along stem
+  ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(-5.8, -82); ctx.lineTo(-5.8, 56); ctx.stroke();
+
+  // Crisp temperature badge
+  const mode = cracked ? 'danger' : (temp >= 45 ? 'hot' : 'normal');
+  drawReadoutPill(ctx, 0, -118, cracked ? 'VỠ!' : (Math.round(temp) + '°C'), mode, isDark);
+
+  ctx.restore();
+}
+
+// =========================================================================
+// 8. AMBER SODIUM JAR & METALLIC SODIUM CHUNK
+// =========================================================================
+function drawSodiumChunk(ctx, x, y, r) {
+  ctx.save();
+  ctx.translate(x, y);
+  const g = ctx.createLinearGradient(-r, -r, r, r);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.35, '#cbd5e1');
+  g.addColorStop(0.75, '#94a3b8');
+  g.addColorStop(1, '#475569');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.88, -r * 0.25);
+  ctx.lineTo(-r * 0.22, -r * 0.92);
+  ctx.lineTo(r * 0.82, -r * 0.42);
+  ctx.lineTo(r * 0.72, r * 0.62);
+  ctx.lineTo(-r * 0.52, r * 0.82);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawAmberSodiumJar(ctx, j) {
+  ctx.save();
+  ctx.translate(j.x, j.y);
+  drawContactShadow(ctx, 0, 56, 40, 10, false);
+
+  function jarShape() {
+    ctx.beginPath();
+    ctx.moveTo(-21, -54);
+    ctx.lineTo(21, -54);
+    ctx.lineTo(21, -44);
+    ctx.quadraticCurveTo(34, -38, 34, -22);
+    ctx.lineTo(34, 42);
+    ctx.quadraticCurveTo(34, 52, 22, 52);
+    ctx.lineTo(-22, 52);
+    ctx.quadraticCurveTo(-34, 52, -34, 42);
+    ctx.lineTo(-34, -22);
+    ctx.quadraticCurveTo(-34, -38, -21, -44);
+    ctx.closePath();
+  }
+
+  ctx.save();
+  jarShape();
+  ctx.clip();
+  const amberG = ctx.createLinearGradient(-34, 0, 34, 0);
+  amberG.addColorStop(0, 'rgba(120,53,15,0.92)');
+  amberG.addColorStop(0.32, 'rgba(217,119,6,0.76)');
+  amberG.addColorStop(0.75, 'rgba(180,83,9,0.82)');
+  amberG.addColorStop(1, 'rgba(92,38,9,0.95)');
+  ctx.fillStyle = amberG;
+  ctx.fillRect(-38, -58, 76, 114);
+
+  // Kerosene oil level + meniscus
+  ctx.fillStyle = 'rgba(254,243,199,0.22)';
+  ctx.fillRect(-34, -4, 68, 56);
+  ctx.fillStyle = 'rgba(254,243,199,0.34)';
+  ctx.beginPath(); ctx.ellipse(0, -4, 32, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Sodium pieces resting at bottom
+  [[-11, 37, 8.5], [10, 39, 7.5], [-1, 30, 7]].forEach(([cx, cy, r]) => drawSodiumChunk(ctx, cx, cy, r));
+  ctx.restore();
+
+  jarShape();
+  ctx.strokeStyle = 'rgba(251,191,36,0.48)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Specular highlight
+  ctx.strokeStyle = 'rgba(255,255,255,0.38)';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-25, -24); ctx.lineTo(-25, 38); ctx.stroke();
+
+  // Cream lab label
+  ctx.fillStyle = '#faf8f2';
+  roundRect(ctx, -26, -24, 52, 34, 4, true, false);
+  ctx.fillStyle = '#f59e0b';
+  roundRect(ctx, -26, -24, 52, 5, 2, true, false);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 12px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('Na', 0, -6);
+  ctx.fillStyle = '#b45309';
+  ctx.font = `700 8.5px ${FONT}`;
+  ctx.fillText('DẦU HỎA', 0, 5);
+
+  if (j.flare > 0 && ParticleSprites.dangerFlame) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, j.flare);
+    const sz = 105 * j.flare;
+    ctx.drawImage(ParticleSprites.dangerFlame, -sz * 0.5, -62 - sz * 0.5, sz, sz);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Knurled Bakelite screw lid
+  ctx.save();
+  ctx.translate(j.lidX, j.lidY);
+  if (j.lidOpen) drawContactShadow(ctx, 0, 11, 24, 5.5, false);
+  const lidG = ctx.createLinearGradient(-25, 0, 25, 0);
+  lidG.addColorStop(0, '#0f172a');
+  lidG.addColorStop(0.42, '#475569');
+  lidG.addColorStop(1, '#020617');
+  ctx.fillStyle = lidG;
+  roundRect(ctx, -25, -9, 50, 17, 4, true, false);
+  ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+  ctx.lineWidth = 1;
+  for (let rx = -19; rx <= 19; rx += 5) {
+    ctx.beginPath(); ctx.moveTo(rx, -6); ctx.lineTo(rx, 5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// 9. DIMENSIONAL TEST TUBE IN WOODEN RACK + FLEXIBLE CHEMICAL CONTENT
+// =========================================================================
+function drawTestTubeContents(ctx, tu, isDark) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-18.5, -96);
+  ctx.lineTo(18.5, -96);
+  ctx.lineTo(18.5, 74);
+  ctx.arc(0, 74, 18.5, 0, Math.PI);
+  ctx.closePath();
+  ctx.clip();
+
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.08)' : 'rgba(255,255,255,0.52)';
+  ctx.fillRect(-21, -98, 42, 198);
+
+  // Liquid column with customizable color (clear, copper-blue, pink, cloudy, etc.)
+  if (tu.ml > 0.04) {
+    const liqH = Math.min(176, tu.ml * (tu.pxPerMl || 28));
+    const topY = 86 - liqH;
+    const cTop = tu.liquidTop || 'rgba(186,230,253,0.58)';
+    const cBot = tu.liquidBot || 'rgba(125,211,252,0.36)';
+    const lg = ctx.createLinearGradient(0, topY, 0, 96);
+    lg.addColorStop(0, cTop);
+    lg.addColorStop(1, cBot);
+    ctx.fillStyle = lg;
+    ctx.fillRect(-20, topY, 40, liqH + 16);
+
+    // Cloudy precipitate suspension (for AgNO3 + NH3 stage 1!)
+    if (tu.cloudiness > 0.01) {
+      ctx.fillStyle = `rgba(120, 108, 96, ${Math.min(0.75, tu.cloudiness * 0.72)})`;
+      ctx.fillRect(-20, topY + 2, 40, liqH + 14);
+      // Fine precipitate specks
+      ctx.fillStyle = `rgba(90, 78, 66, ${Math.min(0.65, tu.cloudiness * 0.55)})`;
+      for (let i = 0; i < 14; i++) {
+        const px = ((i * 19) % 30) - 15;
+        const py = topY + 12 + ((i * 23) % Math.max(18, liqH - 10));
+        ctx.beginPath(); ctx.arc(px, py, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Curved meniscus highlight
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, topY, 18, 3.0, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Solid reactants inside tube (Na / Mg / CuO powder / CaCO3 chips)
+  if (tu.solid && tu.solid.amount > 0.02) {
+    const s = tu.solid;
+    if (s.kind === 'na') {
+      drawSodiumChunk(ctx, 0, s.y - tu.y, 8.5 * s.amount);
+    } else if (s.kind === 'mg') {
+      // Silvery magnesium ribbon strip
+      ctx.save();
+      ctx.translate(0, s.y - tu.y);
+      ctx.rotate(-0.35);
+      const mgG = ctx.createLinearGradient(-12, 0, 12, 0);
+      mgG.addColorStop(0, '#94a3b8'); mgG.addColorStop(0.5, '#f8fafc'); mgG.addColorStop(1, '#64748b');
+      ctx.fillStyle = mgG;
+      const w = 22 * Math.max(0.25, s.amount);
+      roundRect(ctx, -w * 0.5, -3 * s.amount, w, 6 * s.amount, 1.5, true, false);
+      ctx.restore();
+    } else if (s.kind === 'cuo') {
+      // Matte black CuO powder mound at bottom of tube
+      const h = 15 * s.amount;
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.moveTo(-16, 86);
+      ctx.quadraticCurveTo(0, 86 - h * 1.4, 16, 86);
+      ctx.arc(0, 74, 18, 0.25, Math.PI - 0.25);
+      ctx.closePath();
+      ctx.fill();
+    } else if (s.kind === 'caco3') {
+      // White chalky limestone chips
+      const sc = Math.max(0.25, s.amount);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 0.8;
+      [[-6, 80, 5.8], [5, 82, 5.2], [0, 74, 4.8]].forEach(([ox, oy, r]) => {
+        ctx.beginPath();
+        ctx.moveTo(ox - r * sc, oy);
+        ctx.lineTo(ox - r * 0.3 * sc, oy - r * 0.9 * sc);
+        ctx.lineTo(ox + r * 0.85 * sc, oy - r * 0.2 * sc);
+        ctx.lineTo(ox + r * 0.4 * sc, oy + r * 0.7 * sc);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      });
+    }
+  }
+
+  // Silver Mirror metallic Ag coating (Bài 29!)
+  if (tu.silverMirror > 0.01) {
+    const sm = Math.min(1, tu.silverMirror);
+    const mirrorH = Math.min(120, Math.max(66, (tu.ml || 2.5) * (tu.pxPerMl || 28) + 14));
+    const mTop = 90 - mirrorH;
+    const mg = ctx.createLinearGradient(-19, mTop, 19, mTop);
+    mg.addColorStop(0, `rgba(148,163,184,${0.92 * sm})`);
+    mg.addColorStop(0.22, `rgba(248,250,252,${0.98 * sm})`);
+    mg.addColorStop(0.45, `rgba(203,213,225,${0.86 * sm})`);
+    mg.addColorStop(0.68, `rgba(255,255,255,${0.96 * sm})`);
+    mg.addColorStop(0.86, `rgba(100,116,139,${0.90 * sm})`);
+    mg.addColorStop(1, `rgba(226,232,240,${0.95 * sm})`);
+    ctx.fillStyle = mg;
+    ctx.fillRect(-19, mTop, 38, mirrorH + 10);
+
+    // Animated glistening light streak across silver mirror
+    const glintY = mTop + ((Math.sin(performance.now() * 0.002) * 0.5 + 0.5) * (mirrorH - 22));
+    ctx.fillStyle = `rgba(255,255,255,${0.45 * sm})`;
+    ctx.fillRect(-18, glintY, 36, 9);
+  }
+
+  ctx.restore();
+
+  // Overflow stream if overflowing
+  if (tu.overflowing) {
+    ctx.strokeStyle = 'rgba(186,230,253,0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-19.5, -96); ctx.lineTo(-19.5, 72);
+    ctx.moveTo(19.5, -96); ctx.lineTo(19.5, 72);
+    ctx.stroke();
+  }
+
+  // Outer borosilicate tube outline & rolled flared rim
+  ctx.beginPath();
+  ctx.moveTo(-18.5, -96);
+  ctx.lineTo(18.5, -96);
+  ctx.lineTo(18.5, 74);
+  ctx.arc(0, 74, 18.5, 0, Math.PI);
+  ctx.closePath();
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.55)' : 'rgba(71,85,105,0.40)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Rolled flared rim lip
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.45)' : 'rgba(255,255,255,0.92)';
+  roundRect(ctx, -21.5, -100, 43, 5.5, 2.7, true, true);
+
+  // Clean vertical specular highlight along glass tube
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-12.5, -86); ctx.lineTo(-12.5, 65); ctx.stroke();
+
+  // Fine calibration ticks
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.34)' : 'rgba(71,85,105,0.28)';
+  ctx.lineWidth = 0.9;
+  for (let m = 1; m <= 5; m++) {
+    const my = 84 - m * 28;
+    ctx.beginPath(); ctx.moveTo(9, my); ctx.lineTo(15, my); ctx.stroke();
+  }
+}
+
+function drawTestTubeInRack(ctx, tu, isDark, showVolume = true) {
+  ctx.save();
+  ctx.translate(tu.x, tu.y);
+  drawContactShadow(ctx, 0, 118, 72, 12, false);
+
+  // Spill puddle on bench if overflowed
+  if (tu.spillAmount > 0.02) {
+    const rx = 32 + tu.spillAmount * 48;
+    const ry = 6 + tu.spillAmount * 8;
+    ctx.fillStyle = 'rgba(186,230,253,0.48)';
+    ctx.beginPath(); ctx.ellipse(0, 116, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Back wooden rack frame (natural warm oak gradient)
+  const oakBack = ctx.createLinearGradient(-60, 0, 60, 0);
+  oakBack.addColorStop(0, '#8b5e34');
+  oakBack.addColorStop(0.5, '#b07d4b');
+  oakBack.addColorStop(1, '#7a502a');
+  ctx.fillStyle = oakBack;
+  roundRect(ctx, -56, -15, 112, 11, 3.5, true, false);
+  // Side wooden dowel pillars
+  roundRect(ctx, -50, -6, 11, 112, 2.5, true, false);
+  roundRect(ctx, 39, -6, 11, 112, 2.5, true, false);
+  // Solid chamfered rack base
+  const baseG = ctx.createLinearGradient(0, 102, 0, 118);
+  baseG.addColorStop(0, '#c6925e');
+  baseG.addColorStop(1, '#85572e');
+  ctx.fillStyle = baseG;
+  roundRect(ctx, -62, 102, 124, 15, 4.5, true, false);
+
+  // Recessed socket shadow on rack base
+  ctx.fillStyle = 'rgba(69,39,14,0.38)';
+  ctx.beginPath(); ctx.ellipse(0, 104, 17, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Draw the borosilicate test tube in middle z-layer
+  drawTestTubeContents(ctx, tu, isDark);
+
+  // Front rail of wooden rack overlapping test tube
+  const oakFront = ctx.createLinearGradient(-56, 0, 56, 0);
+  oakFront.addColorStop(0, '#be8b58');
+  oakFront.addColorStop(0.5, '#d8aa79');
+  oakFront.addColorStop(1, '#9e6d3d');
+  ctx.fillStyle = oakFront;
+  roundRect(ctx, -56, -8, 112, 10, 3.5, true, false);
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-53, -7); ctx.lineTo(53, -7); ctx.stroke();
+
+  // H2 Pop flash badge
+  if (tu.popFlash > 0 && ParticleSprites.blueFlame) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, tu.popFlash);
+    const sz = 92 * tu.popFlash;
+    ctx.drawImage(ParticleSprites.blueFlame, -sz * 0.5, -104 - sz * 0.5, sz, sz);
+    ctx.fillStyle = isDark ? '#e0f2fe' : '#0369a1';
+    ctx.font = `800 17px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('PỐP!', 0, -124);
+    ctx.restore();
+  }
+
+  // Temperature readout if heated
+  if (tu.temp > 30) {
+    drawReadoutPill(ctx, 56, 56, Math.round(tu.temp) + '°C', tu.temp >= 62 ? 'hot' : 'normal', isDark, 56);
+  }
+
+  // Volume readout pill
+  if (showVolume && tu.ml > 0.08) {
+    const full = tu.ml >= 6.2;
+    drawReadoutPill(ctx, 0, 136, full ? 'Tràn (>6 mL)' : (Math.min(6, tu.ml).toFixed(1) + ' mL'), full ? 'warn' : 'normal', isDark, full ? 96 : 74);
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// 10. GLASS PASTEUR PIPETTE / DROPPER (ỐNG HÚT NHỎ GIỌT)
+// =========================================================================
+function drawPipette(ctx, p, isDark) {
+  ctx.save();
+  const lifted = Math.hypot(p.x - p.hx, p.y - p.hy) > 10;
+  if (!lifted) drawContactShadow(ctx, p.x, p.y + 72, 14, 4.5, false);
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.angle || 0);
+
+  // Compressible terracotta/amber rubber squeeze bulb at top
+  const sq = p.squeezing ? 0.86 : 1.0;
+  const bulbG = ctx.createLinearGradient(-11 * sq, -74, 11 * sq, -42);
+  bulbG.addColorStop(0, '#fb923c');
+  bulbG.addColorStop(0.45, '#ea580c');
+  bulbG.addColorStop(1, '#9a3412');
+  ctx.fillStyle = bulbG;
+  ctx.beginPath();
+  ctx.moveTo(-7, -42);
+  ctx.bezierCurveTo(-12 * sq, -50, -12 * sq, -74, 0, -76);
+  ctx.bezierCurveTo(12 * sq, -74, 12 * sq, -50, 7, -42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Rubber rim flange
+  ctx.fillStyle = '#c2410c';
+  roundRect(ctx, -8.5, -45, 17, 5, 2.5, true, false);
+
+  // Glass tapered barrel path
+  function barrelPath() {
+    ctx.beginPath();
+    ctx.moveTo(-5.5, -40);
+    ctx.lineTo(5.5, -40);
+    ctx.lineTo(5.5, 36);
+    ctx.lineTo(1.8, 68);
+    ctx.lineTo(-1.8, 68);
+    ctx.lineTo(-5.5, 36);
+    ctx.closePath();
+  }
+
+  ctx.save();
+  barrelPath();
+  ctx.clip();
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.12)' : 'rgba(255,255,255,0.68)';
+  ctx.fillRect(-8, -42, 16, 114);
+
+  // Drawn liquid inside pipette!
+  if (p.fill > 0.02) {
+    const fh = 64 * Math.min(1, p.fill);
+    ctx.fillStyle = p.liquidColor || 'rgba(125,211,252,0.72)';
+    ctx.fillRect(-7, 68 - fh, 14, fh + 2);
+  }
+  ctx.restore();
+
+  barrelPath();
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.58)' : 'rgba(71,85,105,0.44)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Specular highlight
+  ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-3, -34); ctx.lineTo(-3, 34); ctx.stroke();
+
+  // Tiny hanging droplet at tip when filled
+  if (p.fill > 0.08) {
+    ctx.fillStyle = p.liquidColor || 'rgba(125,211,252,0.9)';
+    ctx.beginPath();
+    ctx.arc(0, 71, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// =========================================================================
+// 11. WATCH GLASS + PURPLE LITMUS PAPER (ĐĨA ĐỒNG HỒ & GIẤY QUỲ TÍM — BÀI 27)
+// =========================================================================
+function drawWatchGlassLitmus(ctx, w, isDark) {
+  ctx.save();
+  ctx.translate(w.x, w.y);
+  drawContactShadow(ctx, 0, 22, 82, 11, false);
+
+  // Concave borosilicate watch glass dish
+  const glassG = ctx.createRadialGradient(-18, -6, 6, 0, 4, 86);
+  glassG.addColorStop(0, isDark ? 'rgba(226,232,240,0.22)' : 'rgba(255,255,255,0.85)');
+  glassG.addColorStop(0.7, isDark ? 'rgba(148,163,184,0.14)' : 'rgba(226,232,240,0.52)');
+  glassG.addColorStop(1, isDark ? 'rgba(226,232,240,0.34)' : 'rgba(148,163,184,0.38)');
+  ctx.fillStyle = glassG;
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 84, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.45)' : 'rgba(100,116,139,0.34)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Purple litmus paper strip resting inside watch glass
+  ctx.save();
+  ctx.rotate(-0.08);
+  ctx.fillStyle = 'rgba(15,23,42,0.12)';
+  roundRect(ctx, -56, -7, 112, 22, 3, true, false);
+
+  const paperG = ctx.createLinearGradient(-56, -9, 56, 13);
+  paperG.addColorStop(0, '#a78bfa');
+  paperG.addColorStop(0.5, '#9370db');
+  paperG.addColorStop(1, '#8b5cf6');
+  ctx.fillStyle = paperG;
+  roundRect(ctx, -56, -10, 112, 21, 2.5, true, false);
+
+  // Radial wet crimson-red acid stain spreading across litmus strip!
+  if (w.redness > 0.01) {
+    ctx.save();
+    roundRectPath(ctx, -56, -10, 112, 21, 2.5);
+    ctx.clip();
+    const r = 10 + Math.min(1, w.redness) * 56;
+    const stainG = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
+    stainG.addColorStop(0, `rgba(225, 29, 72, ${Math.min(0.96, 0.4 + w.redness * 0.6)})`);
+    stainG.addColorStop(0.68, `rgba(244, 63, 94, ${Math.min(0.88, w.redness * 0.85)})`);
+    stainG.addColorStop(1, 'rgba(244, 63, 94, 0)');
+    ctx.fillStyle = stainG;
+    ctx.fillRect(-58, -14, 116, 28);
+    ctx.restore();
+  }
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 0.8;
+  roundRect(ctx, -56, -10, 112, 21, 2.5, false, true);
+  ctx.restore();
+
+  // Specular rim arc on front of watch glass
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 80, 21, 0, 0.25, Math.PI - 0.25);
+  ctx.stroke();
+
+  if (w.redness > 0.35) {
+    drawReadoutPill(ctx, 0, 48, 'Quỳ tím → Đỏ (Acid)', 'danger', isDark, 148);
+  } else {
+    drawReadoutPill(ctx, 0, 48, 'Giấy quỳ tím', 'normal', isDark, 108);
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// 12. REAGENT SOLID DISH (Mg RIBBON / CuO BLACK POWDER / CaCO3 LIMESTONE)
+// =========================================================================
+function drawSolidDish(ctx, dish, isDark) {
+  ctx.save();
+  ctx.translate(dish.x, dish.y);
+  drawContactShadow(ctx, 0, 22, 54, 9, false);
+
+  // Petri dish bottom
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.14)' : 'rgba(255,255,255,0.75)';
+  ctx.beginPath(); ctx.ellipse(0, 10, 52, 15, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.42)' : 'rgba(100,116,139,0.35)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Rim wall
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 52, 15, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.55)' : 'rgba(148,163,184,0.48)';
+  ctx.stroke();
+
+  if (dish.kind === 'mg') {
+    // Shiny magnesium metal strips
+    [[-16, 6, -0.25], [8, 8, 0.22], [-4, 12, 0.06]].forEach(([ox, oy, ang]) => {
+      ctx.save(); ctx.translate(ox, oy); ctx.rotate(ang);
+      const g = ctx.createLinearGradient(-14, 0, 14, 0);
+      g.addColorStop(0, '#94a3b8'); g.addColorStop(0.5, '#f8fafc'); g.addColorStop(1, '#64748b');
+      ctx.fillStyle = g;
+      roundRect(ctx, -14, -2.8, 28, 5.6, 1.5, true, false);
+      ctx.restore();
+    });
+  } else if (dish.kind === 'cuo') {
+    // Matte charcoal-black CuO powder pile
+    const cg = ctx.createRadialGradient(-4, 4, 2, 0, 8, 32);
+    cg.addColorStop(0, '#3f3f46'); cg.addColorStop(0.6, '#18181b'); cg.addColorStop(1, '#09090b');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.ellipse(0, 9, 31, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-26, 9); ctx.quadraticCurveTo(0, -10, 26, 9); ctx.closePath();
+    ctx.fill();
+  } else if (dish.kind === 'caco3') {
+    // White irregular limestone marble chips
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    [[-14, 8, 7], [12, 9, 6.5], [-2, 11, 7.5], [2, 3, 5.8]].forEach(([ox, oy, r]) => {
+      ctx.beginPath();
+      ctx.moveTo(ox - r, oy); ctx.lineTo(ox - r * 0.3, oy - r * 0.85);
+      ctx.lineTo(ox + r * 0.9, oy - r * 0.2); ctx.lineTo(ox + r * 0.4, oy + r * 0.7);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    });
+  }
+
+  drawReadoutPill(ctx, 0, 42, dish.label, 'normal', isDark, 108);
+  ctx.restore();
+}
+
+// =========================================================================
+// 13. STAINLESS FORCEPS (PANH KẸP) & GLASS SPATULA (THÌA THỦY TINH)
+// =========================================================================
+function drawStainlessForceps(ctx, x, y, holdingKind = null) {
+  ctx.save();
+  ctx.translate(x, y);
+  drawContactShadow(ctx, 0, 15, 48, 4.5, false);
+
+  const spread = holdingKind ? 4.5 : 1.5;
+  const steelG = ctx.createLinearGradient(-56, -10, 56, 10);
+  steelG.addColorStop(0, '#64748b');
+  steelG.addColorStop(0.35, '#e2e8f0');
+  steelG.addColorStop(0.6, '#ffffff');
+  steelG.addColorStop(1, '#475569');
+  ctx.fillStyle = steelG;
+  ctx.strokeStyle = 'rgba(51,65,85,0.45)';
+  ctx.lineWidth = 0.9;
+
+  // Upper tapered arm
+  ctx.beginPath();
+  ctx.moveTo(56, -1);
+  ctx.quadraticCurveTo(10, -13, -52, -spread - 1);
+  ctx.lineTo(-52, -spread + 1.5);
+  ctx.quadraticCurveTo(10, -8, 56, 1.5);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Lower tapered arm
+  ctx.beginPath();
+  ctx.moveTo(56, 1.5);
+  ctx.quadraticCurveTo(10, 8, -52, spread - 1.5);
+  ctx.lineTo(-52, spread + 1);
+  ctx.quadraticCurveTo(10, 13, 56, 3.5);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Knurled grip serrations
+  ctx.strokeStyle = 'rgba(71,85,105,0.45)';
+  ctx.lineWidth = 1;
+  for (let gx = 4; gx <= 24; gx += 4) {
+    ctx.beginPath(); ctx.moveTo(gx, -8.5); ctx.lineTo(gx, -5.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx, 6.5); ctx.lineTo(gx, 9.5); ctx.stroke();
+  }
+
+  if (holdingKind === 'na') {
+    drawSodiumChunk(ctx, -53, 0, 7.5);
+  } else if (holdingKind === 'mg') {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.strokeStyle = '#64748b';
+    roundRect(ctx, -62, -3, 18, 6, 1.5, true, true);
+  } else if (holdingKind === 'caco3') {
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(-59, 0); ctx.lineTo(-54, -6); ctx.lineTo(-47, -2); ctx.lineTo(-50, 5);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGlassSpatula(ctx, x, y, hasCuO, isDark) {
+  ctx.save();
+  ctx.translate(x, y);
+  drawContactShadow(ctx, 0, 14, 52, 4.5, false);
+
+  // Sleek translucent glass handle
+  const g = ctx.createLinearGradient(0, -4, 0, 4);
+  g.addColorStop(0, isDark ? 'rgba(241,245,249,0.58)' : 'rgba(255,255,255,0.92)');
+  g.addColorStop(0.5, isDark ? 'rgba(148,163,184,0.34)' : 'rgba(226,232,240,0.72)');
+  g.addColorStop(1, isDark ? 'rgba(100,116,139,0.45)' : 'rgba(148,163,184,0.52)');
+  ctx.fillStyle = g;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.55)' : 'rgba(100,116,139,0.42)';
+  ctx.lineWidth = 1.1;
+
+  // Handle rod
+  roundRect(ctx, -36, -3, 94, 6, 3, true, true);
+  // Spoon bowl on left
+  ctx.beginPath();
+  ctx.ellipse(-48, 0, 15, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+
+  if (hasCuO) {
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.ellipse(-48, -1.5, 11, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// 14. HOT WATER BATH BEAKER (100 mL — BÀI 29 TRÁNG BẠC, BACK & FRONT LAYERS)
+// =========================================================================
+function drawHotWaterBeakerBack(ctx, bk, isDark) {
+  ctx.save();
+  ctx.translate(bk.x, bk.y);
+  drawContactShadow(ctx, 0, 74, 70, 12, false);
+
+  // Back glass wall
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.08)' : 'rgba(255,255,255,0.48)';
+  roundRect(ctx, -62, -62, 124, 134, 10, true, false);
+
+  // Warm water fill
+  const wg = ctx.createLinearGradient(0, -32, 0, 72);
+  wg.addColorStop(0, 'rgba(186,230,253,0.45)');
+  wg.addColorStop(1, 'rgba(56,189,248,0.28)');
+  ctx.fillStyle = wg;
+  roundRect(ctx, -60, -28, 120, 98, 8, true, false);
+
+  // Water back ellipse surface
+  ctx.fillStyle = 'rgba(224,242,254,0.42)';
+  ctx.beginPath(); ctx.ellipse(0, -28, 59, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawHotWaterBeakerFront(ctx, bk, isDark) {
+  ctx.save();
+  ctx.translate(bk.x, bk.y);
+
+  // Translucent front water tint so submerged test tube looks genuinely immersed!
+  ctx.fillStyle = 'rgba(186,230,253,0.18)';
+  roundRect(ctx, -60, -28, 120, 98, 8, true, false);
+
+  // Front water meniscus line
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(0, -28, 59, 8, 0, 0.05, Math.PI - 0.05);
+  ctx.stroke();
+
+  // Beaker contour with subtle pouring spout on left
+  ctx.beginPath();
+  ctx.moveTo(-69, -64);
+  ctx.lineTo(-62, -55);
+  ctx.lineTo(-62, 62);
+  ctx.quadraticCurveTo(-62, 72, -50, 72);
+  ctx.lineTo(50, 72);
+  ctx.quadraticCurveTo(62, 72, 62, 62);
+  ctx.lineTo(62, -62);
+  ctx.lineTo(65, -64);
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.58)' : 'rgba(71,85,105,0.42)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // Top rim
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.48)' : 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.ellipse(0, -62, 62, 8, 0, 0, Math.PI * 2); ctx.stroke();
+
+  // Glass side highlight
+  ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-52, -48); ctx.lineTo(-52, 56); ctx.stroke();
+
+  // Scientific mL graduation markings (20, 40, 60, 80, 100 mL)
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.44)' : 'rgba(51,65,85,0.36)';
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.58)' : 'rgba(51,65,85,0.55)';
+  ctx.font = `700 8.5px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.lineWidth = 1;
+  [20, 40, 60, 80, 100].forEach((ml, i) => {
+    const gy = 54 - i * 22;
+    ctx.beginPath(); ctx.moveTo(42, gy); ctx.lineTo(56, gy); ctx.stroke();
+    if (ml % 40 === 0 || ml === 100) ctx.fillText(ml + '', 39, gy + 3);
+  });
+
+  // Temperature pill badge
+  drawReadoutPill(ctx, 0, 96, 'Nước nóng ' + bk.temp + '°C', 'hot', isDark, 128);
+  ctx.restore();
+}
+
+// =========================================================================
+// 15. SHARED READOUT PILL, PARTICLE RENDERER & GUIDANCE OVERLAY
+// =========================================================================
+function drawReadoutPill(ctx, x, y, text, mode = 'normal', isDark = false, minW = 72) {
+  ctx.save();
+  ctx.font = `700 12.5px ${FONT}`;
+  const w = Math.max(minW, ctx.measureText(text).width + 24);
+  const h = 25;
+  let bg = isDark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.94)';
+  let fg = isDark ? '#f8fafc' : '#0f172a';
+  let brd = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(148,163,184,0.38)';
+  if (mode === 'danger') { bg = 'rgba(225,29,72,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
+  else if (mode === 'hot') { bg = 'rgba(234,88,12,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
+  else if (mode === 'warn') { bg = 'rgba(217,119,6,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
+  else if (mode === 'success') { bg = 'rgba(5,150,105,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
+
+  ctx.fillStyle = bg;
+  roundRect(ctx, x - w * 0.5, y - h * 0.5, w, h, 12.5, true, false);
+  ctx.strokeStyle = brd;
+  ctx.lineWidth = 1;
+  roundRect(ctx, x - w * 0.5, y - h * 0.5, w, h, 12.5, false, true);
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, x, y + 4.3);
+  ctx.restore();
+}
+
+// High-speed sprite-based particle renderer (ZERO per-particle gradients!)
+function drawParticlesFast(ctx, particles) {
+  if (!particles.length) return;
+  ctx.save();
+  for (let i = 0; i < particles.length; i++) {
+    const pt = particles[i];
+    const alpha = Math.max(0, Math.min(1, pt.life));
+    if (alpha <= 0.01) continue;
+    ctx.globalAlpha = alpha;
+
+    if (pt.type === 'blueFlame' || pt.type === 'dangerFlame' || pt.type === 'warmFlame' || pt.type === 'smoke' || pt.type === 'steam' || pt.type === 'spark') {
+      const sp = ParticleSprites[pt.type];
+      if (sp) {
+        const d = pt.size * 2;
+        ctx.drawImage(sp, pt.x - pt.size, pt.y - pt.size, d, d);
+      }
+    } else if (pt.type === 'drop') {
+      ctx.fillStyle = pt.color || 'rgba(186,230,253,0.92)';
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, pt.size * 0.68, pt.size * 1.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pt.type === 'bubble') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (pt.type === 'glassShard') {
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot || 0);
+      ctx.fillStyle = 'rgba(224,242,254,0.85)';
+      ctx.strokeStyle = 'rgba(148,163,184,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-pt.size, -pt.size * 0.4);
+      ctx.lineTo(pt.size * 0.8, -pt.size * 0.7);
+      ctx.lineTo(pt.size * 0.3, pt.size * 0.9);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+function drawGuidanceOverlay(ctx, step, nowMs) {
+  if (!step || !step.from) return;
+  const pulse = 1 + Math.sin(nowMs * 0.005) * 0.12;
+  ctx.save();
+  ctx.strokeStyle = '#0ea5e9';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.arc(step.from.x, step.from.y, 26 * pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (step.to) {
+    ctx.beginPath();
+    ctx.moveTo(step.from.x, step.from.y);
+    ctx.lineTo(step.to.x, step.to.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(14,165,233,0.16)';
+    ctx.beginPath();
+    ctx.arc(step.to.x, step.to.y, 20 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawTooltip(ctx, tip, isDark, vw) {
+  ctx.save();
+  ctx.font = `600 12.5px ${FONT}`;
+  const w = ctx.measureText(tip.text).width + 22;
+  const x = Math.max(12, Math.min(vw - w - 12, tip.x - w * 0.5));
+  const y = Math.max(12, tip.y - 16);
+  ctx.fillStyle = isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)';
+  roundRect(ctx, x, y, w, 27, 13.5, true, false);
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.12)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, x, y, w, 27, 13.5, false, true);
+  ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+  ctx.textAlign = 'center';
+  ctx.fillText(tip.text, x + w * 0.5, y + 17.5);
+  ctx.restore();
+}
