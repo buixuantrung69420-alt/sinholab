@@ -11,6 +11,7 @@ const app = {
   theme: 'light',
   fontSize: 'md',
   glassEnabled: true,
+  inputMode: 'mouse',
   incidentLocked: false,
   creditsTaps: 0,
   creditsUnlocked: false,
@@ -220,6 +221,12 @@ function closeSettingsModal() {
 }
 
 function updateSettingsUI() {
+  const mmBtn = document.getElementById('setModeMouse');
+  const maBtn = document.getElementById('setModeAr');
+  if (mmBtn && maBtn) {
+    mmBtn.classList.toggle('active', app.inputMode !== 'ar');
+    maBtn.classList.toggle('active', app.inputMode === 'ar');
+  }
   const lBtn = document.getElementById('setThemeLight');
   const dBtn = document.getElementById('setThemeDark');
   if (lBtn && dBtn) {
@@ -239,6 +246,59 @@ function updateSettingsUI() {
   if (gBtn) {
     gBtn.textContent = app.glassEnabled ? 'Tự động' : 'Tối đa mượt';
     gBtn.classList.toggle('on', app.glassEnabled);
+  }
+}
+
+function updateInputModeUI() {
+  const isAr = app.inputMode === 'ar';
+  const mBtn = document.getElementById('modeMouseBtn');
+  const aBtn = document.getElementById('modeArBtn');
+  const hud = document.getElementById('arHudBar');
+  if (mBtn) mBtn.classList.toggle('active', !isAr);
+  if (aBtn) {
+    aBtn.classList.toggle('active', isAr);
+    aBtn.classList.toggle('ar-active', isAr);
+  }
+  if (hud) hud.classList.toggle('hidden', !isAr || app.activeGrade !== 9);
+  updateSettingsUI();
+}
+
+async function setInputMode(mode, silent = false) {
+  const next = mode === 'ar' ? 'ar' : 'mouse';
+  if (next === app.inputMode && (next === 'mouse' || (typeof LabARCamera !== 'undefined' && LabARCamera.active))) {
+    updateInputModeUI();
+    return;
+  }
+  if (!silent) LabAudio.playGlassClick();
+
+  if (next === 'ar') {
+    if (app.activeGrade !== 9) {
+      showToast('Chế độ Camera AR chỉ hoạt động trong phòng thí nghiệm Lớp 9.', 'warn');
+      return;
+    }
+    if (typeof LabARCamera === 'undefined') {
+      showToast('Không thể khởi tạo mô-đun Camera AR.', 'warn');
+      return;
+    }
+    const hud = document.getElementById('arHudBar');
+    if (hud) hud.classList.remove('hidden');
+    const ok = await LabARCamera.start();
+    if (ok) {
+      app.inputMode = 'ar';
+      updateInputModeUI();
+    } else {
+      app.inputMode = 'mouse';
+      updateInputModeUI();
+    }
+    return;
+  }
+
+  const wasAr = app.inputMode === 'ar';
+  app.inputMode = 'mouse';
+  if (typeof LabARCamera !== 'undefined') LabARCamera.stop();
+  updateInputModeUI();
+  if (!silent && wasAr) {
+    showToast('Đã chuyển sang chế độ Kéo thả Chuột / Cảm ứng', 'info');
   }
 }
 
@@ -386,6 +446,7 @@ function switchExperiment(lessonId, expId, triggerEl) {
 
   LabAudio.playGlassClick();
   LabMinigame.close(true);
+  if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
   stopSpeechGuide();
   toggleDockMoreMenu(false);
   toggleChecklistPopover(false);
@@ -402,8 +463,10 @@ function switchExperiment(lessonId, expId, triggerEl) {
 
   document.getElementById('bottomDock').classList.remove('hidden');
   document.getElementById('checklistTriggerBtn').classList.remove('hidden');
+  document.getElementById('inputModeSwitch')?.classList.remove('hidden');
   document.getElementById('canvasWrapper').classList.remove('hidden');
   document.getElementById('blueprintWrapper').classList.add('hidden');
+  updateInputModeUI();
 
   lastChecklistKey = '';
   lastHintText = '';
@@ -419,6 +482,7 @@ function switchExperiment(lessonId, expId, triggerEl) {
 function resetExperiment() {
   LabAudio.playGlassClick();
   LabMinigame.close(true);
+  if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
   stopAutoDemo();
   LabAudio.stopLoops();
   particles = [];
@@ -443,6 +507,9 @@ function selectGrade(grade) {
     toggleChecklistPopover(false);
     document.getElementById('bottomDock').classList.add('hidden');
     document.getElementById('checklistTriggerBtn').classList.add('hidden');
+    document.getElementById('inputModeSwitch')?.classList.add('hidden');
+    document.getElementById('arHudBar')?.classList.add('hidden');
+    if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
     dismissTopBanner('hintPill', true);
     dismissTopBanner('dangerBanner', true);
     dismissTopBanner('easterBanner', true);
@@ -567,6 +634,7 @@ function showEasterBanner(title, desc) {
 function triggerCriticalIncident(title, desc) {
   app.incidentLocked = true;
   app.drag.target = null;
+  if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
   stopAutoDemo();
   LabAudio.stopLoops();
   document.getElementById('incidentTitle').textContent = title;
@@ -1246,7 +1314,10 @@ const labHelpers = {
   shake(v) { app.shake = Math.max(app.shake, v); },
   canEaster() { return app.easterCooldown <= 0; },
   setEasterCooldown(sec) { app.easterCooldown = sec; },
-  cancelDrag() { app.drag.target = null; },
+  cancelDrag() {
+    app.drag.target = null;
+    if (typeof LabARCamera !== 'undefined' && LabARCamera.hand.grabTarget) LabARCamera.clearGrab();
+  },
   showToast,
   showEasterBanner,
   presentTopBanner,
@@ -1266,6 +1337,7 @@ function onPointerDown(e) {
   const p = screenToVirtual(e.clientX, e.clientY);
 
   app.drag = { target: null, offX: 0, offY: 0, startX: p.x, startY: p.y, moved: false, isTouch };
+  if (typeof LabARCamera !== 'undefined' && LabARCamera.hand.grabTarget) LabARCamera.clearGrab();
   if (app.autoDemo.active) stopAutoDemo();
 
   const res = getActiveLabModule().onPointerDown(app.activeExp, p, pad, labHelpers);
@@ -1369,6 +1441,7 @@ function mainLoop(now) {
     // Render scene using cached dimensions (ZERO getBoundingClientRect()!)
     ctx.clearRect(0, 0, view.w, view.h);
     const isDark = app.theme === 'dark';
+    const arBackdrop = app.inputMode === 'ar' && typeof LabARCamera !== 'undefined' && LabARCamera.drawCameraBackdrop(ctx, view.w, view.h);
 
     ctx.save();
     ctx.translate(view.ox, view.oy);
@@ -1377,7 +1450,14 @@ function mainLoop(now) {
       ctx.translate((Math.random() - 0.5) * 12 * app.shake, (Math.random() - 0.5) * 9 * app.shake);
     }
 
-    drawLabBench(ctx, isDark);
+    if (arBackdrop) {
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      drawLabBench(ctx, isDark);
+      ctx.restore();
+    } else {
+      drawLabBench(ctx, isDark);
+    }
     mod.draw(ctx, app.activeExp, app.drag.target, isDark, now);
     drawParticlesFast(ctx, particles);
     if (LabMinigame.active) {
@@ -1388,6 +1468,10 @@ function mainLoop(now) {
     }
 
     ctx.restore();
+
+    if (app.inputMode === 'ar' && typeof LabARCamera !== 'undefined') {
+      LabARCamera.drawOverlay(ctx, view.w, view.h);
+    }
   }
   requestAnimationFrame(mainLoop);
 }
@@ -1416,6 +1500,7 @@ function bootstrapApp() {
     renderAchievementSheet();
     renderChecklist(true);
     updateQuizDockBadge();
+    updateInputModeUI();
     resizeCanvas();
 
     window.addEventListener('resize', scheduleResize, { passive: true });

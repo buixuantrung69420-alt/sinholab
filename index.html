@@ -19,6 +19,7 @@
   <!-- Full-Bleed Lab Canvas Layer -->
   <main class="lab-main">
     <div id="canvasWrapper">
+      <video id="arWebcamVideo" autoplay playsinline muted class="hidden"></video>
       <canvas id="labCanvas"></canvas>
     </div>
     <div id="blueprintWrapper" class="hidden"></div>
@@ -52,18 +53,36 @@
         </span>
       </button>
 
-      <!-- Right: Clean Checklist Trigger Pill (Theme button moved into General Settings!) -->
-      <button id="checklistTriggerBtn" onclick="toggleChecklistPopover()" class="glass-surface pill btn-press checklist-trigger" title="Xem danh sách nhiệm vụ thí nghiệm">
-        <span class="checklist-trigger-icon">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <path d="M9 11l3 3L22 4"></path>
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-          </svg>
-          <span id="checklistPingDot" class="status-dot dot-sky" style="position:absolute;top:-2px;right:-2px;"></span>
-        </span>
-        <span class="checklist-trigger-text">Nhiệm vụ</span>
-        <span id="checklistCount" class="checklist-badge">0/5</span>
-      </button>
+      <!-- Right: 2-Mode Input Switch (Mouse / AR Camera) + Checklist Trigger Pill -->
+      <div class="top-right-group">
+        <div id="inputModeSwitch" class="glass-surface pill mode-switch" role="group" aria-label="Chế độ tương tác">
+          <button id="modeMouseBtn" onclick="setInputMode('mouse')" class="mode-btn active btn-press" title="Chế độ kéo thả bằng chuột / cảm ứng">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M4 4l7.07 17 2.51-7.39L21 11.07z"></path>
+            </svg>
+            <span class="mode-label">Chuột</span>
+          </button>
+          <button id="modeArBtn" onclick="setInputMode('ar')" class="mode-btn btn-press" title="Chế độ Camera AR điều khiển bằng cử chỉ bàn tay">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M23 7l-7 5 7 5V7z"></path>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+            </svg>
+            <span class="mode-label">AR Cam</span>
+          </button>
+        </div>
+
+        <button id="checklistTriggerBtn" onclick="toggleChecklistPopover()" class="glass-surface pill btn-press checklist-trigger" title="Xem danh sách nhiệm vụ thí nghiệm">
+          <span class="checklist-trigger-icon">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <span id="checklistPingDot" class="status-dot dot-sky" style="position:absolute;top:-2px;right:-2px;"></span>
+          </span>
+          <span class="checklist-trigger-text">Nhiệm vụ</span>
+          <span id="checklistCount" class="checklist-badge">0/5</span>
+        </button>
+      </div>
     </div>
 
     <!-- Center / Mobile Row 2: Dynamic Experiment Switcher -->
@@ -163,6 +182,21 @@
         </div>
         <p id="easterDesc" style="margin:4px 0 0;font-size:0.84rem;line-height:1.45;color:var(--text-secondary);"></p>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== COMPACT AR CAMERA HUD (ONLY IN AR MODE) ==================== -->
+  <div id="arHudBar" class="hidden glass-strong pill ar-hud-bar" aria-label="Điều khiển Camera AR">
+    <div class="ar-hud-left">
+      <span class="ar-live-dot"></span>
+      <span id="arHudEngine" class="badge-pill badge-ready" style="font-size:0.68rem;padding:2px 7px;">AR Cam</span>
+      <span id="arHudStatus" class="ar-hud-status">Đưa bàn tay vào khung hình (👌 chụm để gắp)</span>
+    </div>
+    <div class="ar-hud-actions">
+      <button onclick="LabARCamera.flipCamera()" class="ar-hud-btn btn-press" title="Đổi Camera trước / sau">Đổi Cam</button>
+      <button onclick="LabARCamera.calibrate()" class="ar-hud-btn btn-press" title="Hiệu chuẩn lại nhận diện tay">Hiệu chuẩn</button>
+      <button id="arPrecisionBtn" onclick="LabARCamera.togglePrecision()" class="ar-hud-btn btn-press" title="Chuyển độ chính xác AI 3D">AI: Cao</button>
+      <button onclick="setInputMode('mouse')" class="ar-hud-btn ar-hud-exit btn-press" title="Quay về chế độ chuột">Thoát AR</button>
     </div>
   </div>
 
@@ -335,6 +369,18 @@
     </div>
 
     <div class="modal-body">
+      <!-- Interaction Mode (Mouse Drag vs AR Camera) -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <span class="setting-title">Chế độ thao tác</span>
+          <span class="badge-pill badge-sky">2 chế độ</span>
+        </div>
+        <div class="seg-group seg-group-2">
+          <button id="setModeMouse" onclick="setInputMode('mouse')" class="seg-choice btn-press active">Chuột / Cảm ứng</button>
+          <button id="setModeAr" onclick="setInputMode('ar')" class="seg-choice btn-press">Camera AR (Cử chỉ tay)</button>
+        </div>
+      </div>
+
       <!-- Theme Mode (Centralized here only!) -->
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
@@ -592,6 +638,7 @@
   <script defer src="js/labs-bai26.js"></script>
   <script defer src="js/labs-bai27.js"></script>
   <script defer src="js/labs-bai29.js"></script>
+  <script defer src="js/ar-camera.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

@@ -230,7 +230,49 @@ canvas#labCanvas {
 @media (min-width: 768px) {
   #lessonTriggerBtn { order: 1; }
   #expSegmentedBar { order: 2; }
-  #checklistTriggerBtn { order: 3; }
+  .top-right-group { order: 3; }
+}
+
+.top-right-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.mode-switch {
+  pointer-events: auto;
+  height: 44px;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.18s var(--ease-smooth);
+}
+.mode-btn:hover:not(.active) { background: var(--seg-bg); }
+.mode-btn.active {
+  background: var(--seg-active);
+  color: var(--text-primary);
+  box-shadow: 0 3px 10px -3px rgba(15, 23, 42, 0.16);
+}
+.mode-btn.ar-active {
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px -4px rgba(16, 185, 129, 0.55);
 }
 
 .lesson-trigger {
@@ -330,7 +372,9 @@ html[data-theme="dark"] .brand-wordmark {
   background: var(--surface-1);
   border: 1px solid var(--surface-border);
   box-shadow: var(--shadow-sm), var(--surface-highlight);
-  max-width: min(56vw, 560px);
+  max-width: min(46vw, 520px);
+  flex: 0 1 auto;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -629,6 +673,25 @@ html[data-theme="dark"] .brand-wordmark {
   }
   .checklist-trigger-text {
     display: none;
+  }
+  .top-right-group {
+    gap: 6px;
+  }
+  .mode-switch {
+    height: 42px;
+    padding: 3px;
+  }
+  .mode-btn {
+    height: 34px;
+    padding: 0 8px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+  .mode-btn .mode-label {
+    display: none;
+  }
+  .mode-btn.active .mode-label {
+    display: inline;
   }
   .exp-bar-wrap {
     max-width: 100%;
@@ -1370,4 +1433,90 @@ html[data-theme="dark"] .ryo-sketch-img {
 }
 .anim-modal-shake {
   animation: modalShake 0.34s ease-in-out forwards;
+}
+
+/* ==================== COMPACT AR CAMERA FLOATING HUD ==================== */
+.ar-hud-bar {
+  position: fixed;
+  bottom: 76px;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 29;
+  max-width: min(94vw, 760px);
+  padding: 6px 8px 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ar-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.ar-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
+  flex-shrink: 0;
+  animation: arPulseDot 1.6s ease-in-out infinite;
+}
+@keyframes arPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.84); }
+}
+.ar-hud-status {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ar-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.ar-hud-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--seg-bg);
+  white-space: nowrap;
+}
+.ar-hud-btn:hover { filter: brightness(0.96); }
+.ar-hud-exit {
+  background: var(--rose-soft);
+  color: var(--rose-text);
+}
+
+@media (max-width: 767px) {
+  .ar-hud-bar {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 120px);
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: none;
+    border-radius: 18px;
+    padding: 8px 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .ar-hud-actions {
+    justify-content: space-between;
+  }
+  .ar-hud-btn {
+    flex: 1;
+    text-align: center;
+    padding: 0 6px;
+  }
 }
