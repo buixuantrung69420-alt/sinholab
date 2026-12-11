@@ -7,10 +7,13 @@ const VW = 1000, VH = 580;
 let canvas, ctx;
 let view = { w: 1000, h: 580, left: 0, top: 0, scale: 1, ox: 0, oy: 0, dpr: 1, isMobile: false };
 
+const DEFAULT_LIQUID_CFG = { blur: 24, sat: 190, alpha: 36, spec: 55, radius: 30, refract: 0, jelly: true };
+
 const app = {
   theme: 'light',
   fontSize: 'md',
   glassMode: 'on',
+  liquidCfg: { ...DEFAULT_LIQUID_CFG },
   inputMode: 'mouse',
   incidentLocked: false,
   creditsTaps: 0,
@@ -154,12 +157,16 @@ function loadSettings() {
       if (['sm', 'md', 'lg'].includes(p.fontSize)) app.fontSize = p.fontSize;
       if (['off', 'on', 'liquid'].includes(p.glassMode)) app.glassMode = p.glassMode;
       else if (typeof p.glassEnabled === 'boolean') app.glassMode = p.glassEnabled ? 'on' : 'off';
+      if (p.liquidCfg && typeof p.liquidCfg === 'object') {
+        app.liquidCfg = { ...DEFAULT_LIQUID_CFG, ...p.liquidCfg };
+      }
       if (typeof p.soundEnabled === 'boolean') LabAudio.enabled = p.soundEnabled;
     }
   } catch (e) {}
   document.documentElement.setAttribute('data-theme', app.theme);
   document.documentElement.setAttribute('data-font', app.fontSize);
   document.documentElement.setAttribute('data-glass', app.glassMode);
+  applyLiquidConfig();
 }
 
 function saveSettings() {
@@ -168,6 +175,7 @@ function saveSettings() {
       theme: app.theme,
       fontSize: app.fontSize,
       glassMode: app.glassMode,
+      liquidCfg: app.liquidCfg,
       soundEnabled: LabAudio.enabled
     }));
   } catch (e) {}
@@ -199,10 +207,51 @@ function toggleSound() {
   showToast(LabAudio.enabled ? 'Đã bật âm thanh thí nghiệm' : 'Đã tắt âm thanh thí nghiệm', 'info');
 }
 
+function applyLiquidConfig() {
+  const root = document.documentElement;
+  const c = app.liquidCfg;
+  root.style.setProperty('--lg-blur', `${c.blur}px`);
+  root.style.setProperty('--lg-sat', `${c.sat}%`);
+  root.style.setProperty('--lg-alpha', (c.alpha / 100).toFixed(2));
+  root.style.setProperty('--lg-spec', (c.spec / 100).toFixed(2));
+  root.style.setProperty('--lg-radius', `${c.radius}px`);
+  root.setAttribute('data-lg-refract', c.refract > 0 ? 'on' : 'off');
+  root.setAttribute('data-lg-jelly', c.jelly ? 'on' : 'off');
+  const disp = document.getElementById('lgDispMap');
+  if (disp) disp.setAttribute('scale', String(c.refract));
+}
+
+function updateLiquidParam(key, rawVal) {
+  const val = Number(rawVal);
+  if (Number.isNaN(val)) return;
+  app.liquidCfg[key] = val;
+  applyLiquidConfig();
+  saveSettings();
+  updateSettingsUI();
+}
+
+function toggleLiquidJelly() {
+  LabAudio.playGlassClick();
+  app.liquidCfg.jelly = !app.liquidCfg.jelly;
+  applyLiquidConfig();
+  saveSettings();
+  updateSettingsUI();
+}
+
+function resetLiquidConfig() {
+  LabAudio.playGlassClick();
+  app.liquidCfg = { ...DEFAULT_LIQUID_CFG };
+  applyLiquidConfig();
+  saveSettings();
+  updateSettingsUI();
+  showToast('Đã khôi phục thông số Liquid Glass mặc định', 'info');
+}
+
 function setGlassMode(mode) {
   LabAudio.playGlassClick();
   app.glassMode = ['off', 'on', 'liquid'].includes(mode) ? mode : 'on';
   document.documentElement.setAttribute('data-glass', app.glassMode);
+  applyLiquidConfig();
   saveSettings();
   updateSettingsUI();
   const labels = {
@@ -252,6 +301,29 @@ function updateSettingsUI() {
     const btn = document.getElementById('setGlass' + gm.charAt(0).toUpperCase() + gm.slice(1));
     if (btn) btn.classList.toggle('active', app.glassMode === gm);
   });
+
+  const devBox = document.getElementById('liquidDevBox');
+  if (devBox) devBox.classList.toggle('hidden', app.glassMode !== 'liquid');
+
+  const c = app.liquidCfg;
+  const syncSlider = (inId, valId, val, suffix = '') => {
+    const inp = document.getElementById(inId);
+    const lbl = document.getElementById(valId);
+    if (inp && Number(inp.value) !== val) inp.value = String(val);
+    if (lbl) lbl.textContent = `${val}${suffix}`;
+  };
+  syncSlider('lgInBlur', 'lgValBlur', c.blur, 'px');
+  syncSlider('lgInAlpha', 'lgValAlpha', c.alpha, '%');
+  syncSlider('lgInSat', 'lgValSat', c.sat, '%');
+  syncSlider('lgInSpec', 'lgValSpec', c.spec, '%');
+  syncSlider('lgInRadius', 'lgValRadius', c.radius, 'px');
+  syncSlider('lgInRefract', 'lgValRefract', c.refract, '');
+
+  const jellyBtn = document.getElementById('lgJellyToggle');
+  if (jellyBtn) {
+    jellyBtn.textContent = c.jelly ? 'Đang bật' : 'Đang tắt';
+    jellyBtn.classList.toggle('on', c.jelly);
+  }
 }
 
 function updateInputModeUI() {

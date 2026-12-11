@@ -13,6 +13,17 @@
 </head>
 <body>
 
+  <!-- Optical SVG Refraction Filter (activated only when Liquid Glass refraction > 0) -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="lgRefractFilter" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.007 0.008" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="6" result="smoothNoise" />
+        <feDisplacementMap id="lgDispMap" in="SourceGraphic" in2="smoothNoise" scale="0" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
   <!-- Calm Static Studio Backdrop -->
   <div id="ambientBackdrop" class="ambient-backdrop" aria-hidden="true"></div>
 
@@ -422,6 +433,54 @@
           <button id="setGlassOff" onclick="setGlassMode('off')" class="seg-choice btn-press">Tắt (Mượt)</button>
           <button id="setGlassOn" onclick="setGlassMode('on')" class="seg-choice btn-press">Kính mờ</button>
           <button id="setGlassLiquid" onclick="setGlassMode('liquid')" class="seg-choice btn-press">Liquid Glass</button>
+        </div>
+
+        <!-- Developer Options for Liquid Glass (Only visible when Liquid Glass is active) -->
+        <div id="liquidDevBox" class="hidden glass-card lg-dev-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);">Developer · Tinh chỉnh Liquid Glass</span>
+            <button onclick="resetLiquidConfig()" class="badge-pill badge-sky btn-press" style="cursor:pointer;">Mặc định</button>
+          </div>
+
+          <div class="lg-slider-grid">
+            <label class="lg-slider-item">
+              <div class="lg-slider-head"><span>Độ mờ (Blur)</span><span id="lgValBlur" class="lg-val">24px</span></div>
+              <input id="lgInBlur" type="range" min="4" max="40" step="1" value="24" oninput="updateLiquidParam('blur', this.value)" class="lg-range" />
+            </label>
+
+            <label class="lg-slider-item">
+              <div class="lg-slider-head"><span>Độ trong suốt</span><span id="lgValAlpha" class="lg-val">36%</span></div>
+              <input id="lgInAlpha" type="range" min="10" max="75" step="1" value="36" oninput="updateLiquidParam('alpha', this.value)" class="lg-range" />
+            </label>
+
+            <label class="lg-slider-item">
+              <div class="lg-slider-head"><span>Bão hòa màu</span><span id="lgValSat" class="lg-val">190%</span></div>
+              <input id="lgInSat" type="range" min="100" max="280" step="5" value="190" oninput="updateLiquidParam('sat', this.value)" class="lg-range" />
+            </label>
+
+            <label class="lg-slider-item">
+              <div class="lg-slider-head"><span>Ánh sáng viền</span><span id="lgValSpec" class="lg-val">55%</span></div>
+              <input id="lgInSpec" type="range" min="0" max="100" step="1" value="55" oninput="updateLiquidParam('spec', this.value)" class="lg-range" />
+            </label>
+
+            <label class="lg-slider-item">
+              <div class="lg-slider-head"><span>Bo góc mềm</span><span id="lgValRadius" class="lg-val">30px</span></div>
+              <input id="lgInRadius" type="range" min="14" max="38" step="1" value="30" oninput="updateLiquidParam('radius', this.value)" class="lg-range" />
+            </label>
+
+            <label class="lg-slider-item">
+              <div class="lg-slider-head"><span>Khúc xạ SVG</span><span id="lgValRefract" class="lg-val">0</span></div>
+              <input id="lgInRefract" type="range" min="0" max="45" step="1" value="0" oninput="updateLiquidParam('refract', this.value)" class="lg-range" />
+            </label>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--divider);">
+            <div>
+              <div style="font-size:0.8rem;font-weight:700;">Độ nảy thạch lỏng (Spring Jelly)</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);">Co giãn đàn hồi khi chạm nút &amp; thanh công cụ</div>
+            </div>
+            <button id="lgJellyToggle" onclick="toggleLiquidJelly()" class="toggle-pill btn-press on">Đang bật</button>
+          </div>
         </div>
       </div>
 
