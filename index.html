@@ -100,6 +100,13 @@
       <p id="hintText" class="hint-text"></p>
     </div>
     <div class="hint-actions">
+      <button id="speakHintBtn" onclick="speakCurrentHint()" class="icon-close-btn btn-press" style="width:32px;height:32px;color:var(--accent);" title="Đọc hướng dẫn bằng giọng nói">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
       <button id="autoDemoBtn" onclick="startAutoDemo()" class="primary-cta btn-press" style="padding:8px 14px;font-size:0.82rem;">
         <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
         <span>Tự làm mẫu</span>
@@ -264,6 +271,24 @@
         <span id="achDockCount" class="badge-pill badge-dev">0/14</span>
         <span id="achMenuDot" class="hidden status-dot dot-amber"></span>
       </div>
+    </button>
+
+    <button id="fullscreenMenuBtn" onclick="toggleDockMoreMenu(false); toggleFullscreenPresentation();" class="dock-more-item">
+      <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+        <span class="banner-icon" style="width:36px;height:36px;border-radius:12px;background:var(--emerald-soft);color:var(--emerald);">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+          </svg>
+        </span>
+        <div style="min-width:0;">
+          <div style="font-size:0.9rem;font-weight:700;">Trình chiếu lớp học</div>
+          <div id="fullscreenMenuSub" style="font-size:0.75rem;color:var(--text-muted);">Phóng to toàn màn hình TV / Máy chiếu</div>
+        </div>
+      </div>
+      <span id="fullscreenMenuBadge" class="badge-pill badge-emerald">Mở</span>
     </button>
 
     <button onclick="triggerLockedFeedback(this, 'dev')" class="dock-more-item locked-surface">

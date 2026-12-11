@@ -386,6 +386,7 @@ function switchExperiment(lessonId, expId, triggerEl) {
 
   LabAudio.playGlassClick();
   LabMinigame.close(true);
+  stopSpeechGuide();
   toggleDockMoreMenu(false);
   toggleChecklistPopover(false);
   stopAutoDemo();
@@ -941,6 +942,7 @@ function checkExperimentSuccess() {
   const qk = getActiveQuizKey();
   if (isCurrentExpCompleted() && !app.quiz.notifiedReady[qk]) {
     app.quiz.notifiedReady[qk] = true;
+    spawnCelebrationBurst(VW * 0.5, VH * 0.36, 28);
     showToast('Thí nghiệm hoàn thành! Hãy trả lời câu hỏi tổng kết kiến thức.', 'check');
     setTimeout(() => {
       if (!app.quiz.open && !app.incidentLocked && !app.quiz.completed[qk]) {
@@ -1021,6 +1023,10 @@ function renderQuizStep() {
 
   if (idx >= total) {
     app.quiz.completed[app.quiz.key] = true;
+    if (app.quiz.score === total) {
+      spawnCelebrationBurst(VW * 0.3, VH * 0.35, 22);
+      spawnCelebrationBurst(VW * 0.7, VH * 0.35, 22);
+    }
     updateQuizDockBadge();
     updateQuizMandatoryUI();
     renderTopChrome();
@@ -1118,6 +1124,81 @@ function toggleHelpMode(force) {
   } else {
     dismissTopBanner('hintPill');
     stopAutoDemo();
+    stopSpeechGuide();
+  }
+}
+
+function stopSpeechGuide() {
+  try {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  } catch (e) {}
+}
+
+function speakCurrentHint() {
+  LabAudio.playGlassClick();
+  if (!('speechSynthesis' in window)) {
+    showToast('Trình duyệt chưa hỗ trợ đọc giọng nói.', 'warn');
+    return;
+  }
+  const step = getActiveLabModule().getNextStep(app.activeExp, app.unlocked);
+  const text = (step && step.text) ? step.text : (document.getElementById('hintText')?.textContent || '');
+  if (!text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'vi-VN';
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+    showToast('Đang đọc hướng dẫn thực hành...', 'info');
+  } catch (e) {}
+}
+
+function toggleFullscreenPresentation() {
+  LabAudio.playGlassClick();
+  if (!document.fullscreenElement) {
+    const target = document.documentElement;
+    if (target.requestFullscreen) {
+      target.requestFullscreen().catch(() => {
+        showToast('Trình duyệt không cho phép toàn màn hình trong khung này.', 'warn');
+      });
+    } else {
+      showToast('Trình duyệt không hỗ trợ chế độ toàn màn hình.', 'warn');
+    }
+  } else if (document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+function updateFullscreenUI() {
+  const isFull = !!document.fullscreenElement;
+  const sub = document.getElementById('fullscreenMenuSub');
+  const badge = document.getElementById('fullscreenMenuBadge');
+  if (sub) sub.textContent = isFull ? 'Nhấn Esc hoặc chạm để thoát trình chiếu' : 'Phóng to toàn màn hình TV / Máy chiếu';
+  if (badge) {
+    badge.textContent = isFull ? 'Thoát' : 'Mở';
+    badge.className = isFull ? 'badge-pill badge-amber' : 'badge-pill badge-emerald';
+  }
+  scheduleResize();
+}
+
+function spawnCelebrationBurst(cx = VW * 0.5, cy = VH * 0.35, count = 26) {
+  const palette = ['#34d399', '#38bdf8', '#fbbf24', '#f472b6', '#a78bfa'];
+  for (let i = 0; i < count; i++) {
+    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const spd = 85 + Math.random() * 190;
+    labHelpers.spawn({
+      type: 'confetti',
+      x: cx,
+      y: cy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 90,
+      size: 5 + Math.random() * 4.5,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 10,
+      color: palette[i % palette.length],
+      life: 1.0,
+      decay: 0.55 + Math.random() * 0.35
+    });
   }
 }
 
@@ -1250,6 +1331,10 @@ function updateParticles(dt, nowMs) {
     } else if (pt.type === 'bubble') {
       pt.x += Math.sin(nowMs * 0.01 + i) * 0.25;
       if (pt.y <= pt.surfaceY) pt.life = 0;
+    } else if (pt.type === 'confetti') {
+      pt.vy += 260 * dt;
+      pt.vx *= Math.max(0, 1 - 1.2 * dt);
+      pt.rot += (pt.vrot || 6) * dt;
     } else if (pt.type === 'glassShard') {
       pt.vy += 400 * dt;
       pt.rot += (pt.vrot || 5) * dt;
@@ -1335,6 +1420,7 @@ function bootstrapApp() {
 
     window.addEventListener('resize', scheduleResize, { passive: true });
     window.addEventListener('orientationchange', scheduleResize, { passive: true });
+    document.addEventListener('fullscreenchange', updateFullscreenUI);
 
     // Close popovers on outside tap
     document.addEventListener('pointerdown', (ev) => {
@@ -1359,6 +1445,14 @@ function bootstrapApp() {
       if (ev.code === 'Space' && LabMinigame.active) {
         ev.preventDefault();
         LabMinigame.trigger();
+      } else if (ev.code === 'Escape') {
+        if (LabMinigame.active) LabMinigame.close();
+        else if (!document.getElementById('settingsModal')?.classList.contains('hidden')) closeSettingsModal();
+        else if (!document.getElementById('knowledgePage')?.classList.contains('hidden')) toggleKnowledgeSheet(false);
+        else if (document.getElementById('achievementSheet')?.classList.contains('open')) toggleAchievementSheet(false);
+        else if (document.getElementById('leftSidebar')?.classList.contains('open')) toggleSidebar(false);
+        else if (!document.getElementById('dockMoreMenu')?.classList.contains('hidden')) toggleDockMoreMenu(false);
+        else if (!document.getElementById('checklistPanel')?.classList.contains('hidden')) toggleChecklistPopover(false);
       }
     });
 

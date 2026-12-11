@@ -18,9 +18,12 @@ const LabMinigame = {
   animT: 0,          // enter progress 0..1
   dropAnim: 0,       // falling droplet animation inside top-down view
   lastResult: '',
+  completeTimer: null,
 
   open(cfg) {
     if (this.active) return;
+    clearTimeout(this.completeTimer);
+    this.completeTimer = null;
     this.active = true;
     this.config = cfg;
     this.cursor = 0.12;
@@ -46,6 +49,8 @@ const LabMinigame = {
   },
 
   close(silent = false) {
+    clearTimeout(this.completeTimer);
+    this.completeTimer = null;
     if (!this.active) return;
     this.active = false;
     this.config = null;
@@ -75,7 +80,7 @@ const LabMinigame = {
   },
 
   trigger() {
-    if (!this.active || !this.config) return;
+    if (!this.active || !this.config || this.hits >= this.needed) return;
     const inGreen = this.cursor >= this.zoneStart && this.cursor <= this.zoneEnd;
     if (inGreen) {
       this.hits++;
@@ -92,7 +97,9 @@ const LabMinigame = {
       if (this.hits >= this.needed) {
         this.syncDOM();
         const doneCb = this.config.onComplete;
-        setTimeout(() => {
+        clearTimeout(this.completeTimer);
+        this.completeTimer = setTimeout(() => {
+          this.completeTimer = null;
           this.close(true);
           if (doneCb) doneCb();
         }, 420);

@@ -1692,6 +1692,13 @@ function drawParticlesFast(ctx, particles) {
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (pt.type === 'confetti') {
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot || 0);
+      ctx.fillStyle = pt.color || '#34d399';
+      ctx.fillRect(-pt.size * 0.65, -pt.size * 0.35, pt.size * 1.3, pt.size * 0.7);
+      ctx.restore();
     } else if (pt.type === 'glassShard') {
       ctx.save();
       ctx.translate(pt.x, pt.y);
