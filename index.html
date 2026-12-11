@@ -412,13 +412,17 @@
         </div>
       </div>
 
-      <!-- Glass Blur Performance Mode -->
-      <div class="glass-card setting-row">
-        <div>
-          <div class="setting-title">Hiệu ứng làm mờ nền kính</div>
-          <div class="setting-sub">Tắt để tối đa độ mượt pin &amp; 120fps trên thiết bị yếu</div>
+      <!-- Glass Blur / Liquid Glass Mode -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <span class="setting-title">Hiệu ứng nền kính</span>
+          <span class="badge-pill badge-indigo">Mới: Liquid Glass</span>
         </div>
-        <button id="setGlassToggle" onclick="toggleGlassBlur()" class="toggle-pill btn-press on">Tự động</button>
+        <div class="seg-group seg-group-3">
+          <button id="setGlassOff" onclick="setGlassMode('off')" class="seg-choice btn-press">Tắt (Mượt)</button>
+          <button id="setGlassOn" onclick="setGlassMode('on')" class="seg-choice btn-press">Kính mờ</button>
+          <button id="setGlassLiquid" onclick="setGlassMode('liquid')" class="seg-choice btn-press">Liquid Glass</button>
+        </div>
       </div>
 
       <!-- Reset Achievements -->

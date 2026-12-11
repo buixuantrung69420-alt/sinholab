@@ -10,7 +10,7 @@ let view = { w: 1000, h: 580, left: 0, top: 0, scale: 1, ox: 0, oy: 0, dpr: 1, i
 const app = {
   theme: 'light',
   fontSize: 'md',
-  glassEnabled: true,
+  glassMode: 'on',
   inputMode: 'mouse',
   incidentLocked: false,
   creditsTaps: 0,
@@ -152,13 +152,14 @@ function loadSettings() {
       const p = JSON.parse(raw);
       if (p.theme === 'dark' || p.theme === 'light') app.theme = p.theme;
       if (['sm', 'md', 'lg'].includes(p.fontSize)) app.fontSize = p.fontSize;
-      if (typeof p.glassEnabled === 'boolean') app.glassEnabled = p.glassEnabled;
+      if (['off', 'on', 'liquid'].includes(p.glassMode)) app.glassMode = p.glassMode;
+      else if (typeof p.glassEnabled === 'boolean') app.glassMode = p.glassEnabled ? 'on' : 'off';
       if (typeof p.soundEnabled === 'boolean') LabAudio.enabled = p.soundEnabled;
     }
   } catch (e) {}
   document.documentElement.setAttribute('data-theme', app.theme);
   document.documentElement.setAttribute('data-font', app.fontSize);
-  document.documentElement.setAttribute('data-glass', app.glassEnabled ? 'on' : 'off');
+  document.documentElement.setAttribute('data-glass', app.glassMode);
 }
 
 function saveSettings() {
@@ -166,7 +167,7 @@ function saveSettings() {
     localStorage.setItem('sinholab_settings_v2', JSON.stringify({
       theme: app.theme,
       fontSize: app.fontSize,
-      glassEnabled: app.glassEnabled,
+      glassMode: app.glassMode,
       soundEnabled: LabAudio.enabled
     }));
   } catch (e) {}
@@ -198,13 +199,18 @@ function toggleSound() {
   showToast(LabAudio.enabled ? 'Đã bật âm thanh thí nghiệm' : 'Đã tắt âm thanh thí nghiệm', 'info');
 }
 
-function toggleGlassBlur() {
+function setGlassMode(mode) {
   LabAudio.playGlassClick();
-  app.glassEnabled = !app.glassEnabled;
-  document.documentElement.setAttribute('data-glass', app.glassEnabled ? 'on' : 'off');
+  app.glassMode = ['off', 'on', 'liquid'].includes(mode) ? mode : 'on';
+  document.documentElement.setAttribute('data-glass', app.glassMode);
   saveSettings();
   updateSettingsUI();
-  showToast(app.glassEnabled ? 'Đã bật chế độ kính tự động' : 'Đã bật chế độ hiệu năng tối đa', 'info');
+  const labels = {
+    off: 'Đã tắt làm mờ nền (Hiệu năng tối đa)',
+    on: 'Đã bật chế độ Kính mờ tiêu chuẩn',
+    liquid: 'Đã bật giao diện Liquid Glass!'
+  };
+  showToast(labels[app.glassMode], 'info');
 }
 
 function openSettingsModal() {
@@ -242,11 +248,10 @@ function updateSettingsUI() {
     sBtn.textContent = LabAudio.enabled ? 'Đang bật' : 'Đang tắt';
     sBtn.classList.toggle('on', LabAudio.enabled);
   }
-  const gBtn = document.getElementById('setGlassToggle');
-  if (gBtn) {
-    gBtn.textContent = app.glassEnabled ? 'Tự động' : 'Tối đa mượt';
-    gBtn.classList.toggle('on', app.glassEnabled);
-  }
+  ['off', 'on', 'liquid'].forEach(gm => {
+    const btn = document.getElementById('setGlass' + gm.charAt(0).toUpperCase() + gm.slice(1));
+    if (btn) btn.classList.toggle('active', app.glassMode === gm);
+  });
 }
 
 function updateInputModeUI() {
