@@ -1,0 +1,562 @@
+/* ==========================================================================
+   AR LAB — Khối 8: Khoa học tự nhiên 8 (Kết nối tri thức với cuộc sống)
+   3 thí nghiệm Hóa học trọng tâm:
+   - k8_puhh     (tn1): Đun nóng hỗn hợp Sắt (Fe) + Lưu huỳnh (S) → Iron(II) sulfide (FeS) không bị nam châm hút
+   - k8_xuctac   (tn1): Xúc tác MnO₂ phân hủy nhanh H₂O₂ giải phóng khí O₂ làm bùng cháy que đóm tàn đỏ
+   - k8_acidbase (tn1): Nhận biết dung dịch Acid (HCl) và Base (NaOH) bằng Phenolphthalein & Quỳ tím
+   ========================================================================== */
+
+const LabK8 = {
+  s: {},
+
+  init(expId) {
+    const only = expId ? (typeof app !== 'undefined' ? app.activeLessonId : null) : null;
+    // 1. Bài 2: Biến đổi hóa học — Đun Fe + S tạo FeS, kiểm tra bằng nam châm
+    if (!only || only === 'k8_puhh') this.s.k8_puhh = {
+      tube: { x: 465, y: 315, temp: 25, glow: 0, reacted: 0 },
+      lamp: { x: 205, y: 392, hx: 205, hy: 392, on: false, under: false },
+      magnet: { x: 775, y: 330, hx: 775, hy: 330 },
+      run: { lampLit: false, fesFormed: false, magnetChecked: false }
+    };
+
+    // 2. Bài 6: Tốc độ phản ứng & Chất xúc tác — H₂O₂ + MnO₂ + Que đóm tàn đỏ
+    if (!only || only === 'k8_xuctac') this.s.k8_xuctac = {
+      h2o2: { x: 160, y: 362, hx: 160, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 160, capY: 280 },
+      tube: {
+        x: 475, y: 342, hx: 475, hy: 342,
+        ml: 0, targetMl: 3.0, targetTag: '3 mL', pxPerMl: 30,
+        hasMno2: false, o2Rate: 0
+      },
+      dish: { x: 685, y: 400 },
+      spatula: { x: 685, y: 346, hx: 685, hy: 346, hasPowder: false },
+      splint: { x: 845, y: 350, hx: 845, hy: 350, flaming: false },
+      run: { poured: false, catalyzed: false, o2Flared: false }
+    };
+
+    // 3. Bài 8 & 9: Acid & Base — Quỳ tím + Phenolphthalein vào HCl và NaOH
+    if (!only || only === 'k8_acidbase') this.s.k8_acidbase = {
+      tubeHcl:  { x: 345, y: 342, hx: 345, hy: 342, ml: 2.0, targetMl: 2.0, targetTag: '2 mL', pxPerMl: 30, tagText: '1 · HCl', tagColor: '#dc2626', phenoAdded: false },
+      tubeNaoh: { x: 515, y: 342, hx: 515, hy: 342, ml: 2.0, targetMl: 2.0, targetTag: '2 mL', pxPerMl: 30, tagText: '2 · NaOH', tagColor: '#2563eb', phenoAdded: false, pink: 0 },
+      litmus:   { x: 165, y: 340, hx: 165, hy: 340, colorState: 'purple' },
+      pheno:    { x: 785, y: 362, hx: 785, hy: 362, angle: 0, capOpen: false, capX: 785, capY: 280 },
+      run: { litmusAcid: false, litmusBase: false, phenoBase: false }
+    };
+  },
+
+  _key() {
+    return app.activeLessonId || 'k8_puhh';
+  },
+
+  getChecklist() {
+    const lid = this._key();
+    if (lid === 'k8_xuctac') {
+      const r = this.s.k8_xuctac.run;
+      return [
+        { label: 'Mở nắp & rót 3 mL dung dịch H₂O₂ (oxy già) vào ống nghiệm', done: !!r.poured },
+        { label: 'Dùng thìa lấy bột đen MnO₂ thả vào ống làm xúc tác sủi bọt mạnh', done: !!r.catalyzed },
+        { label: 'Đưa que đóm còn tàn đỏ lên miệng ống thấy bùng cháy sáng (khí O₂)', done: !!r.o2Flared }
+      ];
+    }
+    if (lid === 'k8_acidbase') {
+      const r = this.s.k8_acidbase.run;
+      return [
+        { label: 'Kéo mẩu giấy quỳ tím nhúng thử miệng Ống 1 (HCl) → hóa đỏ', done: !!r.litmusAcid },
+        { label: 'Kéo mẩu giấy quỳ tím nhúng thử miệng Ống 2 (NaOH) → hóa xanh', done: !!r.litmusBase },
+        { label: 'Mở nắp & nhỏ Phenolphthalein vào Ống 2 (NaOH) → hóa hồng tươi', done: !!r.phenoBase }
+      ];
+    }
+    const r = this.s.k8_puhh.run;
+    return [
+      { label: 'Chạm thắp đèn cồn & kéo vào dưới ống nghiệm đựng bột Fe + S', done: !!r.lampLit },
+      { label: 'Đun nóng đến khi hỗn hợp nóng đỏ tạo chất rắn xám đen FeS', done: !!r.fesFormed },
+      { label: 'Đưa thanh nam châm lại gần đáy ống: chất mới FeS không bị hút', done: !!r.magnetChecked }
+    ];
+  },
+
+  isCompleted(expId, unlocked, lessonIdOverride) {
+    const lid = lessonIdOverride || this._key();
+    if (lid === 'k8_xuctac') return !!unlocked.k8_mno2;
+    if (lid === 'k8_acidbase') return !!unlocked.k8_indicator;
+    return !!unlocked.k8_fes;
+  },
+
+  getNextStep() {
+    const lid = this._key();
+    if (lid === 'k8_xuctac') {
+      const d = this.s.k8_xuctac, r = d.run;
+      if (!d.h2o2.capOpen && d.tube.ml < 2.6) return { text: 'Chạm vào nắp lọ H₂O₂ (Oxy già) để mở nắp.', from: { x: d.h2o2.capX, y: d.h2o2.capY }, to: null };
+      if (d.tube.ml < 2.6) return { text: `Kéo lọ H₂O₂ lên miệng ống nghiệm rót 3,0 mL (hiện có ${d.tube.ml.toFixed(1)} / 3,0 mL).`, from: { x: d.h2o2.x, y: d.h2o2.y }, to: { x: d.tube.x - 42, y: d.tube.y - 135 } };
+      if (!d.spatula.hasPowder && !d.tube.hasMno2) return { text: 'Lúc chưa có xúc tác, H₂O₂ phân hủy rất chậm. Hãy kéo thìa lấy bột đen MnO₂.', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.dish.x, y: d.dish.y - 8 } };
+      if (!d.tube.hasMno2) return { text: 'Kéo thìa có bột MnO₂ thả vào ống nghiệm để tăng vọt tốc độ phản ứng!', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.tube.x, y: d.tube.y - 108 } };
+      if (!r.o2Flared) return { text: 'Bọt khí thoát ra cực mạnh! Kéo que đóm còn tàn đỏ đưa lại miệng ống nghiệm để nhận biết khí O₂.', from: { x: d.splint.x - 50, y: d.splint.y }, to: { x: d.tube.x, y: d.tube.y - 110 } };
+      return { text: 'Hoàn thành! Chất xúc tác MnO₂ làm H₂O₂ phân hủy cực nhanh giải phóng khí O₂. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
+    }
+    if (lid === 'k8_acidbase') {
+      const d = this.s.k8_acidbase, r = d.run;
+      if (!r.litmusAcid) return { text: 'Kéo dải giấy quỳ tím chạm vào miệng Ống 1 (dung dịch Acid HCl).', from: { x: d.litmus.x, y: d.litmus.y }, to: { x: d.tubeHcl.x, y: d.tubeHcl.y - 105 } };
+      if (!r.litmusBase) return { text: 'Quỳ tím gặp HCl hóa đỏ! Tiếp theo kéo dải quỳ tím chạm vào miệng Ống 2 (Base NaOH).', from: { x: d.litmus.x, y: d.litmus.y }, to: { x: d.tubeNaoh.x, y: d.tubeNaoh.y - 105 } };
+      if (!d.pheno.capOpen && !r.phenoBase) return { text: 'Quỳ tím gặp NaOH hóa xanh! Giờ hãy chạm mở nắp lọ Phenolphthalein.', from: { x: d.pheno.capX, y: d.pheno.capY }, to: null };
+      if (!r.phenoBase) return { text: 'Kéo lọ Phenolphthalein lên miệng Ống 2 (NaOH) để nhỏ vài giọt chỉ thị.', from: { x: d.pheno.x, y: d.pheno.y }, to: { x: d.tubeNaoh.x - 42, y: d.tubeNaoh.y - 135 } };
+      return { text: 'Hoàn thành! Acid làm quỳ tím hóa đỏ; Base làm quỳ tím hóa xanh và Phenolphthalein hóa hồng.', from: null, to: null };
+    }
+    const d = this.s.k8_puhh, r = d.run;
+    if (!d.lamp.on && !r.fesFormed) return { text: 'Chạm vào đèn cồn để thắp lửa.', from: { x: d.lamp.x, y: d.lamp.y - 16 }, to: null };
+    if (!r.fesFormed) return { text: 'Kéo đèn cồn đang cháy đặt dưới đáy ống nghiệm chứa bột Fe + S để đun nóng.', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.tube.x, y: 392 } };
+    if (!r.magnetChecked) return { text: 'Phản ứng tỏa nhiệt nóng đỏ đã tạo chất rắn xám đen FeS! Kéo thanh nam châm lại gần đáy ống để kiểm tra từ tính.', from: { x: d.magnet.x, y: d.magnet.y }, to: { x: d.tube.x + 56, y: d.tube.y + 42 } };
+    return { text: 'Hoàn thành! Sản phẩm mới Iron(II) sulfide (FeS) không còn bị nam châm hút như sắt ban đầu. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
+  },
+
+  onPointerDown(expId, p, pad, helpers) {
+    const lid = this._key();
+    if (lid === 'k8_xuctac') {
+      const d = this.s.k8_xuctac;
+      if (helpers.hitBox(p.x, p.y, d.h2o2.capX, d.h2o2.capY, 50 * pad, 38 * pad)) {
+        d.h2o2.capOpen = !d.h2o2.capOpen; LabAudio.playGlassClick(); return { consumed: true };
+      }
+      if (helpers.hitBox(p.x, p.y, d.h2o2.x, d.h2o2.y, 82 * pad, 155 * pad)) return { target: 'k8_h2o2', obj: d.h2o2 };
+      if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 126 * pad, 52 * pad)) return { target: 'k8_spatula', obj: d.spatula };
+      if (helpers.hitBox(p.x, p.y, d.splint.x, d.splint.y, 130 * pad, 56 * pad)) return { target: 'k8_splint', obj: d.splint };
+      return null;
+    }
+    if (lid === 'k8_acidbase') {
+      const d = this.s.k8_acidbase;
+      if (helpers.hitBox(p.x, p.y, d.pheno.capX, d.pheno.capY, 50 * pad, 38 * pad)) {
+        d.pheno.capOpen = !d.pheno.capOpen; LabAudio.playGlassClick(); return { consumed: true };
+      }
+      if (helpers.hitBox(p.x, p.y, d.litmus.x, d.litmus.y, 78 * pad, 110 * pad)) return { target: 'k8_litmus', obj: d.litmus };
+      if (helpers.hitBox(p.x, p.y, d.pheno.x, d.pheno.y, 82 * pad, 155 * pad)) return { target: 'k8_pheno', obj: d.pheno };
+      return null;
+    }
+    const d = this.s.k8_puhh;
+    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y - 8, 92 * pad, 124 * pad)) return { target: 'k8_lamp', obj: d.lamp };
+    if (helpers.hitBox(p.x, p.y, d.magnet.x, d.magnet.y, 124 * pad, 60 * pad)) return { target: 'k8_magnet', obj: d.magnet };
+    return null;
+  },
+
+  onDragMove(target, nx, ny) {
+    if (target === 'k8_lamp') { this.s.k8_puhh.lamp.x = nx; this.s.k8_puhh.lamp.y = ny; }
+    else if (target === 'k8_magnet') { this.s.k8_puhh.magnet.x = nx; this.s.k8_puhh.magnet.y = ny; }
+    else if (target === 'k8_h2o2') { this.s.k8_xuctac.h2o2.x = nx; this.s.k8_xuctac.h2o2.y = ny; }
+    else if (target === 'k8_spatula') {
+      const d = this.s.k8_xuctac, sp = d.spatula;
+      sp.x = nx; sp.y = ny;
+      if (!sp.hasPowder && !d.tube.hasMno2 && Math.hypot(nx - d.dish.x, ny - d.dish.y) < 55) {
+        sp.hasPowder = true;
+        LabAudio.playGlassClick();
+      }
+    }
+    else if (target === 'k8_splint') { this.s.k8_xuctac.splint.x = nx; this.s.k8_xuctac.splint.y = ny; }
+    else if (target === 'k8_litmus') { this.s.k8_acidbase.litmus.x = nx; this.s.k8_acidbase.litmus.y = ny; }
+    else if (target === 'k8_pheno') { this.s.k8_acidbase.pheno.x = nx; this.s.k8_acidbase.pheno.y = ny; }
+  },
+
+  onPointerUp(target, moved, helpers) {
+    if (target === 'k8_lamp' && !moved) {
+      this.s.k8_puhh.lamp.on = !this.s.k8_puhh.lamp.on;
+      LabAudio.playIgnite();
+    } else if (target === 'k8_spatula') {
+      const d = this.s.k8_xuctac, sp = d.spatula, tu = d.tube;
+      if (!sp.hasPowder && !tu.hasMno2 && !moved && Math.hypot(sp.x - d.dish.x, sp.y - d.dish.y) < 70) {
+        sp.hasPowder = true;
+        LabAudio.playGlassClick();
+      } else if (sp.hasPowder && Math.hypot(sp.x - tu.x, sp.y - (tu.y - 108)) < 82) {
+        if (tu.ml < 2.3) {
+          helpers.showToast('Hãy rót khoảng 3 mL H₂O₂ vào ống nghiệm trước!', 'warn');
+        } else {
+          sp.hasPowder = false;
+          tu.hasMno2 = true;
+          d.run.catalyzed = true;
+          LabAudio.playDrop();
+          helpers.showToast('Đã cho xúc tác MnO₂: H₂O₂ phân hủy sủi bọt khí O₂ mãnh liệt!', 'info');
+        }
+      }
+    }
+  },
+
+  onHover(expId, p, helpers) {
+    const lid = this._key();
+    if (lid === 'k8_xuctac') {
+      const d = this.s.k8_xuctac;
+      if (helpers.hitBox(p.x, p.y, d.h2o2.capX, d.h2o2.capY, 44, 34)) return { text: 'Nắp lọ H₂O₂', x: d.h2o2.capX, y: d.h2o2.capY - 22, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.h2o2.x, d.h2o2.y, 78, 150)) return { text: 'Dung dịch Hydrogen peroxide (H₂O₂)', x: d.h2o2.x, y: d.h2o2.y - 92, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 120, 46)) return { text: 'Thìa lấy xúc tác MnO₂', x: d.spatula.x, y: d.spatula.y - 30, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.splint.x, d.splint.y, 124, 48)) return { text: 'Que đóm còn tàn đỏ', x: d.splint.x, y: d.splint.y - 32, grab: true };
+      return null;
+    }
+    if (lid === 'k8_acidbase') {
+      const d = this.s.k8_acidbase;
+      if (helpers.hitBox(p.x, p.y, d.litmus.x, d.litmus.y, 72, 102)) return { text: 'Dải giấy quỳ tím (Kéo thử Acid / Base)', x: d.litmus.x, y: d.litmus.y - 60, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.pheno.capX, d.pheno.capY, 44, 34)) return { text: 'Nắp lọ Phenolphthalein', x: d.pheno.capX, y: d.pheno.capY - 22, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.pheno.x, d.pheno.y, 78, 150)) return { text: 'Dung dịch Phenolphthalein', x: d.pheno.x, y: d.pheno.y - 92, grab: true };
+      return null;
+    }
+    const d = this.s.k8_puhh;
+    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y - 8, 86, 114)) return { text: 'Đèn cồn (Chạm bật/tắt · Kéo đun nóng)', x: d.lamp.x, y: d.lamp.y - 70, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.magnet.x, d.magnet.y, 120, 56)) return { text: 'Thanh nam châm kiểm tra từ tính', x: d.magnet.x, y: d.magnet.y - 38, grab: true };
+    return null;
+  },
+
+  updateAutoDemo(expId, autoDemo, dt, helpers) {
+    const lid = this._key();
+    if (lid === 'k8_xuctac') {
+      const d = this.s.k8_xuctac, r = d.run;
+      if (!d.h2o2.capOpen && d.tube.ml < 2.7) { d.h2o2.capOpen = true; LabAudio.playGlassClick(); return; }
+      if (d.tube.ml < 2.8) {
+        d.h2o2.x = damp(d.h2o2.x, d.tube.x - 42, 4.5, dt);
+        d.h2o2.y = damp(d.h2o2.y, d.tube.y - 135, 4.5, dt);
+        return;
+      }
+      if (!d.spatula.hasPowder && !d.tube.hasMno2) {
+        d.spatula.x = damp(d.spatula.x, d.dish.x, 5, dt);
+        d.spatula.y = damp(d.spatula.y, d.dish.y - 6, 5, dt);
+        if (Math.hypot(d.spatula.x - d.dish.x, d.spatula.y - (d.dish.y - 6)) < 16) {
+          d.spatula.hasPowder = true; LabAudio.playGlassClick();
+        }
+        return;
+      }
+      if (!d.tube.hasMno2) {
+        d.spatula.x = damp(d.spatula.x, d.tube.x, 4.5, dt);
+        d.spatula.y = damp(d.spatula.y, d.tube.y - 108, 4.5, dt);
+        if (Math.hypot(d.spatula.x - d.tube.x, d.spatula.y - (d.tube.y - 108)) < 18) {
+          d.spatula.hasPowder = false; d.tube.hasMno2 = true; r.catalyzed = true; LabAudio.playDrop();
+        }
+        return;
+      }
+      if (!r.o2Flared) {
+        d.splint.x = damp(d.splint.x, d.tube.x + 56, 4.5, dt);
+        d.splint.y = damp(d.splint.y, d.tube.y - 106, 4.5, dt);
+        return;
+      }
+      helpers.stopAutoDemo();
+      return;
+    }
+    if (lid === 'k8_acidbase') {
+      const d = this.s.k8_acidbase, r = d.run;
+      if (!r.litmusAcid) {
+        d.litmus.x = damp(d.litmus.x, d.tubeHcl.x, 4.5, dt);
+        d.litmus.y = damp(d.litmus.y, d.tubeHcl.y - 96, 4.5, dt);
+        return;
+      }
+      if (!r.litmusBase) {
+        d.litmus.x = damp(d.litmus.x, d.tubeNaoh.x, 4.5, dt);
+        d.litmus.y = damp(d.litmus.y, d.tubeNaoh.y - 96, 4.5, dt);
+        return;
+      }
+      if (!d.pheno.capOpen && !r.phenoBase) { d.pheno.capOpen = true; LabAudio.playGlassClick(); return; }
+      if (!r.phenoBase) {
+        d.pheno.x = damp(d.pheno.x, d.tubeNaoh.x - 42, 4.5, dt);
+        d.pheno.y = damp(d.pheno.y, d.tubeNaoh.y - 135, 4.5, dt);
+        return;
+      }
+      helpers.stopAutoDemo();
+      return;
+    }
+    const d = this.s.k8_puhh, r = d.run;
+    if (!d.lamp.on && !r.fesFormed) { d.lamp.on = true; LabAudio.playIgnite(); return; }
+    if (!r.fesFormed) {
+      d.lamp.x = damp(d.lamp.x, d.tube.x, 4.5, dt);
+      d.lamp.y = damp(d.lamp.y, 392, 4.5, dt);
+      return;
+    }
+    if (!r.magnetChecked) {
+      d.magnet.x = damp(d.magnet.x, d.tube.x + 56, 4.5, dt);
+      d.magnet.y = damp(d.magnet.y, d.tube.y + 42, 4.5, dt);
+      return;
+    }
+    helpers.stopAutoDemo();
+  },
+
+  update(expId, dt, dragTarget, isAutoDemo, helpers) {
+    const lid = this._key();
+
+    if (lid === 'k8_xuctac') {
+      const d = this.s.k8_xuctac, h = d.h2o2, tu = d.tube, sp = d.spatula, spl = d.splint, r = d.run;
+      if (h.capOpen) { h.capX = damp(h.capX, h.hx + 52, 8, dt); h.capY = damp(h.capY, 412, 8, dt); }
+      else { h.capX = damp(h.capX, h.x, 10, dt); h.capY = damp(h.capY, h.y - 82, 10, dt); }
+
+      const canPour = h.capOpen && Math.hypot(h.x - (tu.x - 42), h.y - (tu.y - 135)) < 82;
+      h.pouring = canPour && tu.ml < 3.1;
+      h.angle = damp(h.angle, canPour ? -0.95 : 0, 8, dt);
+      if (dragTarget !== 'k8_h2o2' && !isAutoDemo) { h.x = damp(h.x, h.hx, 5.5, dt); h.y = damp(h.y, h.hy, 5.5, dt); }
+      if (dragTarget !== 'k8_spatula' && !isAutoDemo) { sp.x = damp(sp.x, sp.hx, 5.5, dt); sp.y = damp(sp.y, sp.hy, 5.5, dt); }
+
+      if (h.pouring) {
+        LabAudio.setPour(true);
+        tu.ml = Math.min(3.1, tu.ml + dt * 1.8);
+        if (Math.random() < 0.5) {
+          helpers.spawn({ type: 'drop', x: h.x - 16, y: h.y - 8, vx: (tu.x - (h.x - 16)) * 2.2, vy: 80, targetY: tu.y + 40, size: 2.5, color: 'rgba(186,230,253,0.9)', life: 0.7, decay: 1.1 });
+        }
+        if (tu.ml >= 2.6 && !r.poured) {
+          r.poured = true;
+          helpers.showToast('Đã rót 3 mL H₂O₂! Hiện tại bọt khí thoát ra rất chậm.', 'info');
+        }
+      } else {
+        LabAudio.setPour(false);
+      }
+
+      if (tu.hasMno2) {
+        tu.o2Rate = Math.min(1, tu.o2Rate + dt * 1.5);
+        LabAudio.setFizz(true, true);
+        if (Math.random() < 0.75) {
+          helpers.spawn({ type: 'bubble', x: tu.x + (Math.random() - 0.5) * 18, y: tu.y + 68, vx: (Math.random() - 0.5) * 16, vy: -65 - Math.random() * 35, surfaceY: tu.y - 5, size: 2.5 + Math.random() * 1.8, life: 0.85, decay: 1.1 });
+        }
+      } else {
+        LabAudio.setFizz(false);
+      }
+
+      const tipX = spl.x - 58, tipY = spl.y - 8;
+      const nearMouth = tu.hasMno2 && Math.hypot(tipX - tu.x, tipY - (tu.y - 108)) < 54;
+      if (dragTarget !== 'k8_splint' && !isAutoDemo) {
+        spl.x = damp(spl.x, nearMouth && !r.o2Flared ? tu.x + 58 : spl.hx, 5.5, dt);
+        spl.y = damp(spl.y, nearMouth && !r.o2Flared ? tu.y - 104 : spl.hy, 5.5, dt);
+      }
+      if (nearMouth) {
+        if (!spl.flaming) { spl.flaming = true; LabAudio.playIgnite(); }
+        if (!r.o2Flared) {
+          r.o2Flared = true;
+          helpers.unlockDiscovery('k8_mno2', 'Xúc tác MnO₂ tăng vọt tốc độ phân hủy H₂O₂ sinh khí O₂ làm bùng cháy que đóm!');
+        }
+      } else {
+        spl.flaming = false;
+      }
+      return;
+    }
+
+    if (lid === 'k8_acidbase') {
+      const d = this.s.k8_acidbase, lit = d.litmus, ph = d.pheno, r = d.run;
+      if (ph.capOpen) { ph.capX = damp(ph.capX, ph.hx + 52, 8, dt); ph.capY = damp(ph.capY, 412, 8, dt); }
+      else { ph.capX = damp(ph.capX, ph.x, 10, dt); ph.capY = damp(ph.capY, ph.y - 82, 10, dt); }
+
+      if (dragTarget !== 'k8_litmus' && !isAutoDemo) {
+        lit.x = damp(lit.x, lit.hx, 5.5, dt);
+        lit.y = damp(lit.y, lit.hy, 5.5, dt);
+      }
+      if (Math.hypot(lit.x - d.tubeHcl.x, (lit.y + 30) - (d.tubeHcl.y - 85)) < 55) {
+        lit.colorState = 'red';
+        if (!r.litmusAcid) {
+          r.litmusAcid = true;
+          LabAudio.playDrop();
+          helpers.showToast('Dung dịch Acid (HCl) làm giấy quỳ tím chuyển sang màu ĐỎ!', 'info');
+        }
+      } else if (Math.hypot(lit.x - d.tubeNaoh.x, (lit.y + 30) - (d.tubeNaoh.y - 85)) < 55) {
+        lit.colorState = 'blue';
+        if (!r.litmusBase) {
+          r.litmusBase = true;
+          LabAudio.playDrop();
+          helpers.showToast('Dung dịch Base (NaOH) làm giấy quỳ tím chuyển sang màu XANH!', 'info');
+        }
+      }
+
+      const overNaoh = ph.capOpen && Math.hypot(ph.x - (d.tubeNaoh.x - 42), ph.y - (d.tubeNaoh.y - 135)) < 78;
+      const overHcl  = ph.capOpen && Math.hypot(ph.x - (d.tubeHcl.x - 42),  ph.y - (d.tubeHcl.y - 135)) < 78;
+      ph.angle = damp(ph.angle, (overNaoh || overHcl) ? -0.88 : 0, 8, dt);
+      if (dragTarget !== 'k8_pheno' && !isAutoDemo) { ph.x = damp(ph.x, ph.hx, 5.5, dt); ph.y = damp(ph.y, ph.hy, 5.5, dt); }
+
+      if (overHcl && !d.tubeHcl.phenoAdded) {
+        d.tubeHcl.phenoAdded = true;
+        LabAudio.playDrop();
+        helpers.showToast('Phenolphthalein nhỏ vào Acid (HCl) vẫn giữ nguyên không màu.', 'info');
+      }
+      if (overNaoh) {
+        d.tubeNaoh.pink = Math.min(1, d.tubeNaoh.pink + dt * 0.85);
+        if (Math.random() < 0.35) {
+          helpers.spawn({ type: 'drop', x: ph.x - 14, y: ph.y - 8, vx: (d.tubeNaoh.x - (ph.x - 14)) * 2.2, vy: 80, targetY: d.tubeNaoh.y + 40, size: 2.4, color: 'rgba(244,114,182,0.85)', life: 0.65, decay: 1.2 });
+        }
+        if (d.tubeNaoh.pink >= 0.85 && !r.phenoBase) {
+          r.phenoBase = true;
+          helpers.unlockDiscovery('k8_indicator', 'Phân biệt hoàn tất: HCl hóa đỏ quỳ tím; NaOH hóa xanh quỳ tím & hóa hồng Phenolphthalein!');
+        }
+      }
+      return;
+    }
+
+    // k8_puhh: Fe + S -> FeS
+    const d = this.s.k8_puhh, tu = d.tube, lp = d.lamp, m = d.magnet, r = d.run;
+    const under = lp.on && Math.hypot(lp.x - tu.x, lp.y - 392) < 72;
+    lp.under = under;
+    if (lp.on) r.lampLit = true;
+    if (dragTarget !== 'k8_lamp' && !isAutoDemo) {
+      lp.x = damp(lp.x, under && !r.fesFormed ? tu.x : lp.hx, 5.5, dt);
+      lp.y = damp(lp.y, lp.hy, 5.5, dt);
+    }
+    if (dragTarget !== 'k8_magnet' && !isAutoDemo) {
+      m.x = damp(m.x, m.hx, 5.5, dt);
+      m.y = damp(m.y, m.hy, 5.5, dt);
+    }
+    LabAudio.setFlame(lp.on, false);
+
+    if (under && !r.fesFormed) {
+      tu.temp = Math.min(350, tu.temp + dt * 110);
+      if (tu.temp >= 220) {
+        tu.glow = Math.min(1, tu.glow + dt * 0.9);
+        tu.reacted = Math.min(1, tu.reacted + dt * 0.45);
+        if (tu.reacted >= 0.98) {
+          r.fesFormed = true;
+          lp.on = false;
+          helpers.showToast('Hỗn hợp nóng sáng rực, tạo chất rắn xám đen mới là Iron(II) sulfide (FeS)!', 'check');
+        }
+      }
+    } else {
+      tu.glow = Math.max(0, tu.glow - dt * 0.7);
+      tu.temp = Math.max(25, tu.temp - dt * 30);
+    }
+
+    const nearBottom = Math.hypot((m.x - 52) - tu.x, m.y - (tu.y + 46)) < 68 || Math.hypot(m.x - tu.x, m.y - (tu.y + 46)) < 75;
+    if (nearBottom && r.fesFormed && !r.magnetChecked) {
+      r.magnetChecked = true;
+      LabAudio.playGlassClick();
+      helpers.unlockDiscovery('k8_fes', 'Phản ứng hóa học tạo chất mới FeS không còn bị nam châm hút (khác hẳn hỗn hợp Fe + S ban đầu)!');
+    }
+  },
+
+  draw(ctx, expId, dragTarget, isDark, nowMs) {
+    const lid = this._key();
+    const step = this.getNextStep();
+    drawLabBench(ctx, isDark);
+
+    if (lid === 'k8_xuctac') {
+      const d = this.s.k8_xuctac, h = d.h2o2, tu = d.tube, sp = d.spatula, dish = d.dish, spl = d.splint;
+      tu.liquidTop = 'rgba(224,242,254,0.68)';
+      tu.liquidBot = tu.hasMno2 ? 'rgba(71,85,105,0.62)' : 'rgba(186,230,253,0.45)';
+      drawTestTubeInRack(ctx, tu, isDark, true);
+      if (tu.hasMno2) {
+        ctx.save();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.ellipse(tu.x, tu.y + 76, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      drawReadoutPill(ctx, tu.x, 448, tu.hasMno2 ? 'Sủi bọt khí O₂ mạnh!' : `Ống H₂O₂ (${tu.ml.toFixed(1)} / 3 mL)`, tu.hasMno2 ? 'ok' : 'normal', isDark, 145);
+
+      drawContactShadow(ctx, h.x, 422, 34, 7, dragTarget === 'k8_h2o2');
+      if (dragTarget === 'k8_h2o2') drawActiveHalo(ctx, h.x, h.y, 50);
+      drawReagentBottle(ctx, h, { label: 'H₂O₂ 5%', sub: 'Oxy già', liquid: 'rgba(224,242,254,0.75)', capColor: '#0284c7', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff' }, isDark);
+
+      // MnO2 dish & spatula
+      drawContactShadow(ctx, dish.x, 422, 38, 6, false);
+      ctx.save();
+      ctx.fillStyle = isDark ? '#334155' : '#ffffff';
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(dish.x, dish.y + 10, 38, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(dish.x, dish.y + 9, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      drawReadoutPill(ctx, dish.x, 448, 'Xúc tác MnO₂', 'normal', isDark, 108);
+
+      if (dragTarget === 'k8_spatula') drawActiveHalo(ctx, sp.x, sp.y, 44);
+      drawGlassSpatula(ctx, sp.x, sp.y, sp.hasPowder, isDark);
+
+      drawContactShadow(ctx, spl.x, 422, 42, 6, dragTarget === 'k8_splint');
+      if (dragTarget === 'k8_splint') drawActiveHalo(ctx, spl.x, spl.y, 48);
+      drawWoodenSplint(ctx, spl.x, spl.y, spl.flaming, 122, 1.0, false, nowMs);
+      if (!spl.flaming) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(spl.x - 55, spl.y - 6, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      drawReadoutPill(ctx, spl.x, 448, spl.flaming ? 'Bùng cháy (O₂)!' : 'Đóm tàn đỏ', spl.flaming ? 'hot' : 'normal', isDark, 108);
+
+      drawGuidanceOverlay(ctx, step, nowMs);
+      return;
+    }
+
+    if (lid === 'k8_acidbase') {
+      const d = this.s.k8_acidbase, lit = d.litmus, ph = d.pheno;
+      d.tubeHcl.liquidTop  = 'rgba(224,242,254,0.65)';
+      d.tubeHcl.liquidBot  = 'rgba(186,230,253,0.42)';
+      const pk = d.tubeNaoh.pink;
+      const rC = Math.round(224 * (1 - pk) + 244 * pk);
+      const gC = Math.round(242 * (1 - pk) + 63 * pk);
+      const bC = Math.round(254 * (1 - pk) + 148 * pk);
+      d.tubeNaoh.liquidTop = `rgba(${rC},${gC},${bC},${(0.62 + 0.28 * pk).toFixed(2)})`;
+      d.tubeNaoh.liquidBot = `rgba(${rC},${gC},${bC},${(0.42 + 0.42 * pk).toFixed(2)})`;
+
+      drawTestTubeInRack(ctx, d.tubeHcl, isDark, false);
+      drawReadoutPill(ctx, d.tubeHcl.x, 448, d.run.litmusAcid ? 'Ống 1: HCl (Quỳ hóa đỏ)' : 'Ống 1: Acid HCl', d.run.litmusAcid ? 'hot' : 'normal', isDark, 138);
+
+      drawTestTubeInRack(ctx, d.tubeNaoh, isDark, false);
+      drawReadoutPill(ctx, d.tubeNaoh.x, 448, d.run.phenoBase ? 'Ống 2: NaOH (Hóa hồng!)' : 'Ống 2: Base NaOH', d.run.phenoBase ? 'ok' : 'normal', isDark, 145);
+
+      // Litmus paper strip
+      if (dragTarget === 'k8_litmus') drawActiveHalo(ctx, lit.x, lit.y, 46);
+      ctx.save();
+      ctx.translate(lit.x, lit.y);
+      roundRectPath(ctx, -11, -38, 22, 76, 4);
+      ctx.fillStyle = '#a855f7'; ctx.fill();
+      if (lit.colorState !== 'purple') {
+        roundRectPath(ctx, -11, 4, 22, 34, 4);
+        ctx.fillStyle = lit.colorState === 'red' ? '#ef4444' : '#2563eb';
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(15,23,42,0.25)'; ctx.lineWidth = 1.4;
+      roundRectPath(ctx, -11, -38, 22, 76, 4); ctx.stroke();
+      ctx.restore();
+      drawReadoutPill(ctx, lit.x, 448, lit.colorState === 'red' ? 'Quỳ tím → ĐỎ' : (lit.colorState === 'blue' ? 'Quỳ tím → XANH' : 'Giấy quỳ tím'), 'normal', isDark, 118);
+
+      drawContactShadow(ctx, ph.x, 422, 34, 7, dragTarget === 'k8_pheno');
+      if (dragTarget === 'k8_pheno') drawActiveHalo(ctx, ph.x, ph.y, 50);
+      drawReagentBottle(ctx, ph, { label: 'PP', sub: 'Phenolphthalein', liquid: 'rgba(241,245,249,0.75)', capColor: '#db2777', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#fdf2f8' }, isDark);
+
+      drawGuidanceOverlay(ctx, step, nowMs);
+      return;
+    }
+
+    // k8_puhh: Clamp stand + test tube with Fe + S -> glowing red -> black FeS + magnet
+    const d = this.s.k8_puhh, tu = d.tube, lp = d.lamp, m = d.magnet;
+    ctx.save();
+    ctx.strokeStyle = isDark ? '#64748b' : '#475569';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(tu.x - 86, 422); ctx.lineTo(tu.x - 86, 175);
+    ctx.moveTo(tu.x - 86, 235); ctx.lineTo(tu.x - 18, 235);
+    ctx.stroke();
+    ctx.fillStyle = isDark ? '#334155' : '#94a3b8';
+    roundRect(ctx, tu.x - 115, 416, 66, 8, 4, true, false);
+
+    // Clamped heat-resistant test tube
+    ctx.translate(tu.x, tu.y);
+    ctx.beginPath();
+    ctx.moveTo(-19, -92); ctx.lineTo(19, -92); ctx.lineTo(19, 52);
+    ctx.arc(0, 52, 19, 0, Math.PI);
+    ctx.closePath();
+    ctx.fillStyle = isDark ? 'rgba(203,213,225,0.1)' : 'rgba(255,255,255,0.58)';
+    ctx.fill();
+
+    // Solid mixture at bottom: yellow-grey Fe+S -> glowing red -> dark FeS
+    ctx.save();
+    ctx.clip();
+    const rx = tu.reacted;
+    const rS = Math.round(185 * (1 - rx) + 38 * rx + tu.glow * 210);
+    const gS = Math.round(168 * (1 - rx) + 42 * rx + tu.glow * 45);
+    const bS = Math.round(52 * (1 - rx) + 48 * rx);
+    ctx.fillStyle = `rgb(${Math.min(255, rS)},${Math.min(255, gS)},${Math.min(255, bS)})`;
+    ctx.fillRect(-20, 26, 40, 48);
+    ctx.restore();
+
+    ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.72)' : 'rgba(71,85,105,0.72)';
+    ctx.lineWidth = 2.3;
+    ctx.stroke();
+    ctx.restore();
+
+    drawReadoutPill(ctx, tu.x, 448, d.run.fesFormed ? 'Chất mới: FeS xám đen' : 'Hỗn hợp bột Fe + S', d.run.fesFormed ? 'ok' : (tu.glow > 0.2 ? 'hot' : 'normal'), isDark, 150);
+
+    drawContactShadow(ctx, lp.x, 422, 34, 7, dragTarget === 'k8_lamp');
+    if (dragTarget === 'k8_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
+    drawSpiritLamp(ctx, lp, isDark, nowMs);
+    drawReadoutPill(ctx, lp.x, 448, lp.on ? 'Đèn cồn đang cháy' : 'Đèn cồn', lp.on ? 'hot' : 'normal', isDark, 108);
+
+    // Bar magnet
+    if (dragTarget === 'k8_magnet') drawActiveHalo(ctx, m.x, m.y, 56);
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    roundRectPath(ctx, -50, -14, 50, 28, 5); ctx.fillStyle = '#ef4444'; ctx.fill();
+    roundRectPath(ctx, 0, -14, 50, 28, 5);   ctx.fillStyle = '#2563eb'; ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 13px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('N', -25, 5);
+    ctx.fillText('S', 25, 5);
+    ctx.restore();
+    drawReadoutPill(ctx, m.x, 448, d.run.magnetChecked ? 'Không hút FeS!' : 'Nam châm thử từ tính', d.run.magnetChecked ? 'ok' : 'normal', isDark, 138);
+
+    drawGuidanceOverlay(ctx, step, nowMs);
+  }
+};

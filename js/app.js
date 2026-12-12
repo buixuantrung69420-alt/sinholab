@@ -11,6 +11,9 @@ const DEFAULT_LIQUID_CFG = { blur: 24, sat: 190, alpha: 36, spec: 55, radius: 30
 
 function createDefaultUnlocked() {
   return {
+    k6_oxyGlow: false, k6_kmno4: false, k6_evapSalt: false,
+    k7_ionicLed: false, k7_magnetFe: false, k7_seedCo2: false,
+    k8_fes: false, k8_mno2: false, k8_indicator: false,
     b23_waterMist: false, b23_co2Turbid: false,
     b24_burn: false, b24_bromine: false,
     b26_blueFlame: false, b26_exothermic: false, b26_naReaction: false, b26_h2Pop: false,
@@ -96,6 +99,9 @@ function getActiveExpMeta() {
 }
 
 function getActiveLabModule() {
+  if (app.activeLessonId.startsWith('k6_')) return LabK6;
+  if (app.activeLessonId.startsWith('k7_')) return LabK7;
+  if (app.activeLessonId.startsWith('k8_')) return LabK8;
   if (app.activeLessonId === 'bai23') return LabBai23;
   if (app.activeLessonId === 'bai24') return LabBai24;
   if (app.activeLessonId === 'bai27') return LabBai27;
@@ -131,6 +137,9 @@ function getLockedExpMessage(lessonId, expId) {
 }
 
 function isExpDoneById(lessonId, expId) {
+  if (lessonId.startsWith('k6_')) return LabK6.isCompleted(expId, app.unlocked, lessonId);
+  if (lessonId.startsWith('k7_')) return LabK7.isCompleted(expId, app.unlocked, lessonId);
+  if (lessonId.startsWith('k8_')) return LabK8.isCompleted(expId, app.unlocked, lessonId);
   if (lessonId === 'bai23') return LabBai23.isCompleted(expId, app.unlocked);
   if (lessonId === 'bai24') return LabBai24.isCompleted(expId, app.unlocked);
   if (lessonId === 'bai26') return LabBai26.isCompleted(expId, app.unlocked);
@@ -322,6 +331,9 @@ function resetAllLearningData() {
     localStorage.removeItem('sinholab_progress_v2');
   } catch (e) {}
 
+  LabK6.init();
+  LabK7.init();
+  LabK8.init();
   LabBai23.init();
   LabBai24.init();
   LabBai26.init();
@@ -859,18 +871,10 @@ function renderTopChrome() {
   const codeEl = document.getElementById('topLessonCode');
   const titleEl = document.getElementById('topLessonTitle');
 
-  if (app.activeGrade !== 9) {
-    const gMeta = CURRICULUM.grades.find(g => g.grade === app.activeGrade);
-    if (codeEl) codeEl.textContent = `KHTN ${app.activeGrade}`;
-    if (titleEl) titleEl.textContent = gMeta ? 'Đang phát triển' : `Lớp ${app.activeGrade}`;
-    updateStageVisibility();
-    return;
-  }
-
   if (app.activeWipLessonId) {
     const wipL = CURRICULUM.labLessons.find(l => l.id === app.activeWipLessonId)
       || CURRICULUM.theoryLessons.find(l => l.id === app.activeWipLessonId);
-    if (codeEl) codeEl.textContent = wipL ? wipL.code : 'KHTN 9';
+    if (codeEl) codeEl.textContent = wipL ? wipL.code : `KHTN ${app.activeGrade}`;
     if (titleEl) titleEl.textContent = wipL ? wipL.title : 'Đang phát triển';
     updateStageVisibility();
     return;
@@ -907,7 +911,7 @@ function renderTopChrome() {
 }
 
 function updateStageVisibility() {
-  const isBlueprint = app.activeGrade !== 9 || !!app.activeWipLessonId;
+  const isBlueprint = !!app.activeWipLessonId;
   const cw = document.getElementById('canvasWrapper');
   const bw = document.getElementById('blueprintWrapper');
   const dock = document.getElementById('bottomDock');
@@ -933,18 +937,21 @@ function updateStageVisibility() {
 function selectGrade(grade) {
   LabAudio.playGlassClick();
   app.activeGrade = grade;
-  if (grade !== 9) {
-    app.activeWipLessonId = null;
-    stopAutoDemo();
-    LabAudio.stopLoops();
-    setInputMode('mouse', true);
-    dismissTopBanner('dangerBanner', true);
-    dismissTopBanner('easterBanner', true);
+  app.activeWipLessonId = null;
+
+  const curLesson = CURRICULUM.labLessons.find(l => l.id === app.activeLessonId);
+  if (!curLesson || (curLesson.grade || 9) !== grade || curLesson.status !== 'ready') {
+    const firstReady = CURRICULUM.labLessons.find(l => (l.grade || 9) === grade && l.status === 'ready');
+    if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
+      switchExperiment(firstReady.id, firstReady.experiments[0].id);
+      return;
+    }
   }
+
   renderGradeSwitcher();
   renderSidebar();
   renderTopChrome();
-  if (grade === 9 && !app.activeWipLessonId) scheduleResize();
+  scheduleResize();
 }
 
 function openWipLesson(lessonId) {
@@ -1042,7 +1049,7 @@ function renderBlueprintView() {
           </ul>
         </div>` : ''}
       <button onclick="returnToReadyLab()" class="primary-cta btn-press" style="padding:11px 20px;font-size:0.88rem;">
-        <span>Quay lại thí nghiệm đang có (Bài 26, 27, 29)</span>
+        <span>Quay lại phòng thí nghiệm (Bài 23, 24, 26, 27, 29)</span>
         ${SVG_ICONS.arrowRight}
       </button>
     </div>`;
@@ -1073,7 +1080,8 @@ function switchExperiment(lessonId, expId, triggerEl) {
   dismissTopBanner('easterBanner', true);
   particles = [];
 
-  app.activeGrade = 9;
+  const targetLesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
+  app.activeGrade = targetLesson ? (targetLesson.grade || 9) : 9;
   app.activeWipLessonId = null;
   app.activeLessonId = lessonId;
   app.activeExp = expId;
@@ -1234,25 +1242,12 @@ function renderSidebar() {
   const list = document.getElementById('sidebarList');
   if (!list) return;
 
-  if (app.activeGrade !== 9) {
-    const g = CURRICULUM.grades.find(item => item.grade === app.activeGrade);
-    list.innerHTML = `
-      <div class="glass-card" style="padding:16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
-        <span class="badge-pill badge-amber">Đang phát triển</span>
-        <div style="font-size:1rem;font-weight:800;">${g ? g.title : `Khoa học tự nhiên ${app.activeGrade}`}</div>
-        <p style="margin:0;font-size:0.82rem;line-height:1.48;color:var(--text-secondary);">${g ? g.subtitle : ''}</p>
-        <button onclick="returnToReadyLab(); toggleSidebar(false);" class="primary-cta btn-press" style="width:100%;padding:10px 14px;font-size:0.84rem;margin-top:4px;">
-          Sang thí nghiệm Lớp 9
-        </button>
-      </div>`;
-    return;
-  }
-
+  const gradeLessons = CURRICULUM.labLessons.filter(l => (l.grade || 9) === app.activeGrade);
   const prog = getCompletedExperimentsCount();
   let html = `
     <div class="glass-card" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div>
-        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);">Kết quả đã làm</div>
+        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);">Tổng tiến độ (Lớp 6 – 9)</div>
         <div style="font-size:1rem;font-weight:800;margin-top:2px;">${prog.done} / ${prog.total} thí nghiệm</div>
       </div>
       <button onclick="toggleSidebar(false); openReportModal();" class="badge-pill badge-indigo btn-press" style="padding:6px 11px;cursor:pointer;">
@@ -1261,10 +1256,10 @@ function renderSidebar() {
     </div>
 
     <div>
-      <p class="sidebar-section-label">9 Bài có thí nghiệm (KHTN 9 · Kết nối tri thức)</p>
+      <p class="sidebar-section-label">${gradeLessons.length} Bài có thí nghiệm (KHTN ${app.activeGrade} · Kết nối tri thức)</p>
       <div style="display:flex;flex-direction:column;gap:9px;">`;
 
-  CURRICULUM.labLessons.forEach(l => {
+  gradeLessons.forEach(l => {
     if (l.status !== 'ready') {
       const isViewingWip = app.activeWipLessonId === l.id;
       html += `
@@ -1312,20 +1307,22 @@ function renderSidebar() {
 
   html += `</div></div>`;
 
-  // 10 Theory-only lessons from Thí_Nghiệm_Hóa_Học_9.docx
-  html += `
-    <details class="glass-card" style="padding:12px 13px;">
-      <summary style="cursor:pointer;font-size:0.78rem;font-weight:800;color:var(--text-secondary);user-select:none;">
-        Bài học lý thuyết (${CURRICULUM.theoryLessons.length} bài không có thí nghiệm)
-      </summary>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--divider);">
-        ${CURRICULUM.theoryLessons.map(item => `
-          <button onclick="openWipLesson('${item.id}')" class="lesson-sub-btn" style="padding:6px 8px;font-size:0.78rem;">
-            <span style="text-align:left;line-height:1.35;"><strong>${item.code}:</strong> ${item.title}</span>
-          </button>
-        `).join('')}
-      </div>
-    </details>`;
+  // 10 Theory-only lessons from Thí_Nghiệm_Hóa_Học_9.docx (shown on Grade 9)
+  if (app.activeGrade === 9) {
+    html += `
+      <details class="glass-card" style="padding:12px 13px;">
+        <summary style="cursor:pointer;font-size:0.78rem;font-weight:800;color:var(--text-secondary);user-select:none;">
+          Bài học lý thuyết (${CURRICULUM.theoryLessons.length} bài không có thí nghiệm)
+        </summary>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--divider);">
+          ${CURRICULUM.theoryLessons.map(item => `
+            <button onclick="openWipLesson('${item.id}')" class="lesson-sub-btn" style="padding:6px 8px;font-size:0.78rem;">
+              <span style="text-align:left;line-height:1.35;"><strong>${item.code}:</strong> ${item.title}</span>
+            </button>
+          `).join('')}
+        </div>
+      </details>`;
+  }
 
   list.innerHTML = html;
 }
@@ -1442,16 +1439,22 @@ function renderKnowledgeSheet(viewLessonId) {
   const wrap = document.getElementById('knowledgeContent');
   const tabsEl = document.getElementById('knowledgeLessonTabs');
   if (!wrap) return;
-  const lid = viewLessonId || app.knowledgeLessonId || app.activeLessonId || 'bai26';
+  let lid = viewLessonId || app.knowledgeLessonId || app.activeLessonId || 'bai26';
+  if (lid.startsWith('k6_')) lid = 'k6';
+  else if (lid.startsWith('k7_')) lid = 'k7';
+  else if (lid.startsWith('k8_')) lid = 'k8';
   const u = app.unlocked;
 
   if (tabsEl) {
     const lessons = [
-      { id: 'bai23', label: 'Bài 23 · Alkane' },
-      { id: 'bai24', label: 'Bài 24 · Alkene' },
-      { id: 'bai26', label: 'Bài 26 · Ethylic alcohol' },
-      { id: 'bai27', label: 'Bài 27 · Acetic acid' },
-      { id: 'bai29', label: 'Bài 29 · Glucose & Saccharose' }
+      { id: 'k6', label: 'Khối 6 (3 TN)' },
+      { id: 'k7', label: 'Khối 7 (3 TN)' },
+      { id: 'k8', label: 'Khối 8 (3 TN)' },
+      { id: 'bai23', label: 'Lớp 9 · Bài 23' },
+      { id: 'bai24', label: 'Lớp 9 · Bài 24' },
+      { id: 'bai26', label: 'Lớp 9 · Bài 26' },
+      { id: 'bai27', label: 'Lớp 9 · Bài 27' },
+      { id: 'bai29', label: 'Lớp 9 · Bài 29' }
     ];
     tabsEl.innerHTML = lessons.map(l => `
       <button role="tab" aria-selected="${lid === l.id}" onclick="switchKnowledgeLesson('${l.id}')" class="seg-btn ${lid === l.id ? 'active' : ''}" style="height:32px;padding:0 12px;font-size:0.8rem;">
@@ -1476,6 +1479,78 @@ function renderKnowledgeSheet(viewLessonId) {
     </div>`;
 
   const DATA = {
+    k6: {
+      badge: 'SGK KHTN 6 · Kết nối tri thức',
+      title: 'Khối 6: Oxygen, Dung dịch & Tách chất khỏi hỗn hợp',
+      count: [u.k6_oxyGlow, u.k6_kmno4, u.k6_evapSalt].filter(Boolean).length,
+      total: 3,
+      prep: [
+        '<strong>Bài 11 (Oxygen):</strong> Bình thu khí O₂ có nắp kính và que đóm còn tàn đỏ.',
+        '<strong>Bài 16 (Dung dịch) &amp; Bài 17 (Cô cạn):</strong> Nước cất, tinh thể thuốc tím KMnO₄, dung dịch muối ăn NaCl, bát sứ, đèn cồn.'
+      ],
+      reactions: [
+        u.k6_oxyGlow
+          ? rxCard('1. Oxygen duy trì sự cháy (Bài 11)', 'Đưa que đóm còn tàn đỏ vào bình chứa khí Oxygen (O₂) thấy que đóm bùng cháy sáng rực.')
+          : lockedItem('1. Thử tính chất của khí Oxygen', 'Mở nắp bình O₂ và đưa que đóm tàn đỏ vào ở Bài 11.'),
+        u.k6_kmno4
+          ? rxCard('2. Hòa tan tạo dung dịch đồng nhất (Bài 16)', 'Thuốc tím KMnO₄ (chất tan) hòa tan đều trong nước (dung môi) tạo thành dung dịch màu tím hồng đồng nhất.')
+          : lockedItem('2. Pha dung dịch thuốc tím KMnO₄', 'Rót 3 mL nước cất và thả tinh thể thuốc tím ở Bài 16.'),
+        u.k6_evapSalt
+          ? rxCard('3. Cô cạn tách muối ăn khỏi nước (Bài 17)', 'Đun nóng làm nước bay hơi hết, thu được các hạt tinh thể muối ăn NaCl màu trắng không bay hơi ở đáy bát sứ.')
+          : lockedItem('3. Cô cạn dung dịch muối ăn NaCl', 'Rót 2 mL nước muối vào bát sứ và đun trên đèn cồn ở Bài 17.')
+      ],
+      notes: [
+        '<strong>Ghi nhớ KHTN 6:</strong> Dung dịch = Chất tan + Dung môi (đồng nhất). Phương pháp cô cạn dùng để tách chất rắn tan không bay hơi ra khỏi dung dịch.'
+      ]
+    },
+    k7: {
+      badge: 'SGK KHTN 7 · Kết nối tri thức',
+      title: 'Khối 7: Liên kết Ion, Từ tính & Hô hấp tế bào',
+      count: [u.k7_ionicLed, u.k7_magnetFe, u.k7_seedCo2].filter(Boolean).length,
+      total: 3,
+      prep: [
+        '<strong>Bài 6:</strong> Cốc nước đường (cộng hóa trị), cốc nước muối NaCl (ion), bộ thử độ dẫn điện gắn đèn LED.',
+        '<strong>Bài 18 &amp; Bài 25:</strong> Hỗn hợp bột Fe + S, thanh nam châm, bình hạt đậu nảy mầm, nước vôi trong Ca(OH)₂.'
+      ],
+      reactions: [
+        u.k7_ionicLed
+          ? rxCard('1. Độ dẫn điện hợp chất Ion vs Cộng hóa trị (Bài 6)', 'Nước muối NaCl chứa các ion Na⁺, Cl⁻ tự do nên dẫn điện làm sáng đèn LED; nước đường không dẫn điện.')
+          : lockedItem('1. So sánh tính dẫn điện Đường & Muối', 'Nhúng đầu đo đèn LED vào cốc nước đường và cốc nước muối ở Bài 6.'),
+        u.k7_magnetFe
+          ? rxCard('2. Dùng nam châm tách Sắt khỏi Lưu huỳnh (Bài 18)', 'Sắt (Fe) có từ tính bị nam châm hút sạch, tách riêng khỏi bột lưu huỳnh (S) màu vàng không có từ tính.')
+          : lockedItem('2. Tách bột Sắt bằng nam châm', 'Kéo thanh nam châm hút sắt khỏi đĩa hỗn hợp ở Bài 18.'),
+        u.k7_seedCo2
+          ? rxCard('3. Hạt nảy mầm hô hấp thải khí CO₂ (Bài 25)', 'Khí thoát ra từ bình hạt nảy mầm làm nước vôi trong Ca(OH)₂ vẩn đục trắng do tạo CaCO₃.', 'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O')
+          : lockedItem('3. Nhận biết khí CO₂ từ hạt nảy mầm', 'Rót 3 mL nước vôi trong và mở khóa van bình hạt nảy mầm ở Bài 25.')
+      ],
+      notes: [
+        '<strong>Ghi nhớ KHTN 7:</strong> Hợp chất ion thường tan trong nước tạo dung dịch dẫn điện. Quá trình hô hấp tế bào tiêu thụ O₂ và giải phóng CO₂ + năng lượng.'
+      ]
+    },
+    k8: {
+      badge: 'SGK KHTN 8 · Kết nối tri thức',
+      title: 'Khối 8: Phản ứng hóa học, Chất xúc tác & Acid – Base',
+      count: [u.k8_fes, u.k8_mno2, u.k8_indicator].filter(Boolean).length,
+      total: 3,
+      prep: [
+        '<strong>Bài 2:</strong> Ống nghiệm chứa bột Fe + S, đèn cồn, thanh nam châm.',
+        '<strong>Bài 6 &amp; Bài 8–9:</strong> Dung dịch H₂O₂ 5%, bột MnO₂, đóm tàn đỏ, dung dịch HCl, NaOH, quỳ tím, Phenolphthalein.'
+      ],
+      reactions: [
+        u.k8_fes
+          ? rxCard('1. Phản ứng tạo chất mới FeS (Bài 2)', 'Đun nóng bột Fe + S tạo khối rắn xám đen Iron(II) sulfide (FeS) không còn bị nam châm hút.', 'Fe + S <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> FeS')
+          : lockedItem('1. Đun nóng hỗn hợp Fe + S', 'Đun ống nghiệm Fe + S rồi đưa nam châm kiểm tra ở Bài 2.'),
+        u.k8_mno2
+          ? rxCard('2. Xúc tác MnO₂ phân hủy H₂O₂ (Bài 6)', 'Thêm bột MnO₂ làm H₂O₂ sủi bọt khí O₂ mãnh liệt, thổi bùng que đóm tàn đỏ.', '2H₂O₂ <span class="chem-arrow"><span class="cond">MnO₂</span><span>→</span></span> 2H₂O + O₂↑')
+          : lockedItem('2. Thử vai trò xúc tác của MnO₂', 'Cho bột MnO₂ vào 3 mL H₂O₂ và thử bằng que đóm tàn đỏ ở Bài 6.'),
+        u.k8_indicator
+          ? rxCard('3. Nhận biết Acid & Base bằng chỉ thị (Bài 8–9)', 'Acid HCl làm quỳ tím hóa đỏ; Base NaOH làm quỳ tím hóa xanh và Phenolphthalein chuyển màu hồng tươi.')
+          : lockedItem('3. Thử chỉ thị màu với HCl và NaOH', 'Thử quỳ tím và Phenolphthalein trên 2 ống HCl & NaOH ở Bài 8–9.')
+      ],
+      notes: [
+        '<strong>Ghi nhớ KHTN 8:</strong> Dấu hiệu phản ứng hóa học là có chất mới tạo thành. Chất xúc tác làm tăng tốc độ phản ứng nhưng không bị tiêu hao sau phản ứng.'
+      ]
+    },
     bai23: {
       badge: 'SGK KHTN 9 · Hoạt động tr.109',
       title: 'Bài 23: Alkane (CₙH₂ₙ₊₂)',
@@ -2078,7 +2153,16 @@ function nextQuizQuestion() {
 // 10. A4 LAB REPORT WORKSHEET & KHKT CSV TELEMETRY EXPORT
 // =========================================================================
 const REPORT_EXP_SUMMARY = [
-  { lesson: 'Bài 23', expId: 'tn1', lessonId: 'bai23', poeKey: 'bai23_tn1', name: 'TN 1: Đốt cháy Butane (Alkane)', eq: '2C₄H₁₀ + 13O₂ —(t°)→ 8CO₂ + 10H₂O', obs: 'Thành bình mờ hơi nước (H₂O) và nước vôi trong Ca(OH)₂ vẩn đục trắng (CO₂).' },
+  { lesson: 'Lớp 6 · Bài 11', expId: 'tn1', lessonId: 'k6_oxy', poeKey: 'k6_oxy', name: 'Oxygen duy trì sự cháy', eq: 'C + O₂ —(t°)→ CO₂', obs: 'Que đóm còn tàn đỏ bùng cháy thành ngọn lửa sáng rực trong bình khí O₂.' },
+  { lesson: 'Lớp 6 · Bài 16', expId: 'tn1', lessonId: 'k6_dd', poeKey: 'k6_dd', name: 'Hòa tan thuốc tím KMnO₄', eq: 'KMnO₄ (rắn) + H₂O → Dung dịch KMnO₄', obs: 'Tinh thể thuốc tím tan dần tạo dung dịch màu tím hồng đồng nhất.' },
+  { lesson: 'Lớp 6 · Bài 17', expId: 'tn1', lessonId: 'k6_tach', poeKey: 'k6_tach', name: 'Cô cạn dung dịch muối ăn', eq: 'NaCl (dd) —(t°, bay hơi H₂O)→ NaCl (kết tinh)', obs: 'Nước bay hơi hết, đáy bát sứ kết tinh các hạt muối ăn màu trắng.' },
+  { lesson: 'Lớp 7 · Bài 6', expId: 'tn1', lessonId: 'k7_ion', poeKey: 'k7_ion', name: 'Tính dẫn điện Ion vs Cộng hóa trị', eq: 'NaCl → Na⁺ + Cl⁻ (dẫn điện)', obs: 'Nước đường không làm đèn sáng; dung dịch muối NaCl làm đèn LED sáng rực.' },
+  { lesson: 'Lớp 7 · Bài 18', expId: 'tn1', lessonId: 'k7_namcham', poeKey: 'k7_namcham', name: 'Tách bột Sắt khỏi Lưu huỳnh', eq: 'Tách vật lí dựa vào từ tính của Fe', obs: 'Nam châm hút sạch mạt sắt (Fe), để lại bột lưu huỳnh (S) màu vàng.' },
+  { lesson: 'Lớp 7 · Bài 25', expId: 'tn1', lessonId: 'k7_hohap', poeKey: 'k7_hohap', name: 'Hô hấp hạt nảy mầm thải CO₂', eq: 'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O', obs: 'Khí từ bình hạt nảy mầm sục vào làm nước vôi trong vẩn đục trắng.' },
+  { lesson: 'Lớp 8 · Bài 2', expId: 'tn1', lessonId: 'k8_puhh', poeKey: 'k8_puhh', name: 'Phản ứng hóa học Fe + S', eq: 'Fe + S —(t°)→ FeS', obs: 'Hỗn hợp nóng đỏ tạo chất rắn xám đen FeS không còn bị nam châm hút.' },
+  { lesson: 'Lớp 8 · Bài 6', expId: 'tn1', lessonId: 'k8_xuctac', poeKey: 'k8_xuctac', name: 'Xúc tác MnO₂ phân hủy H₂O₂', eq: '2H₂O₂ —(MnO₂)→ 2H₂O + O₂↑', obs: 'Sủi bọt khí O₂ trắng xóa mãnh liệt, làm que đóm tàn đỏ bùng cháy.' },
+  { lesson: 'Lớp 8 · Bài 8–9', expId: 'tn1', lessonId: 'k8_acidbase', poeKey: 'k8_acidbase', name: 'Nhận biết Acid (HCl) & Base (NaOH)', eq: 'Đổi màu chất chỉ thị Quỳ tím & Phenolphthalein', obs: 'HCl làm quỳ hóa đỏ; NaOH làm quỳ hóa xanh và Phenolphthalein hóa hồng.' },
+  { lesson: 'Lớp 9 · Bài 23', expId: 'tn1', lessonId: 'bai23', poeKey: 'bai23_tn1', name: 'TN 1: Đốt cháy Butane (Alkane)', eq: '2C₄H₁₀ + 13O₂ —(t°)→ 8CO₂ + 10H₂O', obs: 'Thành bình mờ hơi nước (H₂O) và nước vôi trong Ca(OH)₂ vẩn đục trắng (CO₂).' },
   { lesson: 'Bài 24', expId: 'tn1', lessonId: 'bai24', poeKey: 'bai24_tn1', name: 'TN 1: Điều chế & Đốt cháy Ethylene', eq: 'C₂H₄ + 3O₂ —(t°)→ 2CO₂ + 2H₂O', obs: 'Khí ethylene thoát ra ở đầu ống vuốt nhọn cháy với ngọn lửa sáng vàng.' },
   { lesson: 'Bài 24', expId: 'tn2', lessonId: 'bai24', poeKey: 'bai24_tn2', name: 'TN 2: Ethylene + Nước Bromine', eq: 'C₂H₄ + Br₂ → C₂H₄Br₂', obs: 'Nước bromine màu da cam nhạt màu dần rồi mất màu hoàn toàn.' },
   { lesson: 'Bài 26', expId: 'tn1', lessonId: 'bai26', poeKey: 'bai26_tn1', name: 'TN 1: Đốt cháy Ethylic alcohol', eq: 'C₂H₅OH + 3O₂ —(t°)→ 2CO₂ + 3H₂O', obs: 'Ngọn lửa xanh lam nhạt, không khói đen, tỏa nhiều nhiệt.' },
@@ -2234,8 +2318,8 @@ function printLabReport() {
   sheet.innerHTML = `
     <div class="pw-header">
       <div>
-        <div style="font-size:10pt;font-weight:700;text-transform:uppercase;">PHÒNG THÍ NGHIỆM HÓA HỌC ẢO SINHOLAB</div>
-        <div style="font-size:15pt;font-weight:800;margin-top:2px;">PHIẾU BÁO CÁO THỰC HÀNH HÓA HỌC HỮU CƠ (KHTN 9)</div>
+        <div style="font-size:10pt;font-weight:700;text-transform:uppercase;">AR LAB – PHÒNG THÍ NGHIỆM KHTN &amp; HÓA HỌC ẢO THCS</div>
+        <div style="font-size:15pt;font-weight:800;margin-top:2px;">PHIẾU BÁO CÁO THỰC HÀNH THÍ NGHIỆM (LỚP 6 – LỚP 9)</div>
         <div style="font-size:9.5pt;margin-top:2px;">Chương trình GDPT 2018 · Bộ sách Kết nối tri thức với cuộc sống</div>
       </div>
       <div style="text-align:right;font-size:9.5pt;">
@@ -2299,7 +2383,7 @@ function exportTelemetryCSV() {
   const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
   const lines = [
-    ['Chi so Thuc nghiem Su pham SinHoLab', 'Gia tri'].map(csvEsc).join(','),
+    ['Chi so Thuc nghiem Su pham AR LAB', 'Gia tri'].map(csvEsc).join(','),
     ['Ho va ten hoc sinh', app.telemetry.studentName || 'Khong ghi ten'].map(csvEsc).join(','),
     ['Lop / Truong', app.telemetry.studentClass || 'Khong ghi lop'].map(csvEsc).join(','),
     ['Thoi diem xuat bao cao', new Date().toISOString()].map(csvEsc).join(','),
@@ -2326,7 +2410,7 @@ function exportTelemetryCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `SinHoLab_SoLieu_KHKT_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `AR_LAB_SoLieu_KHKT_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -2461,6 +2545,15 @@ function teacherFastTrackCurrentExp(ev) {
   LabAudio.stopLoops();
 
   const map = {
+    k6_oxy: { tn1: ['k6_oxyGlow'] },
+    k6_dd: { tn1: ['k6_kmno4'] },
+    k6_tach: { tn1: ['k6_evapSalt'] },
+    k7_ion: { tn1: ['k7_ionicLed'] },
+    k7_namcham: { tn1: ['k7_magnetFe'] },
+    k7_hohap: { tn1: ['k7_seedCo2'] },
+    k8_puhh: { tn1: ['k8_fes'] },
+    k8_xuctac: { tn1: ['k8_mno2'] },
+    k8_acidbase: { tn1: ['k8_indicator'] },
     bai23: { tn1: ['b23_waterMist', 'b23_co2Turbid'] },
     bai24: { tn1: ['b24_burn'], tn2: ['b24_bromine'] },
     bai26: { tn1: ['b26_blueFlame', 'b26_exothermic'], tn2: ['b26_naReaction', 'b26_h2Pop'] },
@@ -2477,6 +2570,8 @@ function teacherFastTrackCurrentExp(ev) {
   const mod = getActiveLabModule();
   if (app.activeLessonId === 'bai26' && mod[app.activeExp]?.run) {
     Object.keys(mod[app.activeExp].run).forEach(k => { mod[app.activeExp].run[k] = true; });
+  } else if (mod.s?.[app.activeLessonId]?.run) {
+    Object.keys(mod.s[app.activeLessonId].run).forEach(k => { mod.s[app.activeLessonId].run[k] = true; });
   } else if (mod.s?.[app.activeExp]?.run) {
     Object.keys(mod.s[app.activeExp].run).forEach(k => { mod.s[app.activeExp].run[k] = true; });
   } else if (mod.s?.run) {
@@ -2774,6 +2869,9 @@ function bootstrapApp() {
     LabAudio.onBgmTime = (cur, dur) => syncMusicTimeUI(cur, dur);
     updateMiniPlayerUI();
 
+    LabK6.init();
+    LabK7.init();
+    LabK8.init();
     LabBai23.init();
     LabBai24.init();
     LabBai26.init();

@@ -140,41 +140,23 @@ const CURRICULUM = {
     {
       grade: 6,
       label: 'Lớp 6',
-      status: 'wip',
-      title: 'Khoa học tự nhiên 6 (Đang phát triển)',
-      subtitle: 'Các thí nghiệm tách chất, hỗn hợp, dung dịch và oxygen trong không khí đang được xây dựng.',
-      topics: [
-        'Làm quen với dụng cụ đo và quy tắc an toàn phòng thực hành',
-        'Tách chất ra khỏi hỗn hợp (lọc, cô cạn, chiết)',
-        'Sự nóng chảy, sôi và bay hơi của các chất',
-        'Tính chất của oxygen và không khí'
-      ]
+      status: 'ready',
+      title: 'Khoa học tự nhiên 6 · Kết nối tri thức',
+      subtitle: '3 thí nghiệm thực hành trọng tâm: Oxygen duy trì sự cháy, Dung dịch đồng nhất và Tách chất bằng cô cạn.'
     },
     {
       grade: 7,
       label: 'Lớp 7',
-      status: 'wip',
-      title: 'Khoa học tự nhiên 7 (Đang phát triển)',
-      subtitle: 'Các bài thực hành về nguyên tử, phân tử, bảng tuần hoàn và liên kết hóa học đang được hoàn thiện.',
-      topics: [
-        'Mô hình nguyên tử và phân tử đơn chất, hợp chất',
-        'Khám phá Bảng tuần hoàn các nguyên tố hóa học',
-        'Liên kết ion và liên kết cộng hóa trị',
-        'Lập công thức hóa học và tính hóa trị'
-      ]
+      status: 'ready',
+      title: 'Khoa học tự nhiên 7 · Kết nối tri thức',
+      subtitle: '3 thí nghiệm thực hành trọng tâm: Tính dẫn điện hợp chất Ion, Tách sắt bằng nam châm và Hô hấp thải khí CO₂.'
     },
     {
       grade: 8,
       label: 'Lớp 8',
-      status: 'wip',
-      title: 'Khoa học tự nhiên 8 (Đang phát triển)',
-      subtitle: 'Bộ thí nghiệm phản ứng hóa học, tốc độ phản ứng và Acid – Base – pH – Oxide – Muối đang được xây dựng.',
-      topics: [
-        'Biến đổi vật lí và biến đổi hóa học, định luật bảo toàn khối lượng',
-        'Các yếu tố ảnh hưởng đến tốc độ phản ứng',
-        'Thí nghiệm nhận biết Acid, Base, thang pH',
-        'Tính chất của Oxide, Muối và phân bón hóa học'
-      ]
+      status: 'ready',
+      title: 'Khoa học tự nhiên 8 · Kết nối tri thức',
+      subtitle: '3 thí nghiệm Hóa học trọng tâm: Phản ứng hóa học tạo FeS, Chất xúc tác MnO₂ và Nhận biết Acid – Base.'
     },
     {
       grade: 9,
@@ -186,8 +168,69 @@ const CURRICULUM = {
   ],
 
   labLessons: [
+    // ================= KHỐI 6 (3 THÍ NGHIỆM) =================
     {
-      id: 'bai18', code: 'Bài 18', title: 'Tính chất chung của kim loại', expCount: '2 thí nghiệm', status: 'wip',
+      id: 'k6_oxy', grade: 6, code: 'KHTN 6 · Bài 11', title: 'Oxygen và không khí', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Thử khí Oxygen (O₂)', fullLabel: 'Thí nghiệm · Que đóm tàn đỏ bùng cháy trong bình khí Oxygen', quizKey: 'k6_oxy', poeKey: 'k6_oxy' }
+      ]
+    },
+    {
+      id: 'k6_dd', grade: 6, code: 'KHTN 6 · Bài 16', title: 'Hỗn hợp các chất & Dung dịch', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Hòa tan Thuốc tím', fullLabel: 'Thí nghiệm · Hòa tan thuốc tím KMnO₄ vào nước tạo dung dịch đồng nhất', quizKey: 'k6_dd', poeKey: 'k6_dd' }
+      ]
+    },
+    {
+      id: 'k6_tach', grade: 6, code: 'KHTN 6 · Bài 17', title: 'Tách chất khỏi hỗn hợp', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Cô cạn nước muối', fullLabel: 'Thí nghiệm · Cô cạn dung dịch muối ăn NaCl thu tinh thể muối trắng', quizKey: 'k6_tach', poeKey: 'k6_tach' }
+      ]
+    },
+
+    // ================= KHỐI 7 (3 THÍ NGHIỆM) =================
+    {
+      id: 'k7_ion', grade: 7, code: 'KHTN 7 · Bài 6', title: 'Liên kết Ion & Cộng hóa trị', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Thử tính dẫn điện', fullLabel: 'Thí nghiệm · So sánh độ dẫn điện của nước đường và nước muối NaCl', quizKey: 'k7_ion', poeKey: 'k7_ion' }
+      ]
+    },
+    {
+      id: 'k7_namcham', grade: 7, code: 'KHTN 7 · Bài 18', title: 'Nam châm & Từ tính kim loại', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Tách Sắt khỏi Lưu huỳnh', fullLabel: 'Thí nghiệm · Dùng nam châm tách riêng bột Sắt (Fe) khỏi Lưu huỳnh (S)', quizKey: 'k7_namcham', poeKey: 'k7_namcham' }
+      ]
+    },
+    {
+      id: 'k7_hohap', grade: 7, code: 'KHTN 7 · Bài 25', title: 'Hô hấp tế bào thải khí CO₂', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Khí CO₂ từ hạt nảy mầm', fullLabel: 'Thí nghiệm · Dẫn khí từ bình hạt nảy mầm qua nước vôi trong Ca(OH)₂', quizKey: 'k7_hohap', poeKey: 'k7_hohap' }
+      ]
+    },
+
+    // ================= KHỐI 8 (3 THÍ NGHIỆM) =================
+    {
+      id: 'k8_puhh', grade: 8, code: 'KHTN 8 · Bài 2', title: 'Phản ứng hóa học (Fe + S)', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Đun bột Fe + S → FeS', fullLabel: 'Thí nghiệm · Đun nóng hỗn hợp Sắt và Lưu huỳnh tạo chất mới FeS', quizKey: 'k8_puhh', poeKey: 'k8_puhh' }
+      ]
+    },
+    {
+      id: 'k8_xuctac', grade: 8, code: 'KHTN 8 · Bài 6', title: 'Tốc độ phản ứng & Chất xúc tác', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Xúc tác MnO₂ + H₂O₂', fullLabel: 'Thí nghiệm · MnO₂ tăng tốc phân hủy H₂O₂ giải phóng khí O₂', quizKey: 'k8_xuctac', poeKey: 'k8_xuctac' }
+      ]
+    },
+    {
+      id: 'k8_acidbase', grade: 8, code: 'KHTN 8 · Bài 8–9', title: 'Acid – Base & Chất chỉ thị', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Quỳ tím & Phenolphthalein', fullLabel: 'Thí nghiệm · Phân biệt dung dịch HCl và NaOH bằng chỉ thị màu', quizKey: 'k8_acidbase', poeKey: 'k8_acidbase' }
+      ]
+    },
+
+    // ================= KHỐI 9 =================
+    {
+      id: 'bai18', grade: 9, code: 'Bài 18', title: 'Tính chất chung của kim loại', expCount: '2 thí nghiệm', status: 'wip',
       sgkRef: 'Hoạt động trang 87, 89 · SGK KHTN 9 KNTT',
       wipNote: 'Đang xây dựng mô phỏng 2 thí nghiệm phản ứng của kim loại với khí chlorine cùng các hoạt động quan sát tính dẻo, dẫn điện, dẫn nhiệt, ánh kim.',
       wipExperiments: [
@@ -280,6 +323,105 @@ const CURRICULUM = {
 // CÂU HỎI ĐOÁN TRƯỚC KẾT QUẢ CHO CÁC THÍ NGHIỆM (DỄ HIỂU, BÁM SÁT SGK)
 // =========================================================================
 const POE_BANK = {
+  k6_oxy: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi mở nắp bình chứa khí Oxygen (O₂) và đưa que đóm chỉ còn tàn đỏ vào bên trong, em đoán điều gì sẽ xảy ra?',
+    options: [
+      'Tàn đóm tắt ngấm ngay lập tức.',
+      'Que đóm bùng cháy lại thành ngọn lửa sáng rực rỡ.',
+      'Bình thủy tinh chuyển sang màu xanh tím.'
+    ],
+    correct: 1,
+    observation: 'Khí Oxygen có tính chất duy trì và thúc đẩy sự cháy mạnh hơn ngoài không khí.'
+  },
+  k6_dd: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi thả vài hạt tinh thể thuốc tím (KMnO₄) vào 3 mL nước cất trong ống nghiệm, hiện tượng gì sẽ xảy ra?',
+    options: [
+      'Tinh thể không tan mà nổi lên trên mặt nước.',
+      'Thuốc tím tan dần, màu tím lan đều tạo thành dung dịch đồng nhất.',
+      'Nước sủi bọt khí mạnh và nóng sôi.'
+    ],
+    correct: 1,
+    observation: 'Chất tan (KMnO₄) phân bố đồng đều trong dung môi (nước) tạo thành dung dịch đồng nhất.'
+  },
+  k6_tach: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đun sôi dung dịch nước muối (NaCl) trong bát sứ đến khi nước bay hơi hết, trong bát sứ còn lại gì?',
+    options: [
+      'Không còn gì vì cả muối và nước đều bay hơi hết.',
+      'Các hạt tinh thể muối ăn (NaCl) màu trắng kết tinh ở đáy bát sứ.',
+      'Một chất lỏng màu đen như dầu.'
+    ],
+    correct: 1,
+    observation: 'Nước dễ bay hơi khi đun nóng, còn muối ăn không bay hơi nên kết tinh lại dưới đáy bát sứ (phương pháp cô cạn).'
+  },
+  k7_ion: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi nhúng đầu thử độ dẫn điện (có bóng đèn LED) lần lượt vào cốc Nước đường và cốc Nước muối ăn (NaCl), đèn sáng ở cốc nào?',
+    options: [
+      'Cả hai cốc đều làm đèn sáng như nhau.',
+      'Cốc nước đường không sáng; cốc nước muối NaCl làm đèn LED sáng rực.',
+      'Chỉ cốc nước đường làm đèn sáng.'
+    ],
+    correct: 1,
+    observation: 'Hợp chất ion (NaCl) khi tan trong nước tạo ra các ion mang điện (Na⁺, Cl⁻) chuyển động tự do nên dẫn điện.'
+  },
+  k7_namcham: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đưa thanh nam châm lại gần đĩa trộn lẫn bột Sắt (Fe) màu xám và bột Lưu huỳnh (S) màu vàng, hiện tượng gì xảy ra?',
+    options: [
+      'Nam châm hút cả sắt lẫn lưu huỳnh.',
+      'Nam châm chỉ hút sạch bột sắt (Fe), để lại bột lưu huỳnh (S) màu vàng trong đĩa.',
+      'Không chất nào bị nam châm hút.'
+    ],
+    correct: 1,
+    observation: 'Sắt là kim loại có từ tính nên bị nam châm hút, còn lưu huỳnh là phi kim không có từ tính.'
+  },
+  k7_hohap: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi mở khóa dẫn khí từ bình hạt đậu đang nảy mầm sục vào ống nghiệm đựng nước vôi trong Ca(OH)₂, em đoán có hiện tượng gì?',
+    options: [
+      'Nước vôi trong chuyển từ trong suốt sang vẩn đục màu trắng.',
+      'Nước vôi trong đổi sang màu đỏ tươi.',
+      'Không có hiện tượng gì vì hạt thực vật không hô hấp.'
+    ],
+    correct: 0,
+    observation: 'Hạt nảy mầm hô hấp mạnh hấp thụ O₂ và thải ra khí CO₂ làm đục nước vôi trong.'
+  },
+  k8_puhh: {
+    title: 'Đoán trước kết quả',
+    question: 'Sau khi đun nóng mạnh hỗn hợp bột Sắt (Fe) và Lưu huỳnh (S) tạo thành khối rắn xám đen, đưa nam châm lại gần thì sao?',
+    options: [
+      'Nam châm vẫn hút mạnh như trước khi đun.',
+      'Chất rắn mới tạo thành (FeS) không còn bị nam châm hút nữa.',
+      'Khối chất rắn tự bay hơi hết.'
+    ],
+    correct: 1,
+    observation: 'Phản ứng hóa học tạo ra chất mới Iron(II) sulfide (FeS) có tính chất khác hẳn sắt ban đầu (mất từ tính).'
+  },
+  k8_xuctac: {
+    title: 'Đoán trước kết quả',
+    question: 'Dung dịch H₂O₂ (oxy già) tự phân hủy rất chậm. Khi thả một ít bột đen MnO₂ vào và đưa que đóm tàn đỏ lên miệng ống, điều gì xảy ra?',
+    options: [
+      'Dung dịch đông đặc lại và que đóm tắt.',
+      'Bọt khí O₂ sủi lên cực mạnh làm que đóm tàn đỏ bùng cháy sáng.',
+      'Không có sự thay đổi nào.'
+    ],
+    correct: 1,
+    observation: 'MnO₂ đóng vai trò chất xúc tác làm tăng vọt tốc độ phân hủy H₂O₂ thành H₂O và khí O₂.'
+  },
+  k8_acidbase: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi thử bằng giấy quỳ tím và dung dịch Phenolphthalein, dung dịch Acid (HCl) và Base (NaOH) đổi màu thế nào?',
+    options: [
+      'HCl làm quỳ hóa xanh; NaOH làm quỳ hóa đỏ.',
+      'HCl làm quỳ hóa đỏ; NaOH làm quỳ hóa xanh và làm Phenolphthalein hóa hồng.',
+      'Cả hai đều làm Phenolphthalein hóa hồng.'
+    ],
+    correct: 1,
+    observation: 'Acid làm quỳ tím hóa đỏ (PP không màu); Base làm quỳ tím hóa xanh và Phenolphthalein chuyển màu hồng.'
+  },
   bai26_tn1: {
     title: 'Đoán trước kết quả',
     question: 'Khi lấy khoảng 1 mL ethylic alcohol (cồn 96°) vào bát sứ rồi dùng que đóm dài đốt cháy, em đoán điều gì sẽ xảy ra?',
@@ -687,6 +829,168 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Ethylene làm mất màu dung dịch nước bromine (phản ứng cộng: C₂H₄ + Br₂ → C₂H₄Br₂), còn alkane không phản ứng ở điều kiện thường.'
+      }
+    ]
+  },
+  k6_oxy: {
+    subtitle: 'KHTN 6 · Bài 11: Tính chất duy trì sự cháy của Oxygen',
+    conclusion: 'Khí Oxygen (O₂) là chất khí không màu, không mùi, không vị, ít tan trong nước và cần thiết cho sự hô hấp cũng như duy trì sự cháy.',
+    nextAction: { lesson: 'k6_dd', exp: 'tn1', label: 'Sang Bài 16: Dung dịch KMnO₄' },
+    questions: [
+      {
+        q: 'Vì sao que đóm chỉ còn tàn đỏ khi đưa vào bình khí Oxygen lại bùng cháy thành ngọn lửa sáng?',
+        options: [
+          'Vì khí Oxygen tự bốc cháy khi gặp thủy tinh.',
+          'Vì nồng độ Oxygen trong bình cao, duy trì và thúc đẩy sự cháy mạnh.',
+          'Vì trong bình chứa sẵn hơi xăng.',
+          'Vì khí Carbon dioxide trong bình duy trì sự cháy.'
+        ],
+        correct: 1,
+        explain: 'Oxygen là khí duy trì sự cháy; nồng độ O₂ tinh khiết trong bình cao hơn nhiều so với ~21% trong không khí nên tàn đóm bùng cháy sáng.'
+      }
+    ]
+  },
+  k6_dd: {
+    subtitle: 'KHTN 6 · Bài 16: Hỗn hợp đồng nhất – Dung dịch',
+    conclusion: 'Dung dịch là hỗn hợp đồng nhất của chất tan và dung môi. Trong thí nghiệm, thuốc tím (KMnO₄) là chất tan, nước cất (H₂O) là dung môi.',
+    nextAction: { lesson: 'k6_tach', exp: 'tn1', label: 'Sang Bài 17: Cô cạn muối ăn' },
+    questions: [
+      {
+        q: 'Trong dung dịch thuốc tím vừa pha, đâu là chất tan và đâu là dung môi?',
+        options: [
+          'Nước là chất tan, thuốc tím là dung môi.',
+          'Thuốc tím (KMnO₄) là chất tan, nước là dung môi.',
+          'Cả hai đều là dung môi.',
+          'Thuốc tím không tan mà tạo huyền phù.'
+        ],
+        correct: 1,
+        explain: 'Thuốc tím rắn hòa tan đều vào nước tạo hỗn hợp đồng nhất màu tím: KMnO₄ là chất tan, nước là dung môi.'
+      }
+    ]
+  },
+  k6_tach: {
+    subtitle: 'KHTN 6 · Bài 17: Tách chất ra khỏi hỗn hợp bằng phương pháp cô cạn',
+    conclusion: 'Phương pháp cô cạn dùng để tách chất rắn không bay hơi (như muối ăn NaCl) ra khỏi dung dịch nước muối nhờ đun nóng cho nước bay hơi hết.',
+    nextAction: { lesson: 'k7_ion', exp: 'tn1', label: 'Khám phá tiếp Lớp 7' },
+    questions: [
+      {
+        q: 'Phương pháp cô cạn phù hợp nhất để tách chất nào sau đây?',
+        options: [
+          'Tách cát không tan ra khỏi nước.',
+          'Tách dầu ăn ra khỏi nước.',
+          'Tách muối ăn hòa tan ra khỏi nước biển/nước muối.',
+          'Tách mạt sắt ra khỏi bột gỗ.'
+        ],
+        correct: 2,
+        explain: 'Muối ăn tan trong nước nhưng không bay hơi khi đun nóng, nên đun bay hơi nước (cô cạn) sẽ thu được muối kết tinh.'
+      }
+    ]
+  },
+  k7_ion: {
+    subtitle: 'KHTN 7 · Bài 6: Tính chất của hợp chất Ion và hợp chất Cộng hóa trị',
+    conclusion: 'Hợp chất ion (như NaCl) thường là chất rắn ở nhiệt độ thường, tan tốt trong nước tạo dung dịch dẫn điện; nhiều hợp chất cộng hóa trị (như đường saccharose) tan trong nước nhưng không dẫn điện.',
+    nextAction: { lesson: 'k7_namcham', exp: 'tn1', label: 'Sang Bài 18: Từ tính & Nam châm' },
+    questions: [
+      {
+        q: 'Vì sao dung dịch muối ăn (NaCl) làm bóng đèn LED sáng còn dung dịch nước đường thì không?',
+        options: [
+          'Vì muối ăn là hợp chất ion, khi tan trong nước tạo các ion mang điện (Na⁺, Cl⁻) tự do.',
+          'Vì phân tử nước đường quá nặng nên chặn dòng điện.',
+          'Vì muối ăn tự phát ra điện năng.',
+          'Vì đường không tan được trong nước.'
+        ],
+        correct: 0,
+        explain: 'NaCl được tạo bởi liên kết ion; khi tan trong nước giải phóng các ion dương Na⁺ và ion âm Cl⁻ dẫn điện.'
+      }
+    ]
+  },
+  k7_namcham: {
+    subtitle: 'KHTN 7 · Bài 18: Nam châm và vật liệu có từ tính',
+    conclusion: 'Nam châm có hai cực Bắc (N) và Nam (S), có khả năng hút các vật liệu có từ tính như sắt (Fe), thép, nickel, cobalt nhưng không hút phi kim như lưu huỳnh (S).',
+    nextAction: { lesson: 'k7_hohap', exp: 'tn1', label: 'Sang Bài 25: Hô hấp tế bào' },
+    questions: [
+      {
+        q: 'Dựa vào tính chất nào mà nam châm tách riêng được bột sắt (Fe) ra khỏi hỗn hợp với bột lưu huỳnh (S)?',
+        options: [
+          'Bột sắt nhẹ hơn bột lưu huỳnh.',
+          'Sắt là vật liệu có từ tính bị nam châm hút, còn lưu huỳnh không có từ tính.',
+          'Lưu huỳnh đẩy cực Bắc của nam châm.',
+          'Sắt tự bay hơi lên bám vào nam châm.'
+        ],
+        correct: 1,
+        explain: 'Trong hỗn hợp vật lí Fe + S, mỗi chất vẫn giữ nguyên tính chất riêng: Fe có từ tính nên bị nam châm hút sạch.'
+      }
+    ]
+  },
+  k7_hohap: {
+    subtitle: 'KHTN 7 · Bài 25: Hô hấp tế bào ở thực vật (hạt nảy mầm)',
+    conclusion: 'Hạt đang nảy mầm diễn ra quá trình hô hấp tế bào mạnh mẽ, phân giải chất hữu cơ với sự tham gia của O₂ và thải ra khí CO₂ (làm vẩn đục nước vôi trong) cùng năng lượng.',
+    nextAction: { lesson: 'k8_puhh', exp: 'tn1', label: 'Khám phá tiếp Lớp 8' },
+    questions: [
+      {
+        q: 'Hiện tượng nước vôi trong Ca(OH)₂ bị vẩn đục trắng khi dẫn khí từ bình hạt nảy mầm vào chứng minh điều gì?',
+        options: [
+          'Hạt nảy mầm thải ra khí Oxygen (O₂).',
+          'Hạt nảy mầm hô hấp thải ra khí Carbon dioxide (CO₂).',
+          'Hạt nảy mầm quang hợp tạo tinh bột.',
+          'Hạt nảy mầm hút hết nước vôi trong.'
+        ],
+        correct: 1,
+        explain: 'Khí CO₂ do quá trình hô hấp tế bào thải ra tác dụng với Ca(OH)₂ tạo kết tủa trắng CaCO₃.'
+      }
+    ]
+  },
+  k8_puhh: {
+    subtitle: 'KHTN 8 · Bài 2: Phản ứng hóa học (Fe + S → FeS)',
+    conclusion: 'Phản ứng hóa học là quá trình biến đổi từ chất này thành chất khác. Khi đun nóng, sắt tác dụng với lưu huỳnh tạo chất mới Iron(II) sulfide (FeS) màu xám đen, không bị nam châm hút.',
+    nextAction: { lesson: 'k8_xuctac', exp: 'tn1', label: 'Sang Bài 6: Chất xúc tác' },
+    questions: [
+      {
+        q: 'Dấu hiệu nào chứng tỏ đã xảy ra phản ứng hóa học khi đun nóng hỗn hợp bột Fe và S?',
+        options: [
+          'Hỗn hợp chỉ nóng lên rồi nguội lại như cũ.',
+          'Tạo thành chất rắn màu xám đen (FeS) không còn bị nam châm hút như sắt ban đầu.',
+          'Nam châm hút sản phẩm mạnh gấp đôi.',
+          'Lưu huỳnh chuyển thành khí Oxygen.'
+        ],
+        correct: 1,
+        explain: 'Phương trình: Fe + S —(t°)→ FeS. Sản phẩm mới FeS không có từ tính chứng tỏ sắt đã biến đổi thành chất khác.'
+      }
+    ]
+  },
+  k8_xuctac: {
+    subtitle: 'KHTN 8 · Bài 6: Tốc độ phản ứng và chất xúc tác',
+    conclusion: 'Chất xúc tác là chất làm tăng tốc độ phản ứng nhưng không bị biến đổi về lượng và chất sau phản ứng: 2H₂O₂ —(MnO₂)→ 2H₂O + O₂↑.',
+    nextAction: { lesson: 'k8_acidbase', exp: 'tn1', label: 'Sang Bài 8–9: Acid & Base' },
+    questions: [
+      {
+        q: 'Vai trò của bột đen MnO₂ trong thí nghiệm phân hủy dung dịch H₂O₂ là gì?',
+        options: [
+          'Là chất xúc tác làm tăng mạnh tốc độ phân hủy H₂O₂ tạo H₂O và khí O₂.',
+          'Là chất ức chế làm phản ứng dừng lại.',
+          'Là chất đốt cháy ống nghiệm.',
+          'Là chất chỉ thị màu.'
+        ],
+        correct: 0,
+        explain: 'MnO₂ là chất xúc tác giúp H₂O₂ phân hủy giải phóng khí O₂ cực nhanh ở ngay nhiệt độ thường.'
+      }
+    ]
+  },
+  k8_acidbase: {
+    subtitle: 'KHTN 8 · Bài 8 & 9: Nhận biết dung dịch Acid và Base',
+    conclusion: 'Dung dịch Acid (như HCl) làm giấy quỳ tím chuyển sang màu đỏ. Dung dịch Base/Kiềm (như NaOH) làm giấy quỳ tím chuyển màu xanh và làm Phenolphthalein không màu chuyển sang màu hồng.',
+    nextAction: { lesson: 'bai23', exp: 'tn1', label: 'Khám phá tiếp Lớp 9' },
+    questions: [
+      {
+        q: 'Khi nhỏ dung dịch Phenolphthalein không màu vào ống nghiệm chứa dung dịch NaOH, hiện tượng gì xảy ra?',
+        options: [
+          'Dung dịch vẫn không màu.',
+          'Dung dịch chuyển sang màu hồng tươi.',
+          'Xuất hiện kết tủa màu đen.',
+          'Dung dịch chuyển sang màu vàng lục.'
+        ],
+        correct: 1,
+        explain: 'Dung dịch Base (kiềm) như NaOH làm Phenolphthalein chuyển từ không màu sang màu hồng đặc trưng.'
       }
     ]
   }
