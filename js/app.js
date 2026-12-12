@@ -956,7 +956,9 @@ function selectGrade(grade) {
 
 function openWipLesson(lessonId) {
   LabAudio.playGlassClick();
-  app.activeGrade = 9;
+  const item = CURRICULUM.labLessons.find(l => l.id === lessonId)
+    || CURRICULUM.theoryLessons.find(l => l.id === lessonId);
+  app.activeGrade = item ? (item.grade || 9) : app.activeGrade;
   app.activeWipLessonId = lessonId;
   stopAutoDemo();
   LabAudio.stopLoops();
@@ -971,8 +973,15 @@ function openWipLesson(lessonId) {
 
 function returnToReadyLab() {
   LabAudio.playGlassClick();
-  app.activeGrade = 9;
   app.activeWipLessonId = null;
+  const cur = CURRICULUM.labLessons.find(l => l.id === app.activeLessonId);
+  if (!cur || (cur.grade || 9) !== app.activeGrade || cur.status !== 'ready') {
+    const firstReady = CURRICULUM.labLessons.find(l => (l.grade || 9) === app.activeGrade && l.status === 'ready');
+    if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
+      switchExperiment(firstReady.id, firstReady.experiments[0].id);
+      return;
+    }
+  }
   renderGradeSwitcher();
   renderSidebar();
   renderTopChrome();
@@ -997,59 +1006,35 @@ function renderBlueprintView() {
   const bw = document.getElementById('blueprintWrapper');
   if (!bw) return;
 
-  if (app.activeGrade !== 9) {
-    const g = CURRICULUM.grades.find(item => item.grade === app.activeGrade);
-    bw.innerHTML = `
-      <div class="glass-strong squircle" style="max-width:600px;margin:0 auto;padding:28px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;">
-        ${getCryingCharacterSketchSVG()}
-        <div>
-          <span class="badge-pill badge-amber">Đang phát triển · THCS</span>
-          <h2 style="margin:10px 0 6px;font-size:1.3rem;font-weight:800;">${g ? g.title : 'Đang phát triển'}</h2>
-          <p style="margin:0;font-size:0.88rem;line-height:1.55;color:var(--text-secondary);">${g ? g.subtitle : ''}</p>
-        </div>
-        ${g && g.topics ? `
-          <div class="glass-card" style="width:100%;padding:14px 16px;text-align:left;">
-            <div style="font-size:0.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;">Nội dung dự kiến cho ${g.label} (Kết nối tri thức):</div>
-            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:0.84rem;line-height:1.45;color:var(--text-secondary);">
-              ${g.topics.map(t => `<li>${t}</li>`).join('')}
-            </ul>
-          </div>` : ''}
-        <button onclick="returnToReadyLab()" class="primary-cta btn-press" style="padding:11px 20px;font-size:0.88rem;">
-          <span>Về phòng thí nghiệm Lớp 9 (Đã sẵn sàng)</span>
-          ${SVG_ICONS.arrowRight}
-        </button>
-      </div>`;
-    return;
-  }
-
   const wipLab = CURRICULUM.labLessons.find(l => l.id === app.activeWipLessonId);
   const theory = CURRICULUM.theoryLessons.find(l => l.id === app.activeWipLessonId);
   const item = wipLab || theory;
   const isTheory = !!theory;
+  const gNum = item ? (item.grade || 9) : app.activeGrade;
 
   bw.innerHTML = `
     <div class="glass-strong squircle" style="max-width:620px;margin:0 auto;padding:28px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;">
       ${getCryingCharacterSketchSVG()}
       <div>
         <span class="badge-pill ${isTheory ? 'badge-indigo' : 'badge-amber'}">
-          ${isTheory ? 'Bài lý thuyết · Không có thí nghiệm thực hành' : `Đang phát triển · ${wipLab ? wipLab.expCount : ''}`}
+          ${isTheory ? 'Bài lý thuyết · Không có thí nghiệm thực hành' : `Đang hoàn thiện · ${wipLab ? wipLab.expCount : ''}`}
         </span>
-        <h2 style="margin:10px 0 6px;font-size:1.28rem;font-weight:800;">${item ? `${item.code}: ${item.title}` : 'Bài học đang phát triển'}</h2>
+        <h2 style="margin:10px 0 6px;font-size:1.28rem;font-weight:800;">${item ? `${item.code}: ${item.title}` : 'Bài học đang hoàn thiện'}</h2>
         <p style="margin:0;font-size:0.87rem;line-height:1.55;color:var(--text-secondary);">
           ${isTheory
-            ? 'Theo chương trình Khoa học tự nhiên 9 – Kết nối tri thức, bài này thuộc phần kiến thức lý thuyết (không có thí nghiệm phản ứng hóa học trong SGK).'
-            : (wipLab.wipNote || 'Thí nghiệm mô phỏng cho bài học này đang được xây dựng.')}
+            ? `Theo chương trình Khoa học tự nhiên ${gNum} – Kết nối tri thức, bài này thuộc phần kiến thức lý thuyết (không có thí nghiệm thực hành mô phỏng).`
+            : (wipLab && wipLab.wipNote ? wipLab.wipNote : 'Thí nghiệm mô phỏng cho bài học này đang được hoàn thiện.')}
         </p>
       </div>
       ${wipLab && wipLab.wipExperiments ? `
         <div class="glass-card" style="width:100%;padding:14px 16px;text-align:left;">
-          <div style="font-size:0.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;">${wipLab.sgkRef || 'Thí nghiệm theo SGK KHTN 9 KNTT'}:</div>
+          <div style="font-size:0.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;">${wipLab.sgkRef || `Thí nghiệm theo SGK KHTN ${gNum} KNTT`}:</div>
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:0.84rem;line-height:1.48;color:var(--text-secondary);">
             ${wipLab.wipExperiments.map(e => `<li>${e}</li>`).join('')}
           </ul>
         </div>` : ''}
       <button onclick="returnToReadyLab()" class="primary-cta btn-press" style="padding:11px 20px;font-size:0.88rem;">
-        <span>Quay lại phòng thí nghiệm (Bài 23, 24, 26, 27, 29)</span>
+        <span>Quay lại thí nghiệm đang có (Lớp ${gNum})</span>
         ${SVG_ICONS.arrowRight}
       </button>
     </div>`;
@@ -1266,7 +1251,7 @@ function renderSidebar() {
         <button onclick="openWipLesson('${l.id}')" class="glass-card lesson-card ${isViewingWip ? 'active-ring' : ''}" style="text-align:left;cursor:pointer;opacity:0.88;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
             <span style="font-size:0.76rem;font-weight:800;color:var(--text-muted);">${l.code} · ${l.expCount}</span>
-            <span class="badge-pill badge-dev">Đang làm</span>
+            <span class="badge-pill badge-dev">Đang hoàn thiện</span>
           </div>
           <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">${l.title}</div>
         </button>`;
@@ -1307,15 +1292,15 @@ function renderSidebar() {
 
   html += `</div></div>`;
 
-  // 10 Theory-only lessons from Thí_Nghiệm_Hóa_Học_9.docx (shown on Grade 9)
-  if (app.activeGrade === 9) {
+  const gradeTheory = CURRICULUM.theoryLessons.filter(item => (item.grade || 9) === app.activeGrade);
+  if (gradeTheory.length > 0) {
     html += `
       <details class="glass-card" style="padding:12px 13px;">
         <summary style="cursor:pointer;font-size:0.78rem;font-weight:800;color:var(--text-secondary);user-select:none;">
-          Bài học lý thuyết (${CURRICULUM.theoryLessons.length} bài không có thí nghiệm)
+          Bài học lý thuyết (${gradeTheory.length} bài không có thí nghiệm)
         </summary>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--divider);">
-          ${CURRICULUM.theoryLessons.map(item => `
+          ${gradeTheory.map(item => `
             <button onclick="openWipLesson('${item.id}')" class="lesson-sub-btn" style="padding:6px 8px;font-size:0.78rem;">
               <span style="text-align:left;line-height:1.35;"><strong>${item.code}:</strong> ${item.title}</span>
             </button>

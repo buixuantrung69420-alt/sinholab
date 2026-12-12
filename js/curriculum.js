@@ -168,11 +168,55 @@ const CURRICULUM = {
   ],
 
   labLessons: [
-    // ================= KHỐI 6 (3 THÍ NGHIỆM) =================
+    // ================= KHỐI 6 (3 SẴN SÀNG + 5 ĐANG HOÀN THIỆN) =================
+    {
+      id: 'k6_b3', grade: 6, code: 'KHTN 6 · Bài 3', title: 'Sử dụng kính lúp & kính hiển vi quang học', expCount: '2 hoạt động', status: 'wip',
+      sgkRef: 'Thực hành Bài 3 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng quan sát gân lá bằng kính lúp cầm tay và tiêu bản tế bào vảy hành dưới kính hiển vi quang học.',
+      wipExperiments: [
+        'HĐ 1: Dùng kính lúp cầm tay quan sát chi tiết gân lá cây và các vật nhỏ trong tự nhiên.',
+        'HĐ 2: Điều chỉnh ốc sơ cấp, vi cấp trên kính hiển vi quang học để quan sát rõ tế bào biểu bì vảy hành.'
+      ]
+    },
+    {
+      id: 'k6_b8', grade: 6, code: 'KHTN 6 · Bài 8', title: 'Các thể cơ bản & Tính chất của chất', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động thực hành Bài 8 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện bộ thí nghiệm theo dõi sự nóng chảy của nến (paraffin) và đo nhiệt độ sôi của nước bằng nhiệt kế.',
+      wipExperiments: [
+        'TN 1: Đun nóng chảy paraffin trong bát sứ và để nguội → quan sát sự chuyển thể rắn ⇌ lỏng (biến đổi vật lí).',
+        'TN 2: Đun sôi nước cất và dùng nhiệt kế theo dõi nhiệt độ tăng dần rồi giữ không đổi ở 100 °C trong suốt thời gian sôi.'
+      ]
+    },
     {
       id: 'k6_oxy', grade: 6, code: 'KHTN 6 · Bài 11', title: 'Oxygen và không khí', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Thử khí Oxygen (O₂)', fullLabel: 'Thí nghiệm · Que đóm tàn đỏ bùng cháy trong bình khí Oxygen', quizKey: 'k6_oxy', poeKey: 'k6_oxy' }
+      ]
+    },
+    {
+      id: 'k6_b12', grade: 6, code: 'KHTN 6 · Bài 12', title: 'Một số vật liệu thông dụng', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động khám phá Bài 12 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện thí nghiệm khảo sát tính dẫn nhiệt và khả năng bị ăn mòn của kim loại, nhựa, thủy tinh, cao su, gỗ.',
+      wipExperiments: [
+        'TN 1: Nhúng đồng thời thìa kim loại, nhựa, gỗ, sứ vào cốc nước nóng để so sánh tính dẫn nhiệt.',
+        'TN 2: Khảo sát tác động của giấm ăn/môi trường ẩm lên đinh sắt, mảnh nhựa, cao su và thủy tinh.'
+      ]
+    },
+    {
+      id: 'k6_b13', grade: 6, code: 'KHTN 6 · Bài 13', title: 'Một số nguyên liệu (Đá vôi CaCO₃)', expCount: '1 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động thực hành Bài 13 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện thí nghiệm nhận biết tính chất của nguyên liệu đá vôi khi nhỏ giọt acid loãng/giấm ăn.',
+      wipExperiments: [
+        'TN 1: Nhỏ vài giọt dung dịch HCl loãng (hoặc giấm ăn) lên mẫu đá vôi → bề mặt đá vôi sủi bọt khí mạnh.'
+      ]
+    },
+    {
+      id: 'k6_b15', grade: 6, code: 'KHTN 6 · Bài 15–17', title: 'Huyền phù, Nhũ tương · Lọc & Chiết', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Thực hành Bài 16 & Bài 17 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng tách chất không tan bằng phễu lọc giấy và tách hai chất lỏng không tan vào nhau bằng phễu chiết.',
+      wipExperiments: [
+        'TN 1 (Phương pháp lọc): Dùng phễu và giấy lọc tách riêng bột đá/cát không tan ra khỏi nước để thu nước trong.',
+        'TN 2 (Phương pháp chiết): Dùng phễu chiết mở khóa tách riêng lớp nước ở dưới và lớp dầu ăn nổi ở trên.'
       ]
     },
     {
@@ -182,13 +226,13 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k6_tach', grade: 6, code: 'KHTN 6 · Bài 17', title: 'Tách chất khỏi hỗn hợp', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k6_tach', grade: 6, code: 'KHTN 6 · Bài 17', title: 'Tách chất khỏi hỗn hợp (Cô cạn)', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Cô cạn nước muối', fullLabel: 'Thí nghiệm · Cô cạn dung dịch muối ăn NaCl thu tinh thể muối trắng', quizKey: 'k6_tach', poeKey: 'k6_tach' }
       ]
     },
 
-    // ================= KHỐI 7 (3 THÍ NGHIỆM) =================
+    // ================= KHỐI 7 (3 SẴN SÀNG + 4 ĐANG HOÀN THIỆN) =================
     {
       id: 'k7_ion', grade: 7, code: 'KHTN 7 · Bài 6', title: 'Liên kết Ion & Cộng hóa trị', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
@@ -202,17 +246,59 @@ const CURRICULUM = {
       ]
     },
     {
+      id: 'k7_b19', grade: 7, code: 'KHTN 7 · Bài 19', title: 'Từ trường & Đường sức từ', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Thực hành Bài 19 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng từ phổ bằng mạt sắt và xác định chiều đường sức từ quanh thanh nam châm bằng kim nam châm thử.',
+      wipExperiments: [
+        'TN 1: Rắc đều mạt sắt lên tấm nhựa trong đặt trên thanh nam châm và gõ nhẹ → tạo hình ảnh từ phổ rõ nét.',
+        'TN 2: Đặt nối tiếp các kim nam châm nhỏ dọc theo đường sức từ để xác định chiều đi ra từ cực Bắc (N) và đi vào cực Nam (S).'
+      ]
+    },
+    {
+      id: 'k7_b20', grade: 7, code: 'KHTN 7 · Bài 20', title: 'Chế tạo nam châm điện đơn giản', expCount: '1 thí nghiệm', status: 'wip',
+      sgkRef: 'Thực hành Bài 20 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng mạch nam châm điện với lõi đinh sắt, dây đồng quấn quanh và nguồn pin điều chỉnh được dòng điện.',
+      wipExperiments: [
+        'TN 1: Đóng khóa điện cho dòng điện chạy qua ống dây có lõi sắt non → hút được các ghim giấy sắt; ngắt điện ghim sắt rơi xuống.'
+      ]
+    },
+    {
+      id: 'k7_b23', grade: 7, code: 'KHTN 7 · Bài 23–24', title: 'Quang hợp & Phát hiện tinh bột bằng Iodine', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Thực hành Bài 24 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện thí nghiệm chứng minh tinh bột được tạo thành trong quang hợp nhờ ánh sáng và thuốc thử Iodine.',
+      wipExperiments: [
+        'TN 1: Che kín một phần lá cây bằng băng giấy đen để ngoài nắng, đun sôi cách thủy trong cồn để tẩy diệp lục rồi nhỏ dung dịch Iodine → phần không bị che hóa xanh tím.',
+        'TN 2: Thu khí Oxygen do cành rong đuôi chó thoát ra khi chiếu sáng và thử bằng que đóm còn tàn đỏ.'
+      ]
+    },
+    {
       id: 'k7_hohap', grade: 7, code: 'KHTN 7 · Bài 25', title: 'Hô hấp tế bào thải khí CO₂', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Khí CO₂ từ hạt nảy mầm', fullLabel: 'Thí nghiệm · Dẫn khí từ bình hạt nảy mầm qua nước vôi trong Ca(OH)₂', quizKey: 'k7_hohap', poeKey: 'k7_hohap' }
       ]
     },
+    {
+      id: 'k7_b28', grade: 7, code: 'KHTN 7 · Bài 28–29', title: 'Vận chuyển nước ở thân cây', expCount: '1 thí nghiệm', status: 'wip',
+      sgkRef: 'Thực hành Bài 29 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng cắm cành hoa trắng vào cốc nước pha phẩm màu thực phẩm để quan sát con đường vận chuyển nước qua mạch gỗ.',
+      wipExperiments: [
+        'TN 1: Cắm hai cành hoa cúc/huệ trắng vào hai cốc nước pha màu đỏ và xanh → cánh hoa chuyển màu tương ứng và lát cắt ngang thân hiện rõ bó mạch gỗ nhuộm màu.'
+      ]
+    },
 
-    // ================= KHỐI 8 (3 THÍ NGHIỆM) =================
+    // ================= KHỐI 8 (3 SẴN SÀNG + 5 ĐANG HOÀN THIỆN) =================
     {
       id: 'k8_puhh', grade: 8, code: 'KHTN 8 · Bài 2', title: 'Phản ứng hóa học (Fe + S)', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Đun bột Fe + S → FeS', fullLabel: 'Thí nghiệm · Đun nóng hỗn hợp Sắt và Lưu huỳnh tạo chất mới FeS', quizKey: 'k8_puhh', poeKey: 'k8_puhh' }
+      ]
+    },
+    {
+      id: 'k8_b4', grade: 8, code: 'KHTN 8 · Bài 4', title: 'Định luật bảo toàn khối lượng', expCount: '1 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động thực hành Bài 4 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng cân điện tử kiểm chứng tổng khối lượng các chất trước và sau phản ứng giữa BaCl₂ và Na₂SO₄.',
+      wipExperiments: [
+        'TN 1: Đặt 2 cốc chứa dung dịch BaCl₂ và Na₂SO₄ lên cân điện tử ghi nhận khối lượng; rót trộn 2 dung dịch xuất hiện kết tủa trắng BaSO₄ nhưng số chỉ trên cân giữ nguyên không đổi.'
       ]
     },
     {
@@ -222,9 +308,45 @@ const CURRICULUM = {
       ]
     },
     {
+      id: 'k8_b8_kl', grade: 8, code: 'KHTN 8 · Bài 8', title: 'Tính chất của Acid loãng với Kim loại', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động Bài 8 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện thí nghiệm cho kim loại Kẽm (Zn) và Sắt (Fe) tác dụng với dung dịch HCl loãng giải phóng khí Hydrogen (H₂).',
+      wipExperiments: [
+        'TN 1: Thả viên kẽm (Zn) vào ống nghiệm đựng 2 mL dung dịch HCl → viên kẽm tan dần, bọt khí H₂ thoát ra mạnh (Zn + 2HCl → ZnCl₂ + H₂↑).',
+        'TN 2: Thả đinh sắt sạch (Fe) vào dung dịch HCl đối chứng với dây đồng (Cu) → chỉ ống có Fe sủi bọt khí không màu.'
+      ]
+    },
+    {
       id: 'k8_acidbase', grade: 8, code: 'KHTN 8 · Bài 8–9', title: 'Acid – Base & Chất chỉ thị', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Quỳ tím & Phenolphthalein', fullLabel: 'Thí nghiệm · Phân biệt dung dịch HCl và NaOH bằng chỉ thị màu', quizKey: 'k8_acidbase', poeKey: 'k8_acidbase' }
+      ]
+    },
+    {
+      id: 'k8_b10', grade: 8, code: 'KHTN 8 · Bài 10', title: 'Thang pH', expCount: '1 thí nghiệm', status: 'wip',
+      sgkRef: 'Thực hành đo pH Bài 10 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện bộ giấy chỉ thị vạn năng và bảng so màu pH 1–14 để đo môi trường các dung dịch quen thuộc trong đời sống.',
+      wipExperiments: [
+        'TN 1: Nhỏ lần lượt nước cốt chanh, giấm ăn, nước cất, nước muối sinh lí, nước xà phòng và NaOH loãng lên giấy pH rồi đối chiếu thang màu chuẩn.'
+      ]
+    },
+    {
+      id: 'k8_b11', grade: 8, code: 'KHTN 8 · Bài 11', title: 'Oxide (Oxide acid & Oxide base)', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động thực hành Bài 11 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng phản ứng của oxide base (CuO) với dung dịch acid HCl và phản ứng của CO₂ với dung dịch base.',
+      wipExperiments: [
+        'TN 1: Cho bột CuO màu đen tác dụng với dung dịch HCl loãng → bột đen tan tạo dung dịch muối Copper(II) chloride (CuCl₂) màu xanh lam.',
+        'TN 2: Thổi khí CO₂ vào dung dịch nước vôi trong Ca(OH)₂ tạo kết tủa trắng CaCO₃.'
+      ]
+    },
+    {
+      id: 'k8_b12', grade: 8, code: 'KHTN 8 · Bài 12', title: 'Muối & Phản ứng trao đổi', expCount: '3 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động thực hành Bài 12 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện cụm 3 thí nghiệm về tính chất hóa học của muối và điều kiện xảy ra phản ứng trao đổi trong dung dịch.',
+      wipExperiments: [
+        'TN 1 (Muối + Kim loại): Ngâm đinh sắt sạch vào dung dịch CuSO₄ màu xanh → lớp đồng đỏ bám ngoài đinh sắt.',
+        'TN 2 (Muối + Base): Nhỏ dung dịch NaOH vào dung dịch CuSO₄ → xuất hiện kết tủa xanh lam Cu(OH)₂↓.',
+        'TN 3 (Muối + Muối): Nhỏ dung dịch AgNO₃ vào dung dịch NaCl → xuất hiện kết tủa trắng AgCl↓.'
       ]
     },
 
@@ -306,16 +428,38 @@ const CURRICULUM = {
   ],
 
   theoryLessons: [
-    { id: 'bai1',  code: 'Bài 1',  title: 'Nhận biết dụng cụ, hóa chất & Quy tắc an toàn (tr.9)' },
-    { id: 'bai20', code: 'Bài 20', title: 'Tách kim loại và việc sử dụng hợp kim' },
-    { id: 'bai21', code: 'Bài 21', title: 'Sự khác nhau cơ bản giữa phi kim và kim loại' },
-    { id: 'bai22', code: 'Bài 22', title: 'Giới thiệu về hợp chất hữu cơ' },
-    { id: 'bai25', code: 'Bài 25', title: 'Nguồn nhiên liệu' },
-    { id: 'bai28', code: 'Bài 28', title: 'Lipid' },
-    { id: 'bai32', code: 'Bài 32', title: 'Polymer' },
-    { id: 'bai33', code: 'Bài 33', title: 'Sơ lược hóa học vỏ Trái Đất & khai thác tài nguyên' },
-    { id: 'bai34', code: 'Bài 34', title: 'Khai thác đá vôi. Công nghiệp silicate' },
-    { id: 'bai35', code: 'Bài 35', title: 'Nhiên liệu hóa thạch & Chu trình carbon' }
+    // Khối 6
+    { id: 'k6_t1', grade: 6, code: 'Bài 1',  title: 'Giới thiệu về Khoa học tự nhiên' },
+    { id: 'k6_t2', grade: 6, code: 'Bài 2',  title: 'An toàn trong phòng thực hành' },
+    { id: 'k6_t9', grade: 6, code: 'Bài 9',  title: 'Sự chuyển thể của chất' },
+    { id: 'k6_t10', grade: 6, code: 'Bài 10', title: 'Không khí và bảo vệ môi trường không khí' },
+    { id: 'k6_t14', grade: 6, code: 'Bài 14', title: 'Một số nhiên liệu & Lương thực – thực phẩm' },
+
+    // Khối 7
+    { id: 'k7_t2', grade: 7, code: 'Bài 2', title: 'Nguyên tử' },
+    { id: 'k7_t3', grade: 7, code: 'Bài 3', title: 'Nguyên tố hóa học' },
+    { id: 'k7_t4', grade: 7, code: 'Bài 4', title: 'Sơ lược về bảng tuần hoàn các nguyên tố hóa học' },
+    { id: 'k7_t5', grade: 7, code: 'Bài 5', title: 'Phân tử – Đơn chất – Hợp chất' },
+    { id: 'k7_t7', grade: 7, code: 'Bài 7', title: 'Hóa trị và công thức hóa học' },
+
+    // Khối 8
+    { id: 'k8_t1',  grade: 8, code: 'Bài 1',  title: 'Sử dụng hóa chất, thiết bị cơ bản trong phòng thí nghiệm' },
+    { id: 'k8_t3',  grade: 8, code: 'Bài 3',  title: 'Mol và tỉ khối chất khí' },
+    { id: 'k8_t5',  grade: 8, code: 'Bài 5',  title: 'Tính theo phương trình hóa học' },
+    { id: 'k8_t7',  grade: 8, code: 'Bài 7',  title: 'Nồng độ dung dịch' },
+    { id: 'k8_t13', grade: 8, code: 'Bài 13', title: 'Phân bón hóa học' },
+
+    // Khối 9
+    { id: 'bai1',  grade: 9, code: 'Bài 1',  title: 'Nhận biết dụng cụ, hóa chất & Quy tắc an toàn (tr.9)' },
+    { id: 'bai20', grade: 9, code: 'Bài 20', title: 'Tách kim loại và việc sử dụng hợp kim' },
+    { id: 'bai21', grade: 9, code: 'Bài 21', title: 'Sự khác nhau cơ bản giữa phi kim và kim loại' },
+    { id: 'bai22', grade: 9, code: 'Bài 22', title: 'Giới thiệu về hợp chất hữu cơ' },
+    { id: 'bai25', grade: 9, code: 'Bài 25', title: 'Nguồn nhiên liệu' },
+    { id: 'bai28', grade: 9, code: 'Bài 28', title: 'Lipid' },
+    { id: 'bai32', grade: 9, code: 'Bài 32', title: 'Polymer' },
+    { id: 'bai33', grade: 9, code: 'Bài 33', title: 'Sơ lược hóa học vỏ Trái Đất & khai thác tài nguyên' },
+    { id: 'bai34', grade: 9, code: 'Bài 34', title: 'Khai thác đá vôi. Công nghiệp silicate' },
+    { id: 'bai35', grade: 9, code: 'Bài 35', title: 'Nhiên liệu hóa thạch & Chu trình carbon' }
   ]
 };
 
