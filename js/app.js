@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SinHoLab v2.0 — Core Engine, Mobile Camera, Dirty-Checked UI & Main Loop
+   SinHoLab v2.2 — Core Engine, POE Pedagogy, A4 Lab Report & KHKT Telemetry
    Zero getBoundingClientRect() in rAF · Zero redundant innerHTML churn
    ========================================================================== */
 
@@ -9,19 +9,46 @@ let view = { w: 1000, h: 580, left: 0, top: 0, scale: 1, ox: 0, oy: 0, dpr: 1, i
 
 const DEFAULT_LIQUID_CFG = { blur: 24, sat: 190, alpha: 36, spec: 55, radius: 30, refract: 0, jelly: true };
 
+function createDefaultUnlocked() {
+  return {
+    b23_waterMist: false, b23_co2Turbid: false,
+    b24_burn: false, b24_bromine: false,
+    b26_blueFlame: false, b26_exothermic: false, b26_naReaction: false, b26_h2Pop: false,
+    b27_litmus: false, b27_mg: false, b27_cuo: false, b27_naoh: false, b27_caco3: false, b27_ester: false,
+    b29_tollens: false, b29_silver: false, b29_compare: false
+  };
+}
+
+function createDefaultTelemetry() {
+  return {
+    studentName: '',
+    studentClass: '',
+    activeSeconds: 0,
+    safetyWarnings: 0,
+    resetsCount: 0,
+    poe: {},        // { [poeKey]: { selected: number, correct: boolean } }
+    quizStats: {}   // { [quizKey]: { firstScore: number, bestScore: number, total: number, attempts: number } }
+  };
+}
+
 const app = {
   theme: 'light',
   fontSize: 'md',
   glassMode: 'on',
+  minigameEnabled: true,
+  strictGuidedMode: true,
   liquidCfg: { ...DEFAULT_LIQUID_CFG },
   inputMode: 'mouse',
   incidentLocked: false,
   creditsTaps: 0,
   creditsUnlocked: false,
   activeGrade: 9,
+  activeWipLessonId: null,
   activeLessonId: 'bai26',
   activeExp: 'tn1',
-  helpMode: false,
+  knowledgeLessonId: 'bai26',
+  periodicFilter: 'all',
+  helpMode: true,
   checklistOpen: false,
   checklistSeen: false,
   autoDemo: { active: false, phase: 0, t: 0 },
@@ -29,14 +56,12 @@ const app = {
   hoverLabel: null,
   shake: 0,
   easterCooldown: 0,
+  timeAccum: 0,
 
-  // Discovered concepts across Bài 26, Bài 27, Bài 29
-  unlocked: {
-    b26_blueFlame: false, b26_exothermic: false, b26_naReaction: false, b26_h2Pop: false,
-    b27_litmus: false, b27_mg: false, b27_cuo: false, b27_naoh: false, b27_caco3: false,
-    b29_tollens: false, b29_silver: false
-  },
+  unlocked: createDefaultUnlocked(),
   achievements: {},
+  telemetry: createDefaultTelemetry(),
+
   quiz: {
     open: false,
     key: 'bai26_tn1',
@@ -58,35 +83,79 @@ let lastHintText = '';
 let isInitialized = false;
 
 // =========================================================================
-// 1. LESSON ROUTER HELPERS
+// 1. LESSON & EXPERIMENT ROUTER HELPERS
 // =========================================================================
 function getActiveLessonMeta() {
-  return CURRICULUM.labLessons.find(l => l.id === app.activeLessonId) || CURRICULUM.labLessons.find(l => l.id === 'bai26');
+  const readyFallback = CURRICULUM.labLessons.find(l => l.id === 'bai26') || CURRICULUM.labLessons[0];
+  return CURRICULUM.labLessons.find(l => l.id === app.activeLessonId && l.status === 'ready') || readyFallback;
+}
+
+function getActiveExpMeta() {
+  const meta = getActiveLessonMeta();
+  return (meta.experiments || []).find(e => e.id === app.activeExp) || meta.experiments[0];
 }
 
 function getActiveLabModule() {
+  if (app.activeLessonId === 'bai23') return LabBai23;
+  if (app.activeLessonId === 'bai24') return LabBai24;
   if (app.activeLessonId === 'bai27') return LabBai27;
   if (app.activeLessonId === 'bai29') return LabBai29;
   return LabBai26;
 }
 
 function getActiveQuizKey() {
-  const meta = getActiveLessonMeta();
-  if (!meta || !meta.experiments) return 'bai26_tn1';
-  const exp = meta.experiments.find(e => e.id === app.activeExp) || meta.experiments[0];
-  return exp.quizKey;
+  return getActiveExpMeta()?.quizKey || 'bai26_tn1';
 }
 
-function isBai26TN2Unlocked() {
-  return !!(app.unlocked.b26_blueFlame && app.unlocked.b26_exothermic && app.quiz.completed.bai26_tn1);
+function getActivePoeKey() {
+  return getActiveExpMeta()?.poeKey || `${app.activeLessonId}_${app.activeExp}`;
+}
+
+function isExperimentUnlocked(lessonId, expId) {
+  if (!app.strictGuidedMode) return true;
+  const lesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
+  const exps = lesson?.experiments || [];
+  const idx = exps.findIndex(e => e.id === expId);
+  if (idx <= 0) return true;
+  const prev = exps[idx - 1];
+  return isExpDoneById(lessonId, prev.id);
+}
+
+function getLockedExpMessage(lessonId, expId) {
+  const lesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
+  const exps = lesson?.experiments || [];
+  const idx = exps.findIndex(e => e.id === expId);
+  const prev = idx > 0 ? exps[idx - 1] : null;
+  if (prev) return `Hãy làm xong "${prev.shortLabel}" trước khi chuyển sang thí nghiệm này!`;
+  return 'Hãy hoàn thành thí nghiệm trước để mở khóa!';
+}
+
+function isExpDoneById(lessonId, expId) {
+  if (lessonId === 'bai23') return LabBai23.isCompleted(expId, app.unlocked);
+  if (lessonId === 'bai24') return LabBai24.isCompleted(expId, app.unlocked);
+  if (lessonId === 'bai26') return LabBai26.isCompleted(expId, app.unlocked);
+  if (lessonId === 'bai27') return LabBai27.isTabDone(expId, app.unlocked);
+  if (lessonId === 'bai29') return LabBai29.isCompleted(expId, app.unlocked);
+  return false;
 }
 
 function isCurrentExpCompleted() {
   return getActiveLabModule().isCompleted(app.activeExp, app.unlocked);
 }
 
+function getCompletedExperimentsCount() {
+  let done = 0, total = 0;
+  CURRICULUM.labLessons.forEach(l => {
+    (l.experiments || []).forEach(e => {
+      total++;
+      if (isExpDoneById(l.id, e.id)) done++;
+    });
+  });
+  return { done, total };
+}
+
 // =========================================================================
-// 2. SMOOTH UI TRANSITIONS (PURE TRANSFORM/OPACITY — ZERO BLUR STUTTER)
+// 2. SMOOTH UI TRANSITIONS
 // =========================================================================
 function presentTopBanner(id) {
   const el = document.getElementById(id);
@@ -145,8 +214,15 @@ function dismissModal(backdropId, modalId, onDone) {
   }, 220);
 }
 
+function closeAllAuxiliaryOverlays() {
+  toggleDockMoreMenu(false);
+  toggleChecklistPopover(false);
+  toggleKnowledgeSheet(false);
+  toggleAchievementSheet(false);
+}
+
 // =========================================================================
-// 3. SETTINGS & PERSISTENCE (THEME CENTRALIZED IN GENERAL SETTINGS!)
+// 3. SETTINGS & LEARNING PROGRESS PERSISTENCE
 // =========================================================================
 function loadSettings() {
   try {
@@ -157,10 +233,17 @@ function loadSettings() {
       if (['sm', 'md', 'lg'].includes(p.fontSize)) app.fontSize = p.fontSize;
       if (['off', 'on', 'liquid'].includes(p.glassMode)) app.glassMode = p.glassMode;
       else if (typeof p.glassEnabled === 'boolean') app.glassMode = p.glassEnabled ? 'on' : 'off';
+      if (typeof p.minigameEnabled === 'boolean') app.minigameEnabled = p.minigameEnabled;
+      if (typeof p.strictGuidedMode === 'boolean') app.strictGuidedMode = p.strictGuidedMode;
       if (p.liquidCfg && typeof p.liquidCfg === 'object') {
         app.liquidCfg = { ...DEFAULT_LIQUID_CFG, ...p.liquidCfg };
       }
       if (typeof p.soundEnabled === 'boolean') LabAudio.enabled = p.soundEnabled;
+      if (typeof p.bgmEnabled === 'boolean') LabAudio.bgmEnabled = p.bgmEnabled;
+      if (typeof p.bgmIndex === 'number' && p.bgmIndex >= 0) LabAudio.bgmIndex = p.bgmIndex % LabAudio.bgmTracks.length;
+      if (typeof p.bgmVolume === 'number' && !Number.isNaN(p.bgmVolume) && p.bgmV3) {
+        LabAudio.bgmVolume = Math.max(0, Math.min(1, p.bgmVolume));
+      }
     }
   } catch (e) {}
   document.documentElement.setAttribute('data-theme', app.theme);
@@ -175,10 +258,88 @@ function saveSettings() {
       theme: app.theme,
       fontSize: app.fontSize,
       glassMode: app.glassMode,
+      minigameEnabled: app.minigameEnabled,
+      strictGuidedMode: app.strictGuidedMode,
       liquidCfg: app.liquidCfg,
-      soundEnabled: LabAudio.enabled
+      soundEnabled: LabAudio.enabled,
+      bgmEnabled: LabAudio.bgmEnabled,
+      bgmIndex: LabAudio.bgmIndex,
+      bgmVolume: LabAudio.bgmVolume,
+      bgmV3: true
     }));
   } catch (e) {}
+}
+
+function loadLearningProgress() {
+  try {
+    const rawAch = localStorage.getItem('sinholab_achievements_v2');
+    if (rawAch) app.achievements = JSON.parse(rawAch) || {};
+  } catch (e) { app.achievements = {}; }
+
+  try {
+    const rawProg = localStorage.getItem('sinholab_progress_v2');
+    if (rawProg) {
+      const p = JSON.parse(rawProg);
+      if (p.unlocked && typeof p.unlocked === 'object') {
+        app.unlocked = { ...createDefaultUnlocked(), ...p.unlocked };
+      }
+      if (p.quizCompleted && typeof p.quizCompleted === 'object') {
+        app.quiz.completed = { ...p.quizCompleted };
+      }
+      if (p.telemetry && typeof p.telemetry === 'object') {
+        app.telemetry = {
+          ...createDefaultTelemetry(),
+          ...p.telemetry,
+          poe: p.telemetry.poe || {},
+          quizStats: p.telemetry.quizStats || {}
+        };
+      }
+    }
+  } catch (e) {}
+}
+
+function saveLearningProgress() {
+  try {
+    localStorage.setItem('sinholab_achievements_v2', JSON.stringify(app.achievements));
+    localStorage.setItem('sinholab_progress_v2', JSON.stringify({
+      unlocked: app.unlocked,
+      quizCompleted: app.quiz.completed,
+      telemetry: app.telemetry
+    }));
+  } catch (e) {}
+}
+
+function resetAllLearningData() {
+  LabAudio.playGlassClick();
+  app.unlocked = createDefaultUnlocked();
+  app.achievements = {};
+  app.telemetry = createDefaultTelemetry();
+  app.quiz.completed = {};
+  app.quiz.notifiedReady = {};
+  try {
+    localStorage.removeItem('sinholab_achievements_v1');
+    localStorage.removeItem('sinholab_achievements_v2');
+    localStorage.removeItem('sinholab_progress_v2');
+  } catch (e) {}
+
+  LabBai23.init();
+  LabBai24.init();
+  LabBai26.init();
+  LabBai27.init();
+  LabBai29.init();
+  if (app.activeLessonId === 'bai26' && app.activeExp === 'tn2') {
+    app.activeExp = 'tn1';
+  }
+  lastChecklistKey = '';
+  renderTopChrome();
+  renderSidebar();
+  renderKnowledgeSheet();
+  renderAchievementSheet();
+  renderChecklist(true);
+  updateQuizDockBadge();
+  updatePoeTopPill();
+  updateReportBadges();
+  showToast('Đã đặt lại phiên học tập mới hoàn toàn', 'check');
 }
 
 function setThemeMode(mode) {
@@ -195,6 +356,8 @@ function setFontSize(size) {
   document.documentElement.setAttribute('data-font', size);
   saveSettings();
   updateSettingsUI();
+  scheduleResize();
+  updateExpScrollArrows();
   showToast('Đã cập nhật cỡ chữ hiển thị', 'info');
 }
 
@@ -204,7 +367,177 @@ function toggleSound() {
   else LabAudio.playGlassClick();
   saveSettings();
   updateSettingsUI();
-  showToast(LabAudio.enabled ? 'Đã bật âm thanh thí nghiệm' : 'Đã tắt âm thanh thí nghiệm', 'info');
+  showToast(LabAudio.enabled ? 'Đã bật âm thanh phòng thí nghiệm' : 'Đã tắt âm thanh phòng thí nghiệm', 'info');
+}
+
+function toggleBgm() {
+  LabAudio.playGlassClick();
+  LabAudio.setBgmEnabled(!LabAudio.bgmEnabled);
+  saveSettings();
+  updateSettingsUI();
+  const t = LabAudio.getCurrentTrack();
+  showToast(LabAudio.bgmEnabled ? `Đang phát nhạc nền: ${t.title}` : 'Đã tắt nhạc nền', 'info');
+}
+
+function nextBgmTrack() {
+  LabAudio.playGlassClick();
+  if (!LabAudio.bgmEnabled) LabAudio.bgmEnabled = true;
+  LabAudio.nextTrack(true);
+  saveSettings();
+  updateSettingsUI();
+  showToast(`Đang phát: ${LabAudio.getCurrentTrack().title}`, 'info');
+}
+
+function prevBgmTrack() {
+  LabAudio.playGlassClick();
+  if (!LabAudio.bgmEnabled) LabAudio.bgmEnabled = true;
+  LabAudio.prevTrack(true);
+  saveSettings();
+  updateSettingsUI();
+  showToast(`Đang phát: ${LabAudio.getCurrentTrack().title}`, 'info');
+}
+
+function updateMiniPlayerUI() {
+  const box = document.getElementById('miniPlayer');
+  const titleEl = document.getElementById('miniBgmTitle');
+  const subEl = document.getElementById('miniBgmSub');
+  const icPlay = document.getElementById('miniBgmIconPlay');
+  const icPause = document.getElementById('miniBgmIconPause');
+  if (!box) return;
+
+  const track = LabAudio.getCurrentTrack();
+  const playing = LabAudio.bgmEnabled && (LabAudio.isBgmPlaying() || !LabAudio.bgmAudio);
+  box.classList.toggle('is-muted', !LabAudio.bgmEnabled);
+  if (titleEl && track) titleEl.textContent = track.title;
+  if (subEl && track) {
+    subEl.textContent = LabAudio.bgmEnabled
+      ? `${LabAudio.bgmIndex + 1}/${LabAudio.bgmTracks.length} · ${track.artist}`
+      : 'Đã tắt nhạc';
+  }
+  if (icPlay && icPause) {
+    icPlay.classList.toggle('hidden', playing);
+    icPause.classList.toggle('hidden', !playing);
+  }
+  renderMusicPlayerModal();
+}
+
+function openMusicPlayerModal() {
+  LabAudio.playGlassClick();
+  closeAllAuxiliaryOverlays();
+  renderMusicPlayerModal();
+  presentModal('musicBackdrop', 'musicModal');
+}
+
+function closeMusicPlayerModal() {
+  dismissModal('musicBackdrop', 'musicModal');
+}
+
+function selectBgmTrack(idx) {
+  LabAudio.playGlassClick();
+  LabAudio.bgmEnabled = true;
+  LabAudio.playTrack(idx, true);
+  saveSettings();
+  updateSettingsUI();
+}
+
+function renderMusicPlayerModal() {
+  const list = document.getElementById('musicPlaylistList');
+  if (!list) return;
+  const track = LabAudio.getCurrentTrack();
+  const titleEl = document.getElementById('musicModalTitle');
+  const artistEl = document.getElementById('musicModalArtist');
+  const licEl = document.getElementById('musicModalLicenseBadge');
+  const playBtn = document.getElementById('musicModalPlayBtn');
+  const volRange = document.getElementById('musicModalVolRange');
+  const volVal = document.getElementById('musicModalVolVal');
+
+  if (titleEl && track) titleEl.textContent = track.title;
+  if (artistEl && track) artistEl.textContent = track.artist;
+  if (licEl && track) {
+    licEl.textContent = 'Nhạc nền';
+    licEl.className = 'badge-pill badge-sky';
+  }
+  if (playBtn) {
+    playBtn.textContent = LabAudio.bgmEnabled ? 'Tạm dừng' : 'Phát nhạc';
+  }
+  const pct = Math.round((LabAudio.bgmVolume || 0) * 100);
+  if (volRange && Number(volRange.value) !== pct) volRange.value = String(pct);
+  if (volVal) volVal.textContent = `${pct}%`;
+
+  syncMusicTimeUI(LabAudio.bgmAudio ? LabAudio.bgmAudio.currentTime : 0, LabAudio.bgmAudio ? LabAudio.bgmAudio.duration : 0);
+
+  list.innerHTML = LabAudio.bgmTracks.map((t, i) => {
+    const active = i === LabAudio.bgmIndex;
+    return `
+      <button onclick="selectBgmTrack(${i})" class="music-track-row btn-press ${active ? 'is-active' : ''}">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:0.84rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${i + 1}. ${t.title}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);">${t.artist}</div>
+        </div>
+        <span class="badge-pill ${active ? 'badge-sky' : 'badge-dev'}" style="flex-shrink:0;">
+          ${active ? 'Đang chọn' : 'Nhạc'}
+        </span>
+      </button>`;
+  }).join('');
+}
+
+function formatTimeMMSS(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function seekBgmProgress(pct) {
+  const a = LabAudio.bgmAudio;
+  if (!a || !Number.isFinite(a.duration) || a.duration <= 0) return;
+  LabAudio.seekBgm((Number(pct) / 100) * a.duration);
+}
+
+function syncMusicTimeUI(cur, dur) {
+  const curEl = document.getElementById('musicTimeCur');
+  const durEl = document.getElementById('musicTimeDur');
+  const seekEl = document.getElementById('musicSeekRange');
+  if (curEl) curEl.textContent = formatTimeMMSS(cur);
+  if (durEl) durEl.textContent = formatTimeMMSS(dur);
+  if (seekEl && dur > 0) {
+    seekEl.value = String(Math.round((cur / dur) * 100));
+  }
+}
+
+function setBgmVolume(pct) {
+  const v = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
+  LabAudio.setBgmVolume(v);
+  if (v > 0 && LabAudio.bgmEnabled) LabAudio.ensureBgmStarted();
+  saveSettings();
+  updateSettingsUI();
+}
+
+function toggleMinigameSetting() {
+  LabAudio.playGlassClick();
+  app.minigameEnabled = !app.minigameEnabled;
+  if (!app.minigameEnabled && LabMinigame.active) LabMinigame.close(true);
+  saveSettings();
+  updateSettingsUI();
+  showToast(
+    app.minigameEnabled
+      ? 'Đã bật phóng to khi nhỏ giọt'
+      : 'Đã tắt phóng to khi nhỏ giọt (làm nhanh)',
+    'info'
+  );
+}
+
+function toggleStrictGuidedMode() {
+  LabAudio.playGlassClick();
+  app.strictGuidedMode = !app.strictGuidedMode;
+  saveSettings();
+  updateSettingsUI();
+  renderTopChrome();
+  renderSidebar();
+  showToast(
+    app.strictGuidedMode
+      ? 'Đã bật hướng dẫn từng bước (làm lần lượt từng thí nghiệm)'
+      : 'Đã bật chế độ tự do (mở tất cả thí nghiệm)',
+    'info'
+  );
 }
 
 function applyLiquidConfig() {
@@ -244,7 +577,7 @@ function resetLiquidConfig() {
   applyLiquidConfig();
   saveSettings();
   updateSettingsUI();
-  showToast('Đã khôi phục thông số Liquid Glass mặc định', 'info');
+  showToast('Đã đặt lại hiệu ứng nền về mặc định', 'info');
 }
 
 function setGlassMode(mode) {
@@ -255,24 +588,34 @@ function setGlassMode(mode) {
   saveSettings();
   updateSettingsUI();
   const labels = {
-    off: 'Đã tắt làm mờ nền (Hiệu năng tối đa)',
-    on: 'Đã bật chế độ Kính mờ tiêu chuẩn',
-    liquid: 'Đã bật giao diện Liquid Glass!'
+    off: 'Đã chuyển sang nền Đơn giản (Mượt nhất)',
+    on: 'Đã chuyển sang nền Mờ nhẹ',
+    liquid: 'Đã chuyển sang nền Trong suốt'
   };
   showToast(labels[app.glassMode], 'info');
 }
 
 function openSettingsModal() {
   LabAudio.playGlassClick();
-  toggleKnowledgeSheet(false);
-  toggleAchievementSheet(false);
-  toggleChecklistPopover(false);
+  closeAllAuxiliaryOverlays();
   updateSettingsUI();
   presentModal('settingsBackdrop', 'settingsModal');
 }
 
 function closeSettingsModal() {
   dismissModal('settingsBackdrop', 'settingsModal');
+}
+
+function handleCreditsIconTap() {
+  LabAudio.playGlassClick();
+  const box = document.getElementById('creditsRevealBox');
+  if (!box) return;
+  const opening = box.classList.contains('hidden');
+  box.classList.toggle('hidden');
+  app.creditsUnlocked = true;
+  if (opening) {
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }
 
 function updateSettingsUI() {
@@ -296,6 +639,32 @@ function updateSettingsUI() {
   if (sBtn) {
     sBtn.textContent = LabAudio.enabled ? 'Đang bật' : 'Đang tắt';
     sBtn.classList.toggle('on', LabAudio.enabled);
+  }
+  const bgmBtn = document.getElementById('setBgmToggle');
+  if (bgmBtn) {
+    bgmBtn.textContent = LabAudio.bgmEnabled ? 'Đang bật' : 'Đang tắt';
+    bgmBtn.classList.toggle('on', LabAudio.bgmEnabled);
+  }
+  const bgmMenuBadge = document.getElementById('bgmMenuBadge');
+  if (bgmMenuBadge) {
+    bgmMenuBadge.textContent = LabAudio.bgmEnabled ? 'Đang bật' : 'Đang tắt';
+    bgmMenuBadge.className = 'badge-pill ' + (LabAudio.bgmEnabled ? 'badge-ready' : 'badge-dev');
+  }
+  const bgmPct = Math.round((LabAudio.bgmVolume || 0) * 100);
+  const bgmRange = document.getElementById('bgmVolRange');
+  const bgmLbl = document.getElementById('bgmVolVal');
+  if (bgmRange && Number(bgmRange.value) !== bgmPct) bgmRange.value = String(bgmPct);
+  if (bgmLbl) bgmLbl.textContent = `${bgmPct}%`;
+  updateMiniPlayerUI();
+  const mgBtn = document.getElementById('setMinigameToggle');
+  if (mgBtn) {
+    mgBtn.textContent = app.minigameEnabled ? 'Đang bật' : 'Đang tắt';
+    mgBtn.classList.toggle('on', app.minigameEnabled);
+  }
+  const sgBtn = document.getElementById('setStrictGuidedToggle');
+  if (sgBtn) {
+    sgBtn.textContent = app.strictGuidedMode ? 'Đang bật' : 'Đang tắt';
+    sgBtn.classList.toggle('on', app.strictGuidedMode);
   }
   ['off', 'on', 'liquid'].forEach(gm => {
     const btn = document.getElementById('setGlass' + gm.charAt(0).toUpperCase() + gm.slice(1));
@@ -326,17 +695,45 @@ function updateSettingsUI() {
   }
 }
 
+function toggleArMode() {
+  if (app.inputMode === 'ar') {
+    setInputMode('mouse');
+  } else {
+    openArGuideModal();
+  }
+}
+
+function openArGuideModal() {
+  LabAudio.playGlassClick();
+  closeAllAuxiliaryOverlays();
+  const startBtn = document.getElementById('arGuideStartBtn');
+  if (startBtn) {
+    startBtn.textContent = app.inputMode === 'ar' ? 'Đã hiểu, tiếp tục' : 'Bật Camera ngay';
+  }
+  presentModal('arGuideBackdrop', 'arGuideModal');
+}
+
+function closeArGuideModal() {
+  dismissModal('arGuideBackdrop', 'arGuideModal');
+}
+
+function confirmStartArMode() {
+  closeArGuideModal();
+  if (app.inputMode !== 'ar') {
+    setInputMode('ar');
+  }
+}
+
 function updateInputModeUI() {
   const isAr = app.inputMode === 'ar';
-  const mBtn = document.getElementById('modeMouseBtn');
+  document.body.classList.toggle('ar-mode-active', isAr);
   const aBtn = document.getElementById('modeArBtn');
   const hud = document.getElementById('arHudBar');
-  if (mBtn) mBtn.classList.toggle('active', !isAr);
   if (aBtn) {
     aBtn.classList.toggle('active', isAr);
     aBtn.classList.toggle('ar-active', isAr);
   }
-  if (hud) hud.classList.toggle('hidden', !isAr || app.activeGrade !== 9);
+  if (hud) hud.classList.toggle('hidden', !isAr);
   updateSettingsUI();
 }
 
@@ -349,16 +746,13 @@ async function setInputMode(mode, silent = false) {
   if (!silent) LabAudio.playGlassClick();
 
   if (next === 'ar') {
-    if (app.activeGrade !== 9) {
-      showToast('Chế độ Camera AR chỉ hoạt động trong phòng thí nghiệm Lớp 9.', 'warn');
-      return;
-    }
     if (typeof LabARCamera === 'undefined') {
-      showToast('Không thể khởi tạo mô-đun Camera AR.', 'warn');
+      showToast('Trình duyệt chưa hỗ trợ điều khiển bằng tay qua Camera.', 'warn');
       return;
     }
     const hud = document.getElementById('arHudBar');
     if (hud) hud.classList.remove('hidden');
+    document.body.classList.add('ar-mode-active');
     const ok = await LabARCamera.start();
     if (ok) {
       app.inputMode = 'ar';
@@ -375,51 +769,12 @@ async function setInputMode(mode, silent = false) {
   if (typeof LabARCamera !== 'undefined') LabARCamera.stop();
   updateInputModeUI();
   if (!silent && wasAr) {
-    showToast('Đã chuyển sang chế độ Kéo thả Chuột / Cảm ứng', 'info');
+    showToast('Đã quay về điều khiển bằng chuột / chạm tay', 'info');
   }
-}
-
-function handleCreditsIconTap() {
-  LabAudio.playGlassClick();
-  const btn = document.getElementById('creditsSecretBtn');
-  const box = document.getElementById('creditsRevealBox');
-  if (!btn || !box) return;
-  if (app.creditsUnlocked) {
-    box.classList.toggle('hidden');
-    return;
-  }
-  app.creditsTaps++;
-  btn.classList.remove('anim-shake');
-  void btn.offsetWidth;
-  btn.classList.add('anim-shake');
-  if (app.creditsTaps >= 3) {
-    app.creditsUnlocked = true;
-    box.classList.remove('hidden');
-    showToast('Đã mở thông tin Credits!', 'check');
-  }
-}
-
-function loadAchievements() {
-  try {
-    const raw = localStorage.getItem('sinholab_achievements_v1');
-    if (raw) app.achievements = JSON.parse(raw) || {};
-  } catch (e) { app.achievements = {}; }
-}
-
-function saveAchievements() {
-  try { localStorage.setItem('sinholab_achievements_v1', JSON.stringify(app.achievements)); } catch (e) {}
-}
-
-function resetAchievementsData() {
-  LabAudio.playGlassClick();
-  app.achievements = {};
-  saveAchievements();
-  renderAchievementSheet();
-  showToast('Đã xóa dữ liệu thành tích', 'info');
 }
 
 // =========================================================================
-// 4. RESPONSIVE CANVAS & PORTRAIT MOBILE CAMERA
+// 4. RESPONSIVE CANVAS & IMPROVED PORTRAIT MOBILE FRAMING
 // =========================================================================
 let resizeRaf = 0;
 function scheduleResize() {
@@ -427,6 +782,7 @@ function scheduleResize() {
   resizeRaf = requestAnimationFrame(() => {
     resizeRaf = 0;
     resizeCanvas();
+    updateExpScrollArrows();
   });
 }
 
@@ -437,8 +793,7 @@ function resizeCanvas() {
   if (rect.width <= 0 || rect.height <= 0) return;
 
   view.isMobile = rect.width < 768;
-  // Smart DPR cap: crisp OLED visuals without 4x overdraw stalls on flagship phones
-  const dprCap = view.isMobile ? 1.75 : 2;
+  const dprCap = view.isMobile ? 1.85 : 2;
   const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
 
   view.w = rect.width;
@@ -453,19 +808,18 @@ function resizeCanvas() {
   canvas.style.height = rect.height + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  // Portrait-optimized framing: tighten horizontal margin slightly so lab glassware
-  // fills the phone screen larger & sits cleanly between top bar and mobile bottom dock!
   const isPortrait = rect.height > rect.width * 1.05;
-  const effectiveVW = isPortrait ? 905 : VW;
-  const topSafe = view.isMobile ? 104 : 68;
-  const botSafe = view.isMobile ? 124 : 76;
+  // Tighter horizontal crop on portrait phones so lab apparatus renders ~12% larger & clearer
+  const effectiveVW = isPortrait ? 840 : VW;
+  const topSafe = view.isMobile ? 98 : 66;
+  const botSafe = view.isMobile ? 118 : 74;
   const availH = Math.max(240, rect.height - topSafe - botSafe);
 
   const scaleX = rect.width / effectiveVW;
-  const scaleY = availH / (VH - 40);
+  const scaleY = availH / (VH - 48);
   view.scale = Math.min(scaleX, scaleY);
   view.ox = rect.width * 0.5 - (VW * 0.5) * view.scale;
-  view.oy = topSafe + (availH - VH * view.scale) * 0.5 + (isPortrait ? 44 : 6);
+  view.oy = topSafe + (availH - VH * view.scale) * 0.5 + (isPortrait ? 18 : 6);
 }
 
 function screenToVirtual(clientX, clientY) {
@@ -476,48 +830,233 @@ function screenToVirtual(clientX, clientY) {
 }
 
 // =========================================================================
-// 5. NAVIGATION, TOP BAR, SIDEBAR & POPOVERS
+// 5. NAVIGATION, TOP BAR WITH SCROLL ARROWS, SIDEBAR & POPOVERS
 // =========================================================================
+function scrollExpBar(delta) {
+  const bar = document.getElementById('expSegmentedBar');
+  if (!bar) return;
+  LabAudio.playGlassClick();
+  bar.scrollBy({ left: delta, behavior: 'smooth' });
+  setTimeout(updateExpScrollArrows, 220);
+}
+
+function updateExpScrollArrows() {
+  const bar = document.getElementById('expSegmentedBar');
+  const lBtn = document.getElementById('expScrollLeftBtn');
+  const rBtn = document.getElementById('expScrollRightBtn');
+  if (!bar || !lBtn || !rBtn) return;
+  const canScroll = bar.scrollWidth > bar.clientWidth + 6;
+  if (!canScroll) {
+    lBtn.classList.add('hidden');
+    rBtn.classList.add('hidden');
+    return;
+  }
+  lBtn.classList.toggle('hidden', bar.scrollLeft <= 4);
+  rBtn.classList.toggle('hidden', bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 4);
+}
+
 function renderTopChrome() {
-  const meta = getActiveLessonMeta();
   const codeEl = document.getElementById('topLessonCode');
   const titleEl = document.getElementById('topLessonTitle');
-  if (codeEl) codeEl.textContent = app.activeGrade === 9 ? meta.code : `Lớp ${app.activeGrade}`;
-  if (titleEl) titleEl.textContent = app.activeGrade === 9 ? meta.title : `Hóa học Lớp ${app.activeGrade}`;
+
+  if (app.activeGrade !== 9) {
+    const gMeta = CURRICULUM.grades.find(g => g.grade === app.activeGrade);
+    if (codeEl) codeEl.textContent = `KHTN ${app.activeGrade}`;
+    if (titleEl) titleEl.textContent = gMeta ? 'Đang phát triển' : `Lớp ${app.activeGrade}`;
+    updateStageVisibility();
+    return;
+  }
+
+  if (app.activeWipLessonId) {
+    const wipL = CURRICULUM.labLessons.find(l => l.id === app.activeWipLessonId)
+      || CURRICULUM.theoryLessons.find(l => l.id === app.activeWipLessonId);
+    if (codeEl) codeEl.textContent = wipL ? wipL.code : 'KHTN 9';
+    if (titleEl) titleEl.textContent = wipL ? wipL.title : 'Đang phát triển';
+    updateStageVisibility();
+    return;
+  }
+
+  const meta = getActiveLessonMeta();
+  if (codeEl) codeEl.textContent = meta.code;
+  if (titleEl) titleEl.textContent = meta.title;
+  updateStageVisibility();
 
   const bar = document.getElementById('expSegmentedBar');
   if (!bar) return;
-  if (app.activeGrade !== 9 || !meta.experiments) {
-    bar.classList.add('hidden');
-    return;
-  }
-  bar.classList.remove('hidden');
 
-  bar.innerHTML = meta.experiments.map(exp => {
+  bar.innerHTML = (meta.experiments || []).map(exp => {
     const active = app.activeExp === exp.id;
-    const locked = app.activeLessonId === 'bai26' && exp.id === 'tn2' && !isBai26TN2Unlocked();
-    const done = app.activeLessonId === 'bai27'
-      ? LabBai27.isTabDone(exp.id, app.unlocked)
-      : (app.activeLessonId === 'bai26' ? LabBai26.isCompleted(exp.id, app.unlocked) : LabBai29.isCompleted(exp.id, app.unlocked));
+    const locked = !isExperimentUnlocked(app.activeLessonId, exp.id);
+    const done = isExpDoneById(app.activeLessonId, exp.id);
     return `
       <button role="tab" aria-selected="${active}" onclick="switchExperiment('${app.activeLessonId}', '${exp.id}', this)"
         class="seg-btn ${active ? 'active' : ''} ${locked ? 'is-locked' : ''} ${done && !locked ? 'is-done' : ''}"
-        title="${locked ? 'Hoàn thành Thí nghiệm 1 để mở khóa' : exp.fullLabel}">
+        title="${locked ? getLockedExpMessage(app.activeLessonId, exp.id) : exp.fullLabel}">
         ${locked ? SVG_ICONS.lockSm : ''}
         <span>${exp.shortLabel}</span>
       </button>`;
   }).join('');
+
+  requestAnimationFrame(() => {
+    const activeTab = bar.querySelector('.seg-btn.active');
+    if (activeTab && bar.scrollWidth > bar.clientWidth + 6) {
+      activeTab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    }
+    updateExpScrollArrows();
+  });
+}
+
+function updateStageVisibility() {
+  const isBlueprint = app.activeGrade !== 9 || !!app.activeWipLessonId;
+  const cw = document.getElementById('canvasWrapper');
+  const bw = document.getElementById('blueprintWrapper');
+  const dock = document.getElementById('bottomDock');
+  const expShell = document.getElementById('expBarShell');
+  const arBtn = document.getElementById('modeArBtn');
+  const hint = document.getElementById('hintPill');
+
+  if (cw) cw.classList.toggle('hidden', isBlueprint);
+  if (bw) bw.classList.toggle('hidden', !isBlueprint);
+  if (dock) dock.classList.toggle('hidden', isBlueprint);
+  if (expShell) expShell.classList.toggle('hidden', isBlueprint);
+  if (arBtn) arBtn.classList.toggle('hidden', isBlueprint);
+  if (hint) {
+    if (isBlueprint) hint.classList.add('hidden');
+    else if (app.helpMode) hint.classList.remove('hidden');
+  }
+
+  if (isBlueprint) {
+    renderBlueprintView();
+  }
+}
+
+function selectGrade(grade) {
+  LabAudio.playGlassClick();
+  app.activeGrade = grade;
+  if (grade !== 9) {
+    app.activeWipLessonId = null;
+    stopAutoDemo();
+    LabAudio.stopLoops();
+    setInputMode('mouse', true);
+    dismissTopBanner('dangerBanner', true);
+    dismissTopBanner('easterBanner', true);
+  }
+  renderGradeSwitcher();
+  renderSidebar();
+  renderTopChrome();
+  if (grade === 9 && !app.activeWipLessonId) scheduleResize();
+}
+
+function openWipLesson(lessonId) {
+  LabAudio.playGlassClick();
+  app.activeGrade = 9;
+  app.activeWipLessonId = lessonId;
+  stopAutoDemo();
+  LabAudio.stopLoops();
+  setInputMode('mouse', true);
+  dismissTopBanner('dangerBanner', true);
+  dismissTopBanner('easterBanner', true);
+  toggleSidebar(false);
+  renderGradeSwitcher();
+  renderSidebar();
+  renderTopChrome();
+}
+
+function returnToReadyLab() {
+  LabAudio.playGlassClick();
+  app.activeGrade = 9;
+  app.activeWipLessonId = null;
+  renderGradeSwitcher();
+  renderSidebar();
+  renderTopChrome();
+  renderChecklist(true);
+  updatePoeTopPill();
+  if (app.helpMode) updateHintText(true);
+  scheduleResize();
+}
+
+function renderGradeSwitcher() {
+  const el = document.getElementById('gradeSwitcher');
+  if (!el) return;
+  el.innerHTML = CURRICULUM.grades.map(g => `
+    <button role="tab" aria-selected="${app.activeGrade === g.grade}" onclick="selectGrade(${g.grade})"
+      class="seg-choice btn-press ${app.activeGrade === g.grade ? 'active' : ''}"
+      style="padding:7px 4px;font-size:0.78rem;">
+      ${g.label}
+    </button>`).join('');
+}
+
+function renderBlueprintView() {
+  const bw = document.getElementById('blueprintWrapper');
+  if (!bw) return;
+
+  if (app.activeGrade !== 9) {
+    const g = CURRICULUM.grades.find(item => item.grade === app.activeGrade);
+    bw.innerHTML = `
+      <div class="glass-strong squircle" style="max-width:600px;margin:0 auto;padding:28px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;">
+        ${getCryingCharacterSketchSVG()}
+        <div>
+          <span class="badge-pill badge-amber">Đang phát triển · THCS</span>
+          <h2 style="margin:10px 0 6px;font-size:1.3rem;font-weight:800;">${g ? g.title : 'Đang phát triển'}</h2>
+          <p style="margin:0;font-size:0.88rem;line-height:1.55;color:var(--text-secondary);">${g ? g.subtitle : ''}</p>
+        </div>
+        ${g && g.topics ? `
+          <div class="glass-card" style="width:100%;padding:14px 16px;text-align:left;">
+            <div style="font-size:0.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;">Nội dung dự kiến cho ${g.label} (Kết nối tri thức):</div>
+            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:0.84rem;line-height:1.45;color:var(--text-secondary);">
+              ${g.topics.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+          </div>` : ''}
+        <button onclick="returnToReadyLab()" class="primary-cta btn-press" style="padding:11px 20px;font-size:0.88rem;">
+          <span>Về phòng thí nghiệm Lớp 9 (Đã sẵn sàng)</span>
+          ${SVG_ICONS.arrowRight}
+        </button>
+      </div>`;
+    return;
+  }
+
+  const wipLab = CURRICULUM.labLessons.find(l => l.id === app.activeWipLessonId);
+  const theory = CURRICULUM.theoryLessons.find(l => l.id === app.activeWipLessonId);
+  const item = wipLab || theory;
+  const isTheory = !!theory;
+
+  bw.innerHTML = `
+    <div class="glass-strong squircle" style="max-width:620px;margin:0 auto;padding:28px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;">
+      ${getCryingCharacterSketchSVG()}
+      <div>
+        <span class="badge-pill ${isTheory ? 'badge-indigo' : 'badge-amber'}">
+          ${isTheory ? 'Bài lý thuyết · Không có thí nghiệm thực hành' : `Đang phát triển · ${wipLab ? wipLab.expCount : ''}`}
+        </span>
+        <h2 style="margin:10px 0 6px;font-size:1.28rem;font-weight:800;">${item ? `${item.code}: ${item.title}` : 'Bài học đang phát triển'}</h2>
+        <p style="margin:0;font-size:0.87rem;line-height:1.55;color:var(--text-secondary);">
+          ${isTheory
+            ? 'Theo chương trình Khoa học tự nhiên 9 – Kết nối tri thức, bài này thuộc phần kiến thức lý thuyết (không có thí nghiệm phản ứng hóa học trong SGK).'
+            : (wipLab.wipNote || 'Thí nghiệm mô phỏng cho bài học này đang được xây dựng.')}
+        </p>
+      </div>
+      ${wipLab && wipLab.wipExperiments ? `
+        <div class="glass-card" style="width:100%;padding:14px 16px;text-align:left;">
+          <div style="font-size:0.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;">${wipLab.sgkRef || 'Thí nghiệm theo SGK KHTN 9 KNTT'}:</div>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:0.84rem;line-height:1.48;color:var(--text-secondary);">
+            ${wipLab.wipExperiments.map(e => `<li>${e}</li>`).join('')}
+          </ul>
+        </div>` : ''}
+      <button onclick="returnToReadyLab()" class="primary-cta btn-press" style="padding:11px 20px;font-size:0.88rem;">
+        <span>Quay lại thí nghiệm đang có (Bài 26, 27, 29)</span>
+        ${SVG_ICONS.arrowRight}
+      </button>
+    </div>`;
 }
 
 function switchExperiment(lessonId, expId, triggerEl) {
-  if (lessonId === 'bai26' && expId === 'tn2' && !isBai26TN2Unlocked()) {
+  if (!isExperimentUnlocked(lessonId, expId)) {
     LabAudio.playLockBump();
     if (triggerEl) {
       triggerEl.classList.remove('anim-shake');
       void triggerEl.offsetWidth;
       triggerEl.classList.add('anim-shake');
     }
-    showToast('Hãy hoàn thành Thí nghiệm 1 và trả lời câu hỏi trước khi sang Thí nghiệm 2', 'warn');
+    showToast(getLockedExpMessage(lessonId, expId), 'warn');
     return;
   }
 
@@ -535,23 +1074,19 @@ function switchExperiment(lessonId, expId, triggerEl) {
   particles = [];
 
   app.activeGrade = 9;
+  app.activeWipLessonId = null;
   app.activeLessonId = lessonId;
   app.activeExp = expId;
 
-  document.getElementById('bottomDock').classList.remove('hidden');
-  document.getElementById('checklistTriggerBtn').classList.remove('hidden');
-  document.getElementById('inputModeSwitch')?.classList.remove('hidden');
-  document.getElementById('canvasWrapper').classList.remove('hidden');
-  document.getElementById('blueprintWrapper').classList.add('hidden');
-  updateInputModeUI();
-
   lastChecklistKey = '';
   lastHintText = '';
+  renderGradeSwitcher();
   renderTopChrome();
   renderSidebar();
   renderKnowledgeSheet();
   renderChecklist(true);
   updateQuizDockBadge();
+  updatePoeTopPill();
   if (app.helpMode) updateHintText(true);
   scheduleResize();
 }
@@ -565,54 +1100,14 @@ function resetExperiment() {
   particles = [];
   dismissTopBanner('dangerBanner', true);
   dismissTopBanner('easterBanner', true);
+  app.telemetry.resetsCount = (app.telemetry.resetsCount || 0) + 1;
+  saveLearningProgress();
+
   getActiveLabModule().init(app.activeExp);
   lastChecklistKey = '';
   renderChecklist(true);
   if (app.helpMode) updateHintText(true);
-  showToast('Đã đặt lại dụng cụ thí nghiệm', 'info');
-}
-
-function selectGrade(grade) {
-  LabAudio.playGlassClick();
-  app.activeGrade = grade;
-  renderSidebar();
-  if (grade !== 9) {
-    stopAutoDemo();
-    LabAudio.stopLoops();
-    closeQuizModal();
-    toggleDockMoreMenu(false);
-    toggleChecklistPopover(false);
-    document.getElementById('bottomDock').classList.add('hidden');
-    document.getElementById('checklistTriggerBtn').classList.add('hidden');
-    document.getElementById('inputModeSwitch')?.classList.add('hidden');
-    document.getElementById('arHudBar')?.classList.add('hidden');
-    if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
-    dismissTopBanner('hintPill', true);
-    dismissTopBanner('dangerBanner', true);
-    dismissTopBanner('easterBanner', true);
-    document.getElementById('canvasWrapper').classList.add('hidden');
-    const bp = document.getElementById('blueprintWrapper');
-    bp.classList.remove('hidden');
-    renderTopChrome();
-
-    bp.innerHTML = `
-      <div class="glass-strong squircle" style="max-width:520px;margin:20px auto;padding:30px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;">
-        ${getCryingCharacterSketchSVG()}
-        <div>
-          <span class="badge-pill badge-dev" style="text-transform:uppercase;">Hóa học Lớp ${grade}</span>
-          <h2 style="margin:10px 0 6px;font-size:1.35rem;font-weight:800;">Chương trình Lớp ${grade}</h2>
-          <p style="margin:0;font-size:0.9rem;line-height:1.55;color:var(--text-secondary);">
-            Tính năng đang được phát triển, xin vui lòng chờ đợi tin từ đội ngũ SinHoLab nhé!
-          </p>
-        </div>
-        <button onclick="selectGrade(9)" class="primary-cta btn-press">Quay lại phòng thí nghiệm Lớp 9</button>
-      </div>`;
-    toggleSidebar(false);
-    return;
-  }
-
-  switchExperiment(app.activeLessonId, app.activeExp);
-  toggleSidebar(false);
+  showToast('Đã đặt lại dụng cụ cho lượt thực hành mới', 'info');
 }
 
 function toggleSidebar(force) {
@@ -641,8 +1136,6 @@ function toggleChecklistPopover(force) {
   if (open) {
     toggleDockMoreMenu(false);
     app.checklistSeen = true;
-    const ping = document.getElementById('checklistPingDot');
-    if (ping) ping.classList.add('hidden');
     renderChecklist(true);
     panel.classList.remove('hidden', 'anim-pop-in');
     void panel.offsetWidth;
@@ -660,6 +1153,7 @@ function toggleDockMoreMenu(force) {
   if (open !== !isClosed) LabAudio.playGlassClick();
   if (open) {
     toggleChecklistPopover(false);
+    updateReportBadges();
     menu.classList.remove('hidden', 'anim-pop-in');
     void menu.offsetWidth;
     menu.classList.add('anim-pop-in');
@@ -668,20 +1162,21 @@ function toggleDockMoreMenu(force) {
   }
 }
 
-function triggerLockedFeedback(el, type = 'locked') {
+function triggerLockedFeedback(el, customMsg) {
   LabAudio.playLockBump();
   if (el) {
     el.classList.remove('anim-shake');
     void el.offsetWidth;
     el.classList.add('anim-shake');
   }
-  showToast(type === 'dev' ? 'Phần này đang được phát triển' : 'Hoàn thành thí nghiệm trước để mở khóa', 'warn');
+  showToast(customMsg || 'Hãy thực hiện xong thí nghiệm hiện tại để mở khóa mục này', 'warn');
 }
 
 function showToast(msg, kind = 'info') {
   const t = document.getElementById('toast');
   const ic = document.getElementById('toastIcon');
   const tx = document.getElementById('toastText');
+  if (!t || !ic || !tx) return;
   const map = { info: SVG_ICONS.info, warn: SVG_ICONS.warn, check: SVG_ICONS.check, trophy: SVG_ICONS.trophy };
   ic.innerHTML = map[kind] || SVG_ICONS.info;
   tx.textContent = msg;
@@ -699,7 +1194,7 @@ function showToast(msg, kind = 'info') {
       t.classList.remove('anim-toast-out');
       t.classList.add('hidden');
     }, 240);
-  }, 3000);
+  }, 3200);
 }
 
 function showEasterBanner(title, desc) {
@@ -708,9 +1203,15 @@ function showEasterBanner(title, desc) {
   presentTopBanner('easterBanner');
 }
 
+function recordSafetyWarn() {
+  app.telemetry.safetyWarnings = (app.telemetry.safetyWarnings || 0) + 1;
+  saveLearningProgress();
+}
+
 function triggerCriticalIncident(title, desc) {
   app.incidentLocked = true;
   app.drag.target = null;
+  recordSafetyWarn();
   if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
   stopAutoDemo();
   LabAudio.stopLoops();
@@ -727,108 +1228,141 @@ function closeIncidentModalAndReset() {
 }
 
 // =========================================================================
-// 6. SIDEBAR, CHECKLIST, KNOWLEDGE SHEET & ACHIEVEMENTS
+// 6. FOCUSED SIDEBAR, CHECKLIST, KNOWLEDGE SHEET & SAFETY ACHIEVEMENTS
 // =========================================================================
 function renderSidebar() {
-  const gs = document.getElementById('gradeSwitcher');
-  if (gs) {
-    gs.innerHTML = [6, 7, 8, 9].map(g => `
-      <button onclick="selectGrade(${g})" class="seg-choice btn-press ${app.activeGrade === g ? 'active' : ''}">Lớp ${g}</button>
-    `).join('');
-  }
-
   const list = document.getElementById('sidebarList');
   if (!list) return;
+
   if (app.activeGrade !== 9) {
+    const g = CURRICULUM.grades.find(item => item.grade === app.activeGrade);
     list.innerHTML = `
-      <div class="glass-card" style="padding:18px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;">
-        <div style="font-size:0.86rem;font-weight:600;color:var(--text-secondary);">Chương trình Lớp ${app.activeGrade} đang được xây dựng.</div>
-        <button onclick="selectGrade(9)" class="primary-cta btn-press" style="padding:8px 16px;font-size:0.84rem;">Về Lớp 9</button>
+      <div class="glass-card" style="padding:16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <span class="badge-pill badge-amber">Đang phát triển</span>
+        <div style="font-size:1rem;font-weight:800;">${g ? g.title : `Khoa học tự nhiên ${app.activeGrade}`}</div>
+        <p style="margin:0;font-size:0.82rem;line-height:1.48;color:var(--text-secondary);">${g ? g.subtitle : ''}</p>
+        <button onclick="returnToReadyLab(); toggleSidebar(false);" class="primary-cta btn-press" style="width:100%;padding:10px 14px;font-size:0.84rem;margin-top:4px;">
+          Sang thí nghiệm Lớp 9
+        </button>
       </div>`;
     return;
   }
 
-  let html = `<div><p class="sidebar-section-label">Thí nghiệm thực hành KHTN 9</p><div style="display:flex;flex-direction:column;gap:10px;">`;
+  const prog = getCompletedExperimentsCount();
+  let html = `
+    <div class="glass-card" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);">Kết quả đã làm</div>
+        <div style="font-size:1rem;font-weight:800;margin-top:2px;">${prog.done} / ${prog.total} thí nghiệm</div>
+      </div>
+      <button onclick="toggleSidebar(false); openReportModal();" class="badge-pill badge-indigo btn-press" style="padding:6px 11px;cursor:pointer;">
+        Phiếu bài làm
+      </button>
+    </div>
+
+    <div>
+      <p class="sidebar-section-label">9 Bài có thí nghiệm (KHTN 9 · Kết nối tri thức)</p>
+      <div style="display:flex;flex-direction:column;gap:9px;">`;
+
   CURRICULUM.labLessons.forEach(l => {
-    const active = app.activeLessonId === l.id;
-    if (l.status === 'ready') {
+    if (l.status !== 'ready') {
+      const isViewingWip = app.activeWipLessonId === l.id;
       html += `
-        <div class="glass-card lesson-card ${active ? 'active-ring' : ''}">
+        <button onclick="openWipLesson('${l.id}')" class="glass-card lesson-card ${isViewingWip ? 'active-ring' : ''}" style="text-align:left;cursor:pointer;opacity:0.88;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+            <span style="font-size:0.76rem;font-weight:800;color:var(--text-muted);">${l.code} · ${l.expCount}</span>
+            <span class="badge-pill badge-dev">Đang làm</span>
+          </div>
+          <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">${l.title}</div>
+        </button>`;
+      return;
+    }
+
+    const active = !app.activeWipLessonId && app.activeLessonId === l.id;
+    const doneInLesson = l.experiments.filter(e => isExpDoneById(l.id, e.id)).length;
+    const firstExpId = l.experiments[0].id;
+    html += `
+      <div class="glass-card lesson-card ${active ? 'active-ring' : ''}">
+        <div onclick="switchExperiment('${l.id}','${firstExpId}'); toggleSidebar(false);" style="cursor:pointer;display:flex;flex-direction:column;gap:4px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${l.code} · ${l.expCount}</span>
-            <span class="badge-pill badge-ready">Sẵn sàng</span>
+            <span class="badge-pill ${doneInLesson === l.experiments.length ? 'badge-ready' : 'badge-sky'}">${doneInLesson}/${l.experiments.length} xong</span>
           </div>
           <div style="font-size:0.95rem;font-weight:800;">${l.title}</div>
-          <div style="display:flex;flex-direction:column;gap:5px;margin-top:2px;">
-            ${l.experiments.map(exp => {
-              const isCur = active && app.activeExp === exp.id;
-              const locked = l.id === 'bai26' && exp.id === 'tn2' && !isBai26TN2Unlocked();
-              if (locked) {
-                return `<button onclick="switchExperiment('${l.id}','${exp.id}',this)" class="lesson-sub-btn locked-surface">
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.fullLabel}</span>
-                  <span style="display:inline-flex;align-items:center;gap:3px;font-size:0.72rem;">${SVG_ICONS.lockSm} Khóa</span>
-                </button>`;
-              }
-              return `<button onclick="switchExperiment('${l.id}','${exp.id}',this); toggleSidebar(false);" class="lesson-sub-btn ${isCur ? 'active' : ''}">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.fullLabel}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:2px;">
+          ${l.experiments.map(exp => {
+            const isCur = active && app.activeExp === exp.id;
+            const locked = !isExperimentUnlocked(l.id, exp.id);
+            const isDone = isExpDoneById(l.id, exp.id);
+            if (locked) {
+              return `<button onclick="switchExperiment('${l.id}','${exp.id}',this)" class="lesson-sub-btn locked-surface">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.shortLabel}</span>
+                <span style="display:inline-flex;align-items:center;gap:3px;font-size:0.72rem;flex-shrink:0;">${SVG_ICONS.lockSm} Khóa</span>
               </button>`;
-            }).join('')}
-          </div>
-        </div>`;
-    } else {
-      html += `
-        <button onclick="triggerLockedFeedback(this,'dev')" class="locked-surface" style="width:100%;text-align:left;padding:12px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div class="locked-dim" style="min-width:0;">
-            <div style="font-size:0.74rem;font-weight:700;">${l.code} · ${l.expCount}</div>
-            <div style="font-size:0.86rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${l.title}</div>
-          </div>
-          <span class="badge-pill badge-dev">Sắp ra mắt</span>
-        </button>`;
-    }
+            }
+            return `<button onclick="switchExperiment('${l.id}','${exp.id}',this); toggleSidebar(false);" class="lesson-sub-btn ${isCur ? 'active' : ''}">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.shortLabel}</span>
+              ${isDone ? `<span style="font-size:0.72rem;font-weight:800;color:${isCur ? '#ffffff' : 'var(--emerald)'};flex-shrink:0;">✓</span>` : ''}
+            </button>`;
+          }).join('')}
+        </div>
+      </div>`;
   });
+
   html += `</div></div>`;
 
-  html += `<div><p class="sidebar-section-label">Chuyên đề lý thuyết KHTN 9 (10 bài)</p><div style="display:flex;flex-direction:column;gap:8px;">`;
-  CURRICULUM.theoryLessons.forEach(l => {
-    html += `
-      <button onclick="triggerLockedFeedback(this,'dev')" class="locked-surface" style="width:100%;text-align:left;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div class="locked-dim" style="min-width:0;">
-          <div style="font-size:0.74rem;font-weight:700;">${l.code}</div>
-          <div style="font-size:0.84rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">${l.title}</div>
-        </div>
-        <span class="badge-pill badge-dev">Đang phát triển</span>
-      </button>`;
-  });
-  html += `</div></div>`;
+  // 10 Theory-only lessons from Thí_Nghiệm_Hóa_Học_9.docx
+  html += `
+    <details class="glass-card" style="padding:12px 13px;">
+      <summary style="cursor:pointer;font-size:0.78rem;font-weight:800;color:var(--text-secondary);user-select:none;">
+        Bài học lý thuyết (${CURRICULUM.theoryLessons.length} bài không có thí nghiệm)
+      </summary>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--divider);">
+        ${CURRICULUM.theoryLessons.map(item => `
+          <button onclick="openWipLesson('${item.id}')" class="lesson-sub-btn" style="padding:6px 8px;font-size:0.78rem;">
+            <span style="text-align:left;line-height:1.35;"><strong>${item.code}:</strong> ${item.title}</span>
+          </button>
+        `).join('')}
+      </div>
+    </details>`;
+
   list.innerHTML = html;
 }
 
-// Dirty-checked Checklist updater — ZERO innerHTML churn during 120fps rAF!
 function renderChecklist(force = false) {
-  const steps = getActiveLabModule().getChecklist(app.activeExp, app.unlocked);
-  const allDone = isCurrentExpCompleted();
-  const key = app.activeLessonId + '|' + app.activeExp + '|' + steps.map(s => (s.done ? '1' : '0')).join('') + '|' + (allDone ? '1' : '0');
+  const steps = getActiveLabModule().getChecklist(app.activeExp);
+  const allStepsDone = steps.every(s => s.done);
+  const expUnlocked = isCurrentExpCompleted();
+  const key = app.activeLessonId + '|' + app.activeExp + '|' + steps.map(s => (s.done ? '1' : '0')).join('') + '|' + (expUnlocked ? '1' : '0');
   if (!force && key === lastChecklistKey) return;
   lastChecklistKey = key;
 
   const doneCount = steps.filter(s => s.done).length;
-  const countEl = document.getElementById('checklistCount');
-  if (countEl) {
-    countEl.textContent = `${doneCount}/${steps.length}`;
-    countEl.classList.toggle('all-done', doneCount === steps.length);
-  }
-
   const body = document.getElementById('checklistBody');
   if (!body) return;
-  let html = steps.map(st => `
+  const pk = getActivePoeKey();
+  const poeSaved = app.telemetry.poe[pk];
+  let html = `
+    <button onclick="toggleChecklistPopover(false); openPoeModal();" class="cc-tile btn-press" style="width:100%;flex-direction:row;align-items:center;justify-content:space-between;padding:9px 11px;">
+      <span style="display:inline-flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:700;">
+        ${SVG_ICONS.bulb}
+        <span>Đoán trước kết quả</span>
+      </span>
+      <span class="badge-pill ${poeSaved ? (expUnlocked ? (poeSaved.correct ? 'badge-ready' : 'badge-amber') : 'badge-sky') : 'badge-dev'}">
+        ${poeSaved ? (expUnlocked ? (poeSaved.correct ? 'Đúng' : 'Xem lại') : 'Đã chọn') : 'Chưa chọn'}
+      </span>
+    </button>
+    <div style="height:1px;background:var(--divider);margin:2px 0;"></div>` +
+    steps.map(st => `
     <div class="checklist-step ${st.done ? 'done' : ''}">
       <span style="margin-top:1px;">${st.done ? SVG_ICONS.check : SVG_ICONS.circlePending}</span>
       <span class="step-text">${st.label}</span>
     </div>`).join('');
 
-  if (allDone) {
+  if (expUnlocked) {
     html += `
-      <div style="padding-top:10px;border-top:1px solid var(--divider);">
+      <div style="padding-top:10px;border-top:1px solid var(--divider);display:flex;flex-direction:column;gap:7px;">
         <button onclick="toggleChecklistPopover(false); openQuizModal(true);" class="primary-cta emerald-cta btn-press" style="width:100%;padding:9px 14px;font-size:0.84rem;">
           <span>Làm câu hỏi rút ra kiến thức</span>
           ${SVG_ICONS.arrowRight}
@@ -840,32 +1374,43 @@ function renderChecklist(force = false) {
 
 function unlockDiscovery(key, label) {
   if (app.unlocked[key]) return;
-  const wasTN2 = isBai26TN2Unlocked();
+  const lessonMeta = getActiveLessonMeta();
+  const exps = lessonMeta?.experiments || [];
+  const curIdx = exps.findIndex(e => e.id === app.activeExp);
+  const nextExp = curIdx >= 0 && curIdx + 1 < exps.length ? exps[curIdx + 1] : null;
+  const wasNextUnlocked = nextExp ? isExperimentUnlocked(app.activeLessonId, nextExp.id) : true;
+
   app.unlocked[key] = true;
-  document.getElementById('knowledgeDot').classList.remove('hidden');
+  saveLearningProgress();
+
+  document.getElementById('knowledgeDot')?.classList.remove('hidden');
   renderKnowledgeSheet();
   renderChecklist(true);
   renderTopChrome();
   renderSidebar();
+  updatePoeTopPill();
+  updateReportBadges();
 
-  if (app.activeLessonId === 'bai26' && !wasTN2 && isBai26TN2Unlocked()) {
-    showToast('Hoàn thành TN 1 và mở khóa TN 2!', 'check');
+  if (nextExp && !wasNextUnlocked && isExperimentUnlocked(app.activeLessonId, nextExp.id)) {
+    showToast(`Hoàn thành! Đã mở khóa "${nextExp.shortLabel}"`, 'check');
   } else {
-    showToast('Đã ghi nhận vào Sổ kiến thức: ' + label, 'check');
+    showToast('Đã ghi vào Sổ kiến thức & Phiếu bài làm: ' + label, 'check');
   }
   checkExperimentSuccess();
 }
 
 function unlockEasterEgg(eggId) {
   const egg = EASTER_EGGS.find(e => e.id === eggId);
-  if (!egg || app.achievements[eggId]) return;
+  if (!egg) return;
+  if (egg.isHazard) recordSafetyWarn();
+  if (app.achievements[eggId]) return;
   app.achievements[eggId] = true;
-  saveAchievements();
-  document.getElementById('achDot').classList.remove('hidden');
-  const mDot = document.getElementById('achMenuDot');
-  if (mDot) mDot.classList.remove('hidden');
+  saveLearningProgress();
+  document.getElementById('achDot')?.classList.remove('hidden');
+  document.getElementById('achMenuDot')?.classList.remove('hidden');
   renderAchievementSheet();
-  showToast('Thành tích mới: ' + egg.title, 'trophy');
+  updateReportBadges();
+  showToast('Ghi nhận tình huống thực nghiệm: ' + egg.title, 'trophy');
 }
 
 function toggleKnowledgeSheet(force) {
@@ -880,7 +1425,7 @@ function toggleKnowledgeSheet(force) {
     toggleChecklistPopover(false);
     app.knowledgeLessonId = app.activeLessonId || 'bai26';
     page.classList.remove('hidden');
-    document.getElementById('knowledgeDot').classList.add('hidden');
+    document.getElementById('knowledgeDot')?.classList.add('hidden');
     renderKnowledgeSheet(app.knowledgeLessonId);
   } else {
     page.classList.add('hidden');
@@ -902,9 +1447,11 @@ function renderKnowledgeSheet(viewLessonId) {
 
   if (tabsEl) {
     const lessons = [
+      { id: 'bai23', label: 'Bài 23 · Alkane' },
+      { id: 'bai24', label: 'Bài 24 · Alkene' },
       { id: 'bai26', label: 'Bài 26 · Ethylic alcohol' },
       { id: 'bai27', label: 'Bài 27 · Acetic acid' },
-      { id: 'bai29', label: 'Bài 29 · Glucose' }
+      { id: 'bai29', label: 'Bài 29 · Glucose & Saccharose' }
     ];
     tabsEl.innerHTML = lessons.map(l => `
       <button role="tab" aria-selected="${lid === l.id}" onclick="switchKnowledgeLesson('${l.id}')" class="seg-btn ${lid === l.id ? 'active' : ''}" style="height:32px;padding:0 12px;font-size:0.8rem;">
@@ -913,7 +1460,7 @@ function renderKnowledgeSheet(viewLessonId) {
   }
 
   const lockedItem = (title, hint) => `
-    <div onclick="triggerLockedFeedback(this,'locked')" class="locked-surface" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
+    <div onclick="triggerLockedFeedback(this)" class="locked-surface" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
       <div class="locked-dim" style="min-width:0;">
         <div style="font-size:0.88rem;font-weight:700;">${title}</div>
         <div style="font-size:0.78rem;margin-top:2px;">${hint}</div>
@@ -929,96 +1476,168 @@ function renderKnowledgeSheet(viewLessonId) {
     </div>`;
 
   const DATA = {
+    bai23: {
+      badge: 'SGK KHTN 9 · Hoạt động tr.109',
+      title: 'Bài 23: Alkane (CₙH₂ₙ₊₂)',
+      count: [u.b23_waterMist, u.b23_co2Turbid].filter(Boolean).length,
+      total: 2,
+      prep: [
+        '<strong>TN 1 (tr.109):</strong> Bật lửa gas (chứa khí butane C₄H₁₀), bình tam giác chịu nhiệt 250 mL, dung dịch nước vôi trong Ca(OH)₂ (~5 mL).'
+      ],
+      reactions: [
+        u.b23_waterMist
+          ? rxCard('1. Tạo hơi nước (H₂O) khi đốt cháy', 'Khi đốt khí butane dưới bình tam giác úp ngược, thành bình mờ đi do hơi nước ngưng tụ.')
+          : lockedItem('1. Đốt cháy butane thu hơi nước', 'Đưa bật lửa đang cháy vào dưới miệng bình tam giác úp ngược.'),
+        u.b23_co2Turbid
+          ? rxCard('2. Tạo khí CO₂ làm đục nước vôi trong', 'Quay xuôi bình, rót 5 mL nước vôi trong Ca(OH)₂ lắc đều thấy xuất hiện vẩn đục trắng CaCO₃.', '2C₄H₁₀ + 13O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 8CO₂ + 10H₂O')
+          : lockedItem('2. Nhận biết khí CO₂ bằng nước vôi trong', 'Quay xuôi bình, rót 5 mL Ca(OH)₂ rồi lắc nhẹ bình.')
+      ],
+      notes: [
+        '<strong>Khái niệm:</strong> Alkane là hydrocarbon mạch hở phân tử chỉ chứa liên kết đơn (CₙH₂ₙ₊₂, n ≥ 1), ví dụ CH₄, C₂H₆, C₃H₈, C₄H₁₀.',
+        '<strong>Ứng dụng:</strong> Dùng làm nhiên liệu (khí gas đun nấu, xăng dầu) và nguyên liệu tổng hợp hữu cơ.'
+      ]
+    },
+    bai24: {
+      badge: 'SGK KHTN 9 · Hoạt động tr.112',
+      title: 'Bài 24: Alkene — Ethylene (C₂H₄)',
+      count: [u.b24_burn, u.b24_bromine].filter(Boolean).length,
+      total: 2,
+      prep: [
+        '<strong>TN 1 &amp; TN 2 (tr.112):</strong> Bình cầu điều chế C₂H₄ từ cồn 96° và H₂SO₄ đặc, đèn cồn, que đóm cháy, ống dẫn khí vuốt nhọn, 2 mL nước bromine (Br₂) màu da cam.'
+      ],
+      reactions: [
+        u.b24_burn
+          ? rxCard('1. Phản ứng cháy của Ethylene', 'Đun nóng cồn 96° + H₂SO₄ đặc sinh khí C₂H₄; đốt ở đầu ống vuốt nhọn cho ngọn lửa sáng vàng, tỏa nhiệt.', 'C₂H₄ + 3O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2CO₂ + 2H₂O')
+          : lockedItem('1. Đốt cháy khí Ethylene (C₂H₄)', 'Đun nóng bình cầu và đưa que đóm cháy lại đầu ống vuốt nhọn ở TN 1.'),
+        u.b24_bromine
+          ? rxCard('2. Phản ứng cộng làm mất màu nước Bromine', 'Dẫn khí ethylene sục qua 2 mL nước Br₂ màu da cam thấy nhạt màu dần rồi mất màu hoàn toàn.', 'C₂H₄ + Br₂ → C₂H₄Br₂')
+          : lockedItem('2. Làm mất màu nước Bromine (Br₂)', 'Rót 2 mL nước Br₂ và đun bình cầu sục khí C₂H₄ ở TN 2.')
+      ],
+      notes: [
+        '<strong>Cấu tạo:</strong> Alkene là hydrocarbon mạch hở có một liên kết đôi C=C trong phân tử (CₙH₂ₙ, n ≥ 2).',
+        '<strong>Nhận biết:</strong> Phản ứng làm mất màu nước bromine dùng để phân biệt alkene với alkane.'
+      ]
+    },
     bai26: {
-      badge: 'Chương 8 · SGK tr.119–120',
+      badge: 'SGK KHTN 9 · Hoạt động tr.119–120',
       title: 'Bài 26: Ethylic alcohol (C₂H₅OH)',
       count: [u.b26_blueFlame, u.b26_exothermic, u.b26_naReaction, u.b26_h2Pop].filter(Boolean).length,
       total: 4,
       prep: [
-        '<strong>TN1 (Cháy):</strong> Bát sứ + ~1 mL cồn 96° + que đóm / bật lửa + nhiệt kế.',
-        '<strong>TN2 (+ Na):</strong> Ống nghiệm + ~5 mL cồn tuyệt đối + mẩu Na bằng hạt ngô.'
+        '<strong>TN 1 (Đốt cháy — tr.119):</strong> Ethylic alcohol (cồn 96°), bát sứ, que đóm dài, nhiệt kế. Lấy khoảng <strong>1 mL</strong> (chú ý không lấy nhiều hơn).',
+        '<strong>TN 2 (Tác dụng natri — tr.120):</strong> Khoảng <strong>5 mL</strong> ethylic alcohol tuyệt đối, 1 mẩu <strong>natri (Na)</strong> bằng hạt ngô, ống nghiệm, panh kẹp.'
       ],
       reactions: [
-        u.b26_blueFlame ? rxCard('1. Phản ứng cháy', 'Ngọn lửa màu xanh lam nhạt, không khói đen.', 'C₂H₅OH + 3O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2CO₂ + 3H₂O') : lockedItem('1. Phản ứng cháy', 'Đốt ~1 mL cồn trong bát sứ ở TN1.'),
-        u.b26_exothermic ? rxCard('2. Tỏa nhiều nhiệt', 'Nhiệt độ tăng nhanh → dùng làm nhiên liệu sinh học.') : lockedItem('2. Tỏa nhiệt khi cháy', 'Đưa nhiệt kế lại gần ngọn lửa TN1.'),
-        u.b26_naReaction ? rxCard('3. Tác dụng với Natri', 'Mẩu Na tan dần, sủi bọt khí H₂ (Na thế H trong nhóm –OH).', 'C₂H₅OH + Na → C₂H₅ONa + ½H₂↑') : lockedItem('3. Tác dụng với Natri', 'Thả Na vào cồn khan ở TN2.'),
-        u.b26_h2Pop ? rxCard('4. Thử khí Hydrogen (H₂)', 'Đưa que đóm cháy vào miệng ống nghiệm nghe tiếng "PỐP!".') : lockedItem('4. Thử khí H₂', 'Thử khí thoát ra ở miệng ống TN2.')
+        u.b26_blueFlame
+          ? rxCard('1. Phản ứng cháy của ethylic alcohol', 'Ngọn lửa màu xanh lam và tỏa nhiệt; ethylic alcohol phản ứng với oxygen trong không khí tạo ra CO₂ và H₂O.', 'C₂H₅OH + 3O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2CO₂ + 3H₂O')
+          : lockedItem('1. Phản ứng cháy của ethylic alcohol', 'Dùng que đóm dài đốt ~1 mL cồn trong bát sứ ở TN 1.'),
+        u.b26_exothermic
+          ? rxCard('2. Tỏa nhiệt & Ứng dụng nhiên liệu', 'Nhiệt độ xung quanh ngọn lửa tăng lên rõ rệt → dùng làm nhiên liệu sinh học (lưu ý không dùng diêm, bật lửa đốt trực tiếp).')
+          : lockedItem('2. Kiểm tra tỏa nhiệt', 'Đưa nhiệt kế lại gần ngọn lửa ở TN 1.'),
+        u.b26_naReaction
+          ? rxCard('3. Phản ứng giữa natri và ethylic alcohol', 'Mẩu natri tan dần và xuất hiện bọt khí không màu trong ống nghiệm do nguyên tử H trong nhóm –OH được thay thế bằng nguyên tử natri.', '2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑')
+          : lockedItem('3. Phản ứng giữa natri và ethylic alcohol', 'Dùng panh kẹp mẩu natri thả vào 5 mL cồn tuyệt đối ở TN 2.'),
+        u.b26_h2Pop
+          ? rxCard('4. Thử khí Hydrogen (H₂)', 'Đưa que đóm đang cháy lại miệng ống nghe tiếng nổ nhỏ "PỐP!" nhận biết khí H₂.', '2H₂ + O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2H₂O')
+          : lockedItem('4. Thử khí H₂ thoát ra', 'Đưa que đóm cháy lại miệng ống nghiệm ở TN 2.')
       ],
       notes: [
-        '<strong>Bản chất:</strong> Nguyên tử H trong nhóm <code>–OH</code> linh động nên bị kim loại Na thay thế.',
-        '<strong>Ứng dụng:</strong> Nhiên liệu sinh học, dung dịch sát khuẩn, dung môi (mĩ phẩm, sơn, dược phẩm).',
-        '<strong>An toàn:</strong> Tuyệt đối không dùng rượu bia (gây hại gan, dạ dày, thần kinh); cẩn trọng với hơi cồn dễ cháy nổ.'
+        '<strong>Ứng dụng thực tiễn:</strong> Dùng làm nhiên liệu sinh học (nhờ dễ cháy), sản xuất dung dịch sát khuẩn (nhờ hòa tan trong nước), làm dung môi trong mĩ phẩm, dược phẩm, vecni, sơn.',
+        '<strong>Tác hại lạm dụng rượu, bia:</strong> Gây ung thư dạ dày, tăng men gan, ảnh hưởng thần kinh, mất kiểm soát hành vi. Học sinh không sử dụng đồ uống có cồn và không tham gia giao thông sau khi đã uống rượu, bia.',
+        '<strong>An toàn thực hành (Bài 1 &amp; Bài 26):</strong> Đọc kĩ nhãn mác, đậy nắp chai ngay sau khi lấy, không dùng bật lửa đốt trực tiếp vào bát cồn.'
       ]
     },
     bai27: {
-      badge: 'Chương 9 · SGK tr.124–126',
-      title: 'Bài 27: Acetic acid (CH₃COOH)',
-      count: [u.b27_litmus, u.b27_mg, u.b27_cuo, u.b27_naoh, u.b27_caco3].filter(Boolean).length,
-      total: 5,
+      badge: 'SGK KHTN 9 · Hoạt động tr.124 & tr.125–126',
+      title: 'Bài 27: Acetic acid (C₂H₄O₂ / CH₃COOH)',
+      count: [u.b27_litmus, u.b27_mg, u.b27_cuo, u.b27_naoh, u.b27_caco3, u.b27_ester].filter(Boolean).length,
+      total: 6,
       prep: [
-        '<strong>Hóa chất:</strong> CH₃COOH 10%, NaOH 10%, Mg, bột CuO đen, đá vôi CaCO₃, quỳ tím, phenolphthalein.',
-        '<strong>Thao tác:</strong> 5 phép thử độc lập (lưu ý đun nhẹ hỗn hợp CuO + CH₃COOH trên đèn cồn).'
+        '<strong>5 phép thử chính (tr.124):</strong> Dung dịch acetic acid 10%, NaOH 10%, mảnh Mg, bột CuO (1/3 thìa), đá vôi đập nhỏ (CaCO₃), giấy quỳ tím, phenolphthalein, ống nghiệm, đèn cồn, ống hút nhỏ giọt.',
+        '<strong>Mở rộng (tr.125–126):</strong> Ethylic alcohol, acetic acid đặc, vài giọt H₂SO₄ đặc làm xúc tác và đèn cồn đun nóng tạo ester mùi thơm.'
       ],
       reactions: [
-        u.b27_litmus ? rxCard('1. Chất chỉ thị', 'Làm giấy quỳ tím chuyển sang màu đỏ.') : lockedItem('1. Quỳ tím', 'Nhỏ CH₃COOH lên giấy quỳ tím.'),
-        u.b27_mg ? rxCard('2. Kim loại (Mg)', 'Mg tan dần, sủi bọt khí không màu H₂.', '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑') : lockedItem('2. Tác dụng Mg', 'Thả mảnh Mg vào acid.'),
-        u.b27_cuo ? rxCard('3. Oxide kim loại (CuO)', 'Đun nhẹ thấy bột CuO đen tan tạo dung dịch xanh lam.', '2CH₃COOH + CuO <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> (CH₃COO)₂Cu + H₂O') : lockedItem('3. Tác dụng CuO', 'Đun nhẹ CuO + acid trên đèn cồn.'),
-        u.b27_naoh ? rxCard('4. Base (NaOH)', 'Dung dịch NaOH + phenolphthalein mất màu hồng.', 'CH₃COOH + NaOH → CH₃COONa + H₂O') : lockedItem('4. Trung hòa NaOH', 'Nhỏ acid vào NaOH màu hồng.'),
-        u.b27_caco3 ? rxCard('5. Đá vôi (CaCO₃)', 'Đá vôi tan dần, sủi bọt khí CO₂.', '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O') : lockedItem('5. Tác dụng CaCO₃', 'Thả đá vôi vào acid.')
+        u.b27_litmus
+          ? rxCard('1. Với giấy quỳ tím', 'Nhỏ vài giọt acetic acid 10% làm giấy quỳ tím chuyển sang màu đỏ, giống tính chất của acid thông thường.')
+          : lockedItem('1. Với giấy quỳ tím', 'Nhỏ vài giọt acetic acid 10% lên giấy quỳ tím ở Phép thử 1.'),
+        u.b27_mg
+          ? rxCard('2. Với kim loại Mg (2 mL acid)', 'Mảnh Mg tan dần, có bọt khí không màu (H₂) thoát ra.', '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑')
+          : lockedItem('2. Với kim loại Mg', 'Rót 2 mL acetic acid 10% và thả mảnh Mg ở Phép thử 2.'),
+        u.b27_cuo
+          ? rxCard('3. Với bột CuO đen (1/3 thìa + 2 mL acid)', 'Khi đun nhẹ trên đèn cồn, bột CuO màu đen tan dần và xuất hiện dung dịch màu xanh.', '2CH₃COOH + CuO <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> (CH₃COO)₂Cu + H₂O')
+          : lockedItem('3. Với bột CuO (đun nhẹ)', 'Cho 1/3 thìa CuO + 2 mL acid rồi đun nhẹ ở Phép thử 3.'),
+        u.b27_naoh
+          ? rxCard('4. Với base NaOH (1 mL + phenolphthalein)', 'Dung dịch NaOH 10% có phenolphthalein ban đầu màu hồng, nhỏ từ từ acetic acid 10% thì mất màu hồng do tạo muối và nước.', 'CH₃COOH + NaOH → CH₃COONa + H₂O')
+          : lockedItem('4. Với base NaOH', 'Rót 1 mL NaOH + phenolphthalein rồi nhỏ từ từ acid ở Phép thử 4.'),
+        u.b27_caco3
+          ? rxCard('5. Với đá vôi đập nhỏ CaCO₃ (2 mL acid)', 'Đá vôi tan ra, có bọt khí CO₂ thoát ra (làm đục giọt nước vôi trong).', '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O')
+          : lockedItem('5. Với đá vôi CaCO₃', 'Cho đá vôi tác dụng với 2 mL acetic acid ở Phép thử 5.'),
+        u.b27_ester
+          ? rxCard('6. Mở rộng tr.125–126: Tạo ester mùi thơm', 'Đun nóng acetic acid với alcohol có H₂SO₄ đặc làm xúc tác tạo ra ester có mùi thơm (như ethyl acetate hay propyl acetate có mùi quả lê).', 'CH₃COOH + C₂H₅OH <span class="chem-arrow"><span class="cond">H₂SO₄ đặc, t°</span><span>⇌</span></span> CH₃COOC₂H₅ + H₂O')
+          : lockedItem('6. Phản ứng tạo ester mùi thơm', 'Thực hiện mục 6 (Tạo mùi Ester) trên thanh thí nghiệm.')
       ],
       notes: [
-        '<strong>Cấu tạo:</strong> Có nhóm carboxyl <code>–COOH</code> gắn vào nguyên tử C → quyết định tính acid.',
-        '<strong>Ứng dụng:</strong> Giấm ăn tẩy cặn CaCO₃ trong ấm đun nước; tác dụng với alcohol (H₂SO₄ đặc, t°) tạo <strong>ester có mùi thơm</strong>.',
-        '<strong>Điều chế:</strong> Lên men hoa quả chín hoặc dung dịch rượu độ cồn thấp.'
+        '<strong>Cấu tạo phân tử:</strong> Công thức phân tử <code>C₂H₄O₂</code>, công thức cấu tạo <code>CH₃COOH</code>. So với alkane cùng số carbon (<code>C₂H₆</code>), phân tử có thêm nguyên tử O và nhóm <code>–COOH</code> gắn trực tiếp vào C quyết định tính chất acid.',
+        '<strong>Ứng dụng tẩy cặn:</strong> Nhờ phản ứng hòa tan CaCO₃, giấm ăn (chứa acetic acid) dùng để tẩy sạch lớp cặn CaCO₃ bám ở đáy và thành ấm đun nước.',
+        '<strong>Cách làm giấm (tr.125–126):</strong> Lên men hoa quả chín hoặc dung dịch rượu có độ cồn thấp.'
       ]
     },
     bai29: {
-      badge: 'Chương 10 · SGK tr.132',
-      title: 'Bài 29: Carbohydrate · Glucose & Saccharose',
-      count: [u.b29_tollens, u.b29_silver].filter(Boolean).length,
-      total: 2,
+      badge: 'SGK KHTN 9 · Hoạt động tr.132',
+      title: 'Bài 29: Carbohydrate — Glucose và Saccharose',
+      count: [u.b29_tollens, u.b29_silver, u.b29_compare].filter(Boolean).length,
+      total: 3,
       prep: [
-        '<strong>Hóa chất:</strong> AgNO₃ 1% (1 mL), NH₃ 5%, Glucose 10% (1 mL).',
-        '<strong>Thao tác:</strong> Nhỏ NH₃ 5% vào AgNO₃ đến khi kết tủa tan hết → thêm Glucose → đun cách thủy 70–80°C (~5 phút).'
+        '<strong>Thí nghiệm chính (tr.132):</strong> Khoảng <strong>1 mL</strong> dung dịch AgNO₃ 1%, thêm từ từ dung dịch NH₃ 5% và lắc đều đến khi kết tủa tan hoàn toàn, thêm khoảng <strong>1 mL</strong> glucose 10%, lắc đều, đặt vào cốc nước nóng <strong>70–80 °C</strong> để yên khoảng <strong>5 phút</strong>.',
+        '<strong>Đối chứng mở rộng:</strong> So sánh trực tiếp ống chứa Glucose 10% và ống chứa Saccharose 10% trong cùng điều kiện nước nóng 70–80 °C.'
       ],
       reactions: [
-        u.b29_tollens ? rxCard('1. Tạo dung dịch phức bạc–ammonia', 'Nhỏ từ từ NH₃ 5% vào AgNO₃ 1% thấy kết tủa nâu xám xuất hiện rồi tan hoàn toàn thành dung dịch trong suốt.') : lockedItem('1. Hòa tan kết tủa bằng NH₃', 'Nhỏ NH₃ 5% vào AgNO₃ 1% đến khi trong suốt.'),
-        u.b29_silver ? rxCard('2. Phản ứng tráng bạc (70–80 °C)', 'Glucose phản ứng với AgNO₃ trong NH₃ tạo thành lớp bạc kim loại (Ag) sáng bóng bám trên thành ống nghiệm.', 'Glucose + AgNO₃ / NH₃ <span class="chem-arrow"><span class="cond">70–80 °C</span><span>→</span></span> Bạc kim loại (Ag↓)') : lockedItem('2. Tráng bạc ở 70–80 °C', 'Thêm Glucose và ngâm ống nghiệm vào cốc nước nóng.')
+        u.b29_tollens
+          ? rxCard('1. Hòa tan kết tủa bằng dung dịch NH₃ 5%', 'Nhỏ từ từ NH₃ 5% vào 1 mL AgNO₃ 1% và lắc đều: ban đầu xuất hiện kết tủa, nhỏ tiếp cho đến khi kết tủa tan hoàn toàn thành dung dịch trong suốt.')
+          : lockedItem('1. Nhỏ NH₃ 5% vào 1 mL AgNO₃ 1%', 'Nhỏ từ từ NH₃ 5% đến khi kết tủa tan hết ở TN 1.'),
+        u.b29_silver
+          ? rxCard('2. Phản ứng của glucose tạo bạc kim loại', 'Sau khi đặt yên trong cốc nước nóng (70–80 °C) khoảng 5 phút, tạo thành lớp bạc kim loại sáng bóng bám trên thành ống nghiệm. (SGK trang 132 rút ra kết luận định tính, không yêu cầu ghi PTHH chi tiết.)')
+          : lockedItem('2. Tráng bạc của Glucose ở 70–80 °C', 'Thêm 1 mL Glucose 10% và đặt yên trong cốc nước nóng ở TN 1.'),
+        u.b29_compare
+          ? rxCard('3. So sánh Glucose và Saccharose', 'Trong cùng cốc nước nóng 70–80 °C: Ống 1 (Glucose) tạo lớp bạc sáng bóng, còn Ống 2 (Saccharose) không phản ứng trực tiếp.')
+          : lockedItem('3. So sánh Glucose và Saccharose', 'Thực hiện TN 2: So sánh Saccharose trên thanh thí nghiệm.')
       ],
       notes: [
-        '<strong>Tráng gương:</strong> Kết tủa Ag bám đều sáng bóng → ứng dụng tráng gương soi và ruột phích.',
-        '<strong>Liên hệ Saccharose:</strong> Saccharose thủy phân tạo glucose nên có cùng ứng dụng: sản xuất thực phẩm, bánh kẹo, nước trái cây, rượu và dịch truyền y tế.'
+        '<strong>Kết luận chuẩn SGK tr.132:</strong> Glucose có phản ứng hóa học với silver nitrate (AgNO₃) trong dung dịch ammonia (NH₃) tạo ra bạc kim loại.',
+        '<strong>Liên hệ giữa Saccharose và Glucose:</strong> Do saccharose có phản ứng thủy phân tạo glucose nên các ứng dụng của glucose và saccharose tương tự nhau.',
+        '<strong>Ứng dụng thực tiễn:</strong> Làm gương soi, sản xuất rượu, nước trái cây, thực phẩm, bánh kẹo và pha chế dịch truyền.'
       ]
     }
   }[lid];
 
+  // Clean sequential 1 -> 2 -> 3 vertical flow so mobile & desktop reading order is 100% natural!
   wrap.innerHTML = `
     <div class="knowledge-container">
       <div class="glass-card" style="padding:16px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <span class="badge-pill badge-sky">${DATA.badge}</span>
-          <h2 style="margin:6px 0 0;font-size:1.25rem;font-weight:800;">${DATA.title}</h2>
+          <h2 style="margin:6px 0 0;font-size:1.22rem;font-weight:800;">${DATA.title}</h2>
         </div>
         <span class="badge-pill ${DATA.count === DATA.total ? 'badge-ready' : 'badge-amber'}" style="font-size:0.8rem;padding:5px 12px;">
-          Đã mở ${DATA.count}/${DATA.total}
+          Đã khám phá ${DATA.count}/${DATA.total}
         </span>
       </div>
 
-      <div class="kn-grid-2">
-        <div class="glass-card kn-card">
-          <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">1 · Thực hành &amp; Dụng cụ</div>
-          <ul class="kn-list">${DATA.prep.map(item => `<li>${item}</li>`).join('')}</ul>
-          <div style="height:1px;background:var(--divider);margin:4px 0;"></div>
-          <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">3 · Bản chất &amp; Ứng dụng</div>
-          <ul class="kn-list">${DATA.notes.map(item => `<li>${item}</li>`).join('')}</ul>
-        </div>
+      <div class="glass-card kn-card">
+        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">1 · Dụng cụ &amp; Hóa chất thực hành</div>
+        <ul class="kn-list">${DATA.prep.map(item => `<li>${item}</li>`).join('')}</ul>
+      </div>
 
-        <div class="glass-card kn-card">
-          <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">2 · Hiện tượng &amp; Phương trình</div>
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            ${DATA.reactions.join('')}
-          </div>
+      <div class="glass-card kn-card">
+        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">2 · Hiện tượng quan sát &amp; Phương trình hóa học</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;">
+          ${DATA.reactions.join('')}
         </div>
+      </div>
+
+      <div class="glass-card kn-card">
+        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">3 · Bản chất cấu tạo, Kỹ thuật &amp; Ứng dụng thực tiễn</div>
+        <ul class="kn-list">${DATA.notes.map(item => `<li>${item}</li>`).join('')}</ul>
       </div>
     </div>`;
 }
@@ -1035,9 +1654,8 @@ function toggleAchievementSheet(force) {
     toggleChecklistPopover(false);
     sh.classList.add('open');
     bd.classList.remove('hidden');
-    document.getElementById('achDot').classList.add('hidden');
-    const mDot = document.getElementById('achMenuDot');
-    if (mDot) mDot.classList.add('hidden');
+    document.getElementById('achDot')?.classList.add('hidden');
+    document.getElementById('achMenuDot')?.classList.add('hidden');
     renderAchievementSheet();
   } else {
     sh.classList.remove('open');
@@ -1054,41 +1672,223 @@ function renderAchievementSheet() {
   wrap.innerHTML = `
     <div class="glass-card" style="padding:14px;display:flex;align-items:center;justify-content:space-between;">
       <div>
-        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);">Tiến độ khám phá</div>
-        <div style="font-size:1.25rem;font-weight:800;margin-top:2px;">${count} / ${EASTER_EGGS.length} thành tích</div>
+        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);">Đã kiểm chứng thực tế</div>
+        <div style="font-size:1.2rem;font-weight:800;margin-top:2px;">${count} / ${EASTER_EGGS.length} tình huống</div>
       </div>
-      <div class="banner-icon banner-icon-amber" style="width:46px;height:46px;">${SVG_ICONS.trophy}</div>
+      <div class="banner-icon banner-icon-amber" style="width:44px;height:44px;">${SVG_ICONS.shield}</div>
     </div>
     ${EASTER_EGGS.map(egg => {
       if (app.achievements[egg.id]) {
-        return `<div class="glass-card" style="padding:13px;border-color:rgba(245,158,11,0.42);">
+        return `<div class="glass-card" style="padding:13px;border-color:${egg.isHazard ? 'rgba(244,63,94,0.38)' : 'rgba(16,185,129,0.38)'};">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div style="display:flex;align-items:center;gap:7px;">${SVG_ICONS.trophy}<span style="font-size:0.92rem;font-weight:800;">${egg.title}</span></div>
-            <span class="badge-pill badge-amber">${egg.lesson}</span>
+            <div style="display:flex;align-items:center;gap:7px;">${egg.isHazard ? SVG_ICONS.warn : SVG_ICONS.check}<span style="font-size:0.9rem;font-weight:800;">${egg.title}</span></div>
+            <span class="badge-pill ${egg.isHazard ? 'badge-rose' : 'badge-ready'}">${egg.isHazard ? 'An toàn' : 'Kỹ thuật'} · ${egg.lesson}</span>
           </div>
           <p style="margin:6px 0 0;font-size:0.82rem;line-height:1.45;color:var(--text-secondary);">${egg.desc}</p>
         </div>`;
       }
-      return `<div onclick="triggerLockedFeedback(this,'locked')" class="locked-surface" style="padding:13px;cursor:pointer;">
+      return `<div onclick="triggerLockedFeedback(this,'Thử thao tác theo gợi ý trong phòng thí nghiệm để kiểm chứng tình huống này!')" class="locked-surface" style="padding:13px;cursor:pointer;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span style="font-size:0.9rem;font-weight:700;opacity:0.78;">Thành tích bí ẩn · ${egg.lesson}</span>
-          <span class="badge-pill badge-dev">${SVG_ICONS.lockSm} Chưa mở</span>
+          <span style="font-size:0.88rem;font-weight:700;opacity:0.82;">Tình huống thực hành · ${egg.lesson}</span>
+          <span class="badge-pill badge-dev">${SVG_ICONS.lockSm} Chưa thử</span>
         </div>
-        <p style="margin:6px 0 0;font-size:0.8rem;font-style:italic;opacity:0.76;">Gợi ý: ${egg.hint}</p>
+        <p style="margin:6px 0 0;font-size:0.8rem;font-style:italic;opacity:0.78;">Gợi ý: ${egg.hint}</p>
       </div>`;
     }).join('')}`;
 }
 
 // =========================================================================
-// 7. POST-EXPERIMENT 4-OPTION QUIZ ENGINE
+// 7. POE (PREDICT – OBSERVE – EXPLAIN) HYPOTHESIS ENGINE
+// =========================================================================
+function updatePoeTopPill() {
+  lastChecklistKey = '';
+  renderChecklist(true);
+  const btn = document.getElementById('poeInlineBtn');
+  const lbl = document.getElementById('poeInlineLabel');
+  if (!btn || !lbl) return;
+  const pk = getActivePoeKey();
+  const entry = app.telemetry.poe[pk];
+  const expDone = isExpDoneById(app.activeLessonId, app.activeExp);
+  if (entry) {
+    btn.style.background = expDone ? (entry.correct ? 'var(--emerald-soft)' : 'var(--amber-soft)') : 'var(--accent-soft)';
+    btn.style.color = expDone ? (entry.correct ? 'var(--emerald-text)' : 'var(--amber-text)') : 'var(--accent)';
+    lbl.textContent = expDone ? (entry.correct ? 'Đoán đúng ✓' : 'Xem kết quả') : 'Đã đoán';
+  } else {
+    btn.style.background = 'var(--amber-soft)';
+    btn.style.color = 'var(--amber-text)';
+    lbl.textContent = 'Đoán kết quả';
+  }
+}
+
+function openPoeModal() {
+  LabAudio.playGlassClick();
+  closeAllAuxiliaryOverlays();
+  renderPoeModalBody();
+  presentModal('poeBackdrop', 'poeModal');
+}
+
+function closePoeModal() {
+  dismissModal('poeBackdrop', 'poeModal');
+}
+
+function selectPoeOption(idx) {
+  const pk = getActivePoeKey();
+  const item = POE_BANK[pk];
+  if (!item) return;
+  LabAudio.playGlassClick();
+  app.telemetry.poe[pk] = {
+    selected: idx,
+    correct: idx === item.correct
+  };
+  saveLearningProgress();
+  updatePoeTopPill();
+  updateReportBadges();
+  renderPoeModalBody();
+}
+
+function renderPoeModalBody() {
+  const pk = getActivePoeKey();
+  const item = POE_BANK[pk];
+  const body = document.getElementById('poeBody');
+  const sub = document.getElementById('poeSubtitle');
+  if (!item || !body) return;
+
+  const expMeta = getActiveExpMeta();
+  if (sub && expMeta) sub.textContent = expMeta.fullLabel;
+
+  const saved = app.telemetry.poe[pk];
+  const expDone = isExpDoneById(app.activeLessonId, app.activeExp);
+  const letters = ['A', 'B', 'C'];
+
+  body.innerHTML = `
+    <div style="font-size:0.95rem;font-weight:800;line-height:1.46;">${item.question}</div>
+    <div style="display:flex;flex-direction:column;gap:9px;">
+      ${item.options.map((opt, i) => {
+        const isSel = saved && saved.selected === i;
+        let cls = 'quiz-opt';
+        if (expDone && saved) {
+          if (i === item.correct) cls += ' is-correct';
+          else if (isSel) cls += ' is-wrong';
+        } else if (isSel) {
+          cls += ' is-selected';
+        }
+        return `<button onclick="selectPoeOption(${i})" ${expDone ? 'disabled' : ''} class="${cls}">
+          <span class="quiz-letter">${letters[i]}</span>
+          <span style="font-size:0.86rem;line-height:1.44;font-weight:500;">${opt}</span>
+        </button>`;
+      }).join('')}
+    </div>
+
+    ${!expDone ? `
+      <div class="glass-card" style="padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="font-size:0.83rem;color:var(--text-secondary);flex:1;min-width:200px;">
+          ${saved
+            ? '<strong>Đã lưu lựa chọn của em!</strong> Hãy làm thí nghiệm ngay để xem kết quả thực tế có giống em đoán không nhé.'
+            : 'Hãy chọn 1 đáp án em đoán trước khi làm thí nghiệm.'}
+        </div>
+        <button onclick="closePoeModal()" class="primary-cta btn-press" style="padding:9px 16px;font-size:0.84rem;">
+          <span>${saved ? 'Bắt đầu làm ngay' : 'Đóng'}</span>
+          ${SVG_ICONS.arrowRight}
+        </button>
+      </div>
+    ` : `
+      <div class="glass-card" style="padding:14px 16px;display:flex;flex-direction:column;gap:7px;border-color:${saved && saved.correct ? 'rgba(16,185,129,0.45)' : 'rgba(14,165,233,0.45)'};">
+        <div style="font-size:0.86rem;font-weight:800;color:${saved ? (saved.correct ? 'var(--emerald)' : 'var(--amber-text)') : 'var(--accent)'};">
+          ${saved
+            ? (saved.correct ? '✓ Tuyệt vời! Em đã đoán hoàn toàn chính xác!' : '↻ Kết quả thực tế hơi khác so với lúc đầu em đoán')
+            : 'Kết quả quan sát từ thí nghiệm:'}
+        </div>
+        <p style="margin:0;font-size:0.84rem;line-height:1.5;color:var(--text-secondary);">${item.observation}</p>
+      </div>
+    `}`;
+}
+
+// =========================================================================
+// 8. QUICK PERIODIC & VALENCE TABLE MODAL
+// =========================================================================
+function openPeriodicModal() {
+  LabAudio.playGlassClick();
+  closeAllAuxiliaryOverlays();
+  renderPeriodicModalBody();
+  presentModal('periodicBackdrop', 'periodicModal');
+}
+
+function closePeriodicModal() {
+  dismissModal('periodicBackdrop', 'periodicModal');
+}
+
+function setPeriodicFilter(mode) {
+  LabAudio.playGlassClick();
+  app.periodicFilter = mode;
+  document.querySelectorAll('#periodicFilterGroup [data-pf]').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-pf') === mode);
+  });
+  renderPeriodicModalBody();
+}
+
+function renderPeriodicModalBody() {
+  const grid = document.getElementById('periodicGrid');
+  if (!grid) return;
+  const q = (document.getElementById('periodicSearchInput')?.value || '').trim().toLowerCase();
+  const f = app.periodicFilter;
+
+  const items = QUICK_PERIODIC_DATA.filter(el => {
+    const isMetal = el.group.toLowerCase().includes('kim loại');
+    if (f === 'metal' && !isMetal) return false;
+    if (f === 'nonmetal' && isMetal) return false;
+    if (!q) return true;
+    return (
+      el.sym.toLowerCase().includes(q) ||
+      el.name.toLowerCase().includes(q) ||
+      el.note.toLowerCase().includes(q) ||
+      String(el.Z) === q
+    );
+  });
+
+  if (!items.length) {
+    grid.innerHTML = `<div class="glass-card" style="grid-column:1/-1;padding:18px;text-align:center;color:var(--text-muted);font-size:0.86rem;">Không tìm thấy nguyên tố phù hợp với từ khóa.</div>`;
+    return;
+  }
+
+  grid.innerHTML = items.map(el => {
+    const isMetal = el.group.toLowerCase().includes('kim loại');
+    return `
+      <div class="glass-card el-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <div class="el-sym-box" style="${isMetal ? '' : 'background:var(--emerald-soft);color:var(--emerald-text);'}">${el.sym}</div>
+            <div style="min-width:0;">
+              <div style="font-size:0.9rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${el.name}</div>
+              <div style="font-size:0.73rem;color:var(--text-muted);">Z = ${el.Z} · M = ${el.mass} g/mol</div>
+            </div>
+          </div>
+          <span class="badge-pill ${isMetal ? 'badge-sky' : 'badge-ready'}">HT: ${el.valence}</span>
+        </div>
+        <div style="font-size:0.78rem;line-height:1.42;color:var(--text-secondary);">${el.note}</div>
+      </div>`;
+  }).join('');
+}
+
+// =========================================================================
+// 9. POST-EXPERIMENT 4-OPTION QUIZ ENGINE
 // =========================================================================
 function checkExperimentSuccess() {
   updateQuizDockBadge();
   const qk = getActiveQuizKey();
-  if (isCurrentExpCompleted() && !app.quiz.notifiedReady[qk]) {
+
+  // For Bài 27 (6 modular tests), unlock Quiz button immediately after 1 test,
+  // and auto-open Quiz modal only when finishing Test 6 or all 6 tests so flow isn't interrupted!
+  const shouldAutoOpen = app.activeLessonId === 'bai27'
+    ? (app.activeExp === 't6' || LabBai27.isAllTestsCompleted(app.unlocked))
+    : isCurrentExpCompleted();
+
+  if (isCurrentExpCompleted()) {
+    spawnCelebrationBurst(VW * 0.5, VH * 0.36, 26);
+  }
+
+  if (shouldAutoOpen && !app.quiz.notifiedReady[qk]) {
     app.quiz.notifiedReady[qk] = true;
-    spawnCelebrationBurst(VW * 0.5, VH * 0.36, 28);
-    showToast('Thí nghiệm hoàn thành! Hãy trả lời câu hỏi tổng kết kiến thức.', 'check');
+    showToast('Hoàn thành thí nghiệm! Hãy trả lời bộ câu hỏi tổng kết kiến thức.', 'check');
     setTimeout(() => {
       if (!app.quiz.open && !app.incidentLocked && !app.quiz.completed[qk]) {
         openQuizModal(false);
@@ -1106,60 +1906,58 @@ function updateQuizDockBadge() {
   const qk = getActiveQuizKey();
   btn.classList.toggle('dock-btn-locked', !unlocked);
   btn.classList.toggle('dock-btn-ghost', unlocked);
+  btn.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
   ic.innerHTML = unlocked ? SVG_ICONS.quizCheck : SVG_ICONS.lock;
   dot.classList.toggle('hidden', !unlocked || !!app.quiz.completed[qk]);
 }
 
 function updateQuizMandatoryUI() {
-  const mustFinish = app.quiz.open && !app.quiz.completed[app.quiz.key];
   const badge = document.getElementById('quizMandatoryBadge');
   const closeBtn = document.getElementById('quizCloseBtn');
-  if (badge) badge.classList.toggle('hidden', !mustFinish);
-  if (closeBtn) closeBtn.style.opacity = mustFinish ? '0.35' : '1';
+  if (badge) badge.classList.add('hidden');
+  if (closeBtn) closeBtn.style.opacity = '1';
 }
 
-function openQuizModal(fromButton = false) {
+function openQuizModal(fromButton = false, forceRetake = false) {
   if (!isCurrentExpCompleted()) {
-    triggerLockedFeedback(document.getElementById('quizDockBtn'), 'locked');
+    triggerLockedFeedback(
+      document.getElementById('quizDockBtn'),
+      'Hãy làm xong thí nghiệm hiện tại để mở câu hỏi tổng kết!'
+    );
     return;
   }
   if (fromButton) LabAudio.playGlassClick();
-  toggleDockMoreMenu(false);
-  toggleKnowledgeSheet(false);
-  toggleAchievementSheet(false);
-  toggleChecklistPopover(false);
+  closeAllAuxiliaryOverlays();
 
   const qk = getActiveQuizKey();
+  const bank = QUIZ_BANK[qk];
+  const alreadyDone = !!app.quiz.completed[qk] && !forceRetake;
+  const savedStat = app.telemetry.quizStats[qk];
+  const isResuming = !alreadyDone && !forceRetake && app.quiz.key === qk && app.quiz.index > 0 && app.quiz.index < bank.questions.length;
+
   app.quiz.open = true;
   app.quiz.key = qk;
-  app.quiz.index = 0;
-  app.quiz.score = 0;
-  app.quiz.answered = false;
-  app.quiz.selected = -1;
+  if (!isResuming) {
+    app.quiz.index = alreadyDone ? bank.questions.length : 0;
+    app.quiz.score = alreadyDone && savedStat ? savedStat.bestScore : 0;
+    app.quiz.answered = false;
+    app.quiz.selected = -1;
+  }
 
-  document.getElementById('quizSubtitle').textContent = QUIZ_BANK[qk].subtitle;
+  document.getElementById('quizSubtitle').textContent = bank.subtitle;
   updateQuizMandatoryUI();
   presentModal('quizBackdrop', 'quizModal');
-  renderQuizStep();
+  renderQuizStep(alreadyDone);
 }
 
-function closeQuizModal(fromUser = false) {
-  if (fromUser && app.quiz.open && !app.quiz.completed[app.quiz.key]) {
-    LabAudio.playLockBump();
-    const md = document.getElementById('quizModal');
-    if (md) {
-      md.classList.remove('anim-modal-in', 'anim-modal-shake');
-      void md.offsetWidth;
-      md.classList.add('anim-modal-shake');
-    }
-    showToast('Em cần hoàn thành hết câu hỏi tổng kết trước khi đóng!', 'warn');
-    return;
-  }
+function closeQuizModal() {
+  if (!app.quiz.open) return;
+  LabAudio.playGlassClick();
   app.quiz.open = false;
   dismissModal('quizBackdrop', 'quizModal');
 }
 
-function renderQuizStep() {
+function renderQuizStep(viewingSummaryOnly = false) {
   const bank = QUIZ_BANK[app.quiz.key];
   const total = bank.questions.length;
   const idx = app.quiz.index;
@@ -1167,33 +1965,53 @@ function renderQuizStep() {
   const progWrap = document.getElementById('quizProgressWrap');
 
   if (idx >= total) {
-    app.quiz.completed[app.quiz.key] = true;
-    if (app.quiz.score === total) {
-      spawnCelebrationBurst(VW * 0.3, VH * 0.35, 22);
-      spawnCelebrationBurst(VW * 0.7, VH * 0.35, 22);
+    if (!viewingSummaryOnly) {
+      app.quiz.completed[app.quiz.key] = true;
+      const prev = app.telemetry.quizStats[app.quiz.key];
+      app.telemetry.quizStats[app.quiz.key] = {
+        firstScore: prev ? prev.firstScore : app.quiz.score,
+        bestScore: prev ? Math.max(prev.bestScore, app.quiz.score) : app.quiz.score,
+        total,
+        attempts: prev ? prev.attempts + 1 : 1
+      };
+      saveLearningProgress();
+
+      if (app.quiz.score === total) {
+        spawnCelebrationBurst(VW * 0.3, VH * 0.35, 22);
+        spawnCelebrationBurst(VW * 0.7, VH * 0.35, 22);
+      }
     }
     updateQuizDockBadge();
     updateQuizMandatoryUI();
+    renderGradeSwitcher();
     renderTopChrome();
     renderSidebar();
+    updateReportBadges();
     progWrap.classList.add('hidden');
+
+    const poeSaved = app.telemetry.poe[getActivePoeKey()];
     const nxt = bank.nextAction;
     body.innerHTML = `
-      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 0;">
-        <div style="width:60px;height:60px;border-radius:20px;background:var(--emerald-soft);color:var(--emerald);display:flex;align-items:center;justify-content:center;">
-          <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:4px 0;">
+        <div style="width:56px;height:56px;border-radius:18px;background:var(--emerald-soft);color:var(--emerald);display:flex;align-items:center;justify-content:center;">
+          <svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
         </div>
         <div>
-          <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:var(--emerald);">Hoàn thành trắc nghiệm</div>
-          <div style="font-size:1.4rem;font-weight:800;margin-top:4px;">Em trả lời đúng ${app.quiz.score} / ${total} câu</div>
+          <div style="font-size:0.76rem;font-weight:800;text-transform:uppercase;color:var(--emerald);">Hoàn thành đánh giá kiến thức</div>
+          <div style="font-size:1.35rem;font-weight:800;margin-top:3px;">Em trả lời đúng ${app.quiz.score} / ${total} câu</div>
         </div>
+        ${poeSaved ? `
+          <div class="badge-pill ${poeSaved.correct ? 'badge-ready' : 'badge-amber'}" style="font-size:0.78rem;padding:5px 12px;">
+            ${poeSaved.correct ? '✓ Em đã đoán trước hoàn toàn chính xác' : '↻ Em đã đối chiếu lại dự đoán ban đầu'}
+          </div>
+        ` : ''}
         <div class="glass-card" style="width:100%;padding:14px;text-align:left;">
-          <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--accent);margin-bottom:4px;">Kết luận cốt lõi</div>
+          <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--accent);margin-bottom:4px;">Kết luận khoa học cốt lõi</div>
           <p style="margin:0;font-size:0.86rem;line-height:1.5;color:var(--text-secondary);">${bank.conclusion}</p>
         </div>
-        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
-          <button onclick="openQuizModal(true)" class="secondary-cta btn-press">Làm lại câu hỏi</button>
-          <button onclick="closeQuizModal()" class="secondary-cta btn-press">Quay lại thí nghiệm</button>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:9px;">
+          <button onclick="openQuizModal(true, true)" class="secondary-cta btn-press">Làm lại câu hỏi</button>
+          <button onclick="closeQuizModal(); openReportModal();" class="secondary-cta btn-press">Xem Phiếu báo cáo</button>
           ${nxt ? `<button onclick="closeQuizModal(); switchExperiment('${nxt.lesson}','${nxt.exp}');" class="primary-cta btn-press">${nxt.label}</button>` : ''}
         </div>
       </div>`;
@@ -1208,7 +2026,7 @@ function renderQuizStep() {
   const item = bank.questions[idx];
   const letters = ['A', 'B', 'C', 'D'];
   body.innerHTML = `
-    <div style="font-size:0.98rem;font-weight:800;line-height:1.45;">${item.q}</div>
+    <div style="font-size:0.97rem;font-weight:800;line-height:1.45;">${item.q}</div>
     <div style="display:flex;flex-direction:column;gap:9px;">
       ${item.options.map((opt, i) => {
         let cls = 'quiz-opt';
@@ -1225,12 +2043,12 @@ function renderQuizStep() {
     ${app.quiz.answered ? `
       <div class="glass-card" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
         <div style="font-size:0.88rem;font-weight:800;color:${app.quiz.selected === item.correct ? 'var(--emerald)' : 'var(--rose)'};">
-          ${app.quiz.selected === item.correct ? 'Chính xác!' : 'Chưa đúng — xem giải thích bên dưới:'}
+          ${app.quiz.selected === item.correct ? 'Chính xác!' : 'Chưa chính xác — xem giải thích khoa học:'}
         </div>
         <p style="margin:0;font-size:0.84rem;line-height:1.5;color:var(--text-secondary);">${item.explain}</p>
         <div style="display:flex;justify-content:flex-end;margin-top:4px;">
           <button onclick="nextQuizQuestion()" class="primary-cta btn-press" style="padding:9px 16px;font-size:0.84rem;">
-            <span>${idx + 1 < total ? 'Câu tiếp theo' : 'Xem kết quả'}</span>
+            <span>${idx + 1 < total ? 'Câu tiếp theo' : 'Xem tổng kết'}</span>
             ${SVG_ICONS.arrowRight}
           </button>
         </div>
@@ -1257,12 +2075,279 @@ function nextQuizQuestion() {
 }
 
 // =========================================================================
-// 8. HELP MODE & AUTO-DEMO
+// 10. A4 LAB REPORT WORKSHEET & KHKT CSV TELEMETRY EXPORT
+// =========================================================================
+const REPORT_EXP_SUMMARY = [
+  { lesson: 'Bài 23', expId: 'tn1', lessonId: 'bai23', poeKey: 'bai23_tn1', name: 'TN 1: Đốt cháy Butane (Alkane)', eq: '2C₄H₁₀ + 13O₂ —(t°)→ 8CO₂ + 10H₂O', obs: 'Thành bình mờ hơi nước (H₂O) và nước vôi trong Ca(OH)₂ vẩn đục trắng (CO₂).' },
+  { lesson: 'Bài 24', expId: 'tn1', lessonId: 'bai24', poeKey: 'bai24_tn1', name: 'TN 1: Điều chế & Đốt cháy Ethylene', eq: 'C₂H₄ + 3O₂ —(t°)→ 2CO₂ + 2H₂O', obs: 'Khí ethylene thoát ra ở đầu ống vuốt nhọn cháy với ngọn lửa sáng vàng.' },
+  { lesson: 'Bài 24', expId: 'tn2', lessonId: 'bai24', poeKey: 'bai24_tn2', name: 'TN 2: Ethylene + Nước Bromine', eq: 'C₂H₄ + Br₂ → C₂H₄Br₂', obs: 'Nước bromine màu da cam nhạt màu dần rồi mất màu hoàn toàn.' },
+  { lesson: 'Bài 26', expId: 'tn1', lessonId: 'bai26', poeKey: 'bai26_tn1', name: 'TN 1: Đốt cháy Ethylic alcohol', eq: 'C₂H₅OH + 3O₂ —(t°)→ 2CO₂ + 3H₂O', obs: 'Ngọn lửa xanh lam nhạt, không khói đen, tỏa nhiều nhiệt.' },
+  { lesson: 'Bài 26', expId: 'tn2', lessonId: 'bai26', poeKey: 'bai26_tn2', name: 'TN 2: Ethylic alcohol + Sodium (Na)', eq: '2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑', obs: 'Mẩu Na tan dần, sủi bọt khí H₂ (nổ tiếng "PỐP!" với đóm cháy).' },
+  { lesson: 'Bài 27', expId: 't1',  lessonId: 'bai27', poeKey: 'bai27_t1',  name: 'Phép thử 1: Acetic acid + Quỳ tím', eq: 'CH₃COOH ⇌ CH₃COO⁻ + H⁺', obs: 'Giấy quỳ tím chuyển sang màu đỏ.' },
+  { lesson: 'Bài 27', expId: 't2',  lessonId: 'bai27', poeKey: 'bai27_t2',  name: 'Phép thử 2: Acetic acid + Magnesium', eq: '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑', obs: 'Mảnh Mg tan dần, sủi bọt khí không màu H₂.' },
+  { lesson: 'Bài 27', expId: 't3',  lessonId: 'bai27', poeKey: 'bai27_t3',  name: 'Phép thử 3: Acetic acid + Bột CuO (t°)', eq: '2CH₃COOH + CuO —(t°)→ (CH₃COO)₂Cu + H₂O', obs: 'Bột CuO đen tan tạo dung dịch màu xanh lam.' },
+  { lesson: 'Bài 27', expId: 't4',  lessonId: 'bai27', poeKey: 'bai27_t4',  name: 'Phép thử 4: Trung hòa NaOH + Phenolphthalein', eq: 'CH₃COOH + NaOH → CH₃COONa + H₂O', obs: 'Dung dịch màu hồng nhạt dần rồi mất màu hoàn toàn.' },
+  { lesson: 'Bài 27', expId: 't5',  lessonId: 'bai27', poeKey: 'bai27_t5',  name: 'Phép thử 5: Acetic acid + Đá vôi CaCO₃', eq: '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O', obs: 'Đá vôi tan, sủi bọt khí CO₂ làm đục nước vôi trong Ca(OH)₂.' },
+  { lesson: 'Bài 27', expId: 't6',  lessonId: 'bai27', poeKey: 'bai27_t6',  name: 'Thí nghiệm 6: Phản ứng Ester hóa', eq: 'CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O (H₂SO₄ đặc, t°)', obs: 'Tạo lớp ethyl acetate mùi thơm nổi tách lớp phía trên.' },
+  { lesson: 'Bài 29', expId: 't1',  lessonId: 'bai29', poeKey: 'bai29_t1',  name: 'TN 1: Phản ứng tráng bạc của Glucose', eq: 'Kết luận định tính (SGK tr.132): Glucose + AgNO₃/NH₃ → Bạc kim loại', obs: 'Tạo thành lớp bạc kim loại sáng bóng bám trên thành ống nghiệm.' },
+  { lesson: 'Bài 29', expId: 't2',  lessonId: 'bai29', poeKey: 'bai29_t2',  name: 'TN 2: So sánh Glucose & Saccharose', eq: 'Saccharose không phản ứng trực tiếp với AgNO₃/NH₃', obs: 'Ống Glucose tráng bạc sáng bóng; ống Saccharose vẫn trong suốt.' }
+];
+
+function formatDurationVi(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return m > 0 ? `${m}p ${rem}s` : `${rem}s`;
+}
+
+function getTelemetryMetrics() {
+  const prog = getCompletedExperimentsCount();
+  const poeEntries = Object.values(app.telemetry.poe || {});
+  const poeCorrect = poeEntries.filter(x => x.correct).length;
+  const quizValues = Object.values(app.telemetry.quizStats || {});
+  const quizEarned = quizValues.reduce((acc, q) => acc + (q.bestScore || 0), 0);
+  const quizTotal = quizValues.reduce((acc, q) => acc + (q.total || 0), 0);
+  const achCount = EASTER_EGGS.filter(e => app.achievements[e.id]).length;
+  return {
+    expDone: prog.done,
+    expTotal: prog.total,
+    poeTotal: poeEntries.length,
+    poeCorrect,
+    quizEarned,
+    quizTotal,
+    achCount,
+    achTotal: EASTER_EGGS.length,
+    durationText: formatDurationVi(app.telemetry.activeSeconds)
+  };
+}
+
+function updateReportBadges() {
+  const b = document.getElementById('reportMenuBadge');
+  if (!b) return;
+  const prog = getCompletedExperimentsCount();
+  b.textContent = `${prog.done}/${prog.total}`;
+}
+
+function updateStudentProfileField(field, val) {
+  if (field === 'name') app.telemetry.studentName = val;
+  else if (field === 'class') app.telemetry.studentClass = val;
+  saveLearningProgress();
+}
+
+function openReportModal() {
+  LabAudio.playGlassClick();
+  closeAllAuxiliaryOverlays();
+  renderReportModalBody();
+  presentModal('reportBackdrop', 'reportModal');
+}
+
+function closeReportModal() {
+  dismissModal('reportBackdrop', 'reportModal');
+}
+
+function renderReportModalBody() {
+  const body = document.getElementById('reportModalBody');
+  if (!body) return;
+  const m = getTelemetryMetrics();
+
+  body.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+      <input type="text" value="${escapeHtml(app.telemetry.studentName)}" oninput="updateStudentProfileField('name', this.value)" placeholder="Họ và tên học sinh (in trên phiếu)..." class="lab-text-input" />
+      <input type="text" value="${escapeHtml(app.telemetry.studentClass)}" oninput="updateStudentProfileField('class', this.value)" placeholder="Lớp / Trường THCS (vd: 9A1 - THCS...)" class="lab-text-input" />
+    </div>
+
+    <div class="metric-grid-4">
+      <div class="glass-card metric-tile">
+        <span class="metric-lbl">Thí nghiệm đã làm</span>
+        <span class="metric-val" style="color:var(--accent);">${m.expDone} / ${m.expTotal}</span>
+      </div>
+      <div class="glass-card metric-tile">
+        <span class="metric-lbl">Đoán trước đúng</span>
+        <span class="metric-val" style="color:var(--emerald);">${m.poeCorrect} / ${m.poeTotal || 0}</span>
+      </div>
+      <div class="glass-card metric-tile">
+        <span class="metric-lbl">Điểm câu hỏi</span>
+        <span class="metric-val" style="color:var(--indigo-text);">${m.quizEarned} / ${m.quizTotal || 15}</span>
+      </div>
+      <div class="glass-card metric-tile">
+        <span class="metric-lbl">Thời gian &amp; Mẹo an toàn</span>
+        <span class="metric-val" style="font-size:1.05rem;">${m.durationText} · ${m.achCount}/${m.achTotal}</span>
+      </div>
+    </div>
+
+    <div class="knowledge-table-wrap" style="max-height:300px;overflow-y:auto;">
+      <table class="knowledge-table">
+        <thead>
+          <tr>
+            <th>Thí nghiệm</th>
+            <th>Trạng thái</th>
+            <th>Đoán trước</th>
+            <th>Hiện tượng &amp; Phương trình</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${REPORT_EXP_SUMMARY.map(row => {
+            const done = isExpDoneById(row.lessonId, row.expId);
+            const poe = app.telemetry.poe[row.poeKey];
+            const poeTxt = poe ? (poe.correct ? 'Đoán đúng' : 'Đã xem lại') : 'Chưa đoán';
+            return `<tr>
+              <td style="font-weight:700;color:var(--text-primary);">${row.lesson}<br/><span style="font-weight:500;font-size:0.8rem;color:var(--text-secondary);">${row.name}</span></td>
+              <td><span class="badge-pill ${done ? 'badge-ready' : 'badge-dev'}">${done ? 'Đã xong' : 'Chưa làm'}</span></td>
+              <td><span class="badge-pill ${poe ? (poe.correct ? 'badge-ready' : 'badge-amber') : 'badge-dev'}">${poeTxt}</span></td>
+              <td style="font-size:0.8rem;">${done ? `<div>${row.obs}</div><div style="font-weight:700;color:var(--text-primary);margin-top:2px;">${row.eq}</div>` : '<em style="color:var(--text-muted);">Làm xong thí nghiệm sẽ tự động điền kết quả vào đây.</em>'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:4px;">
+      <span style="font-size:0.76rem;color:var(--text-muted);">Có thể in trực tiếp ra giấy A4 hoặc tải bảng điểm mở bằng Excel.</span>
+      <div style="display:flex;flex-wrap:wrap;gap:9px;">
+        <button onclick="exportTelemetryCSV()" class="secondary-cta btn-press" style="padding:10px 15px;font-size:0.84rem;">
+          Tải bảng điểm (Excel)
+        </button>
+        <button onclick="printLabReport()" class="primary-cta btn-press" style="padding:10px 18px;font-size:0.84rem;">
+          In phiếu bài làm
+        </button>
+      </div>
+    </div>`;
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function printLabReport() {
+  LabAudio.playGlassClick();
+  const sheet = document.getElementById('printWorksheet');
+  if (!sheet) return;
+  const m = getTelemetryMetrics();
+  const nowStr = new Date().toLocaleDateString('vi-VN');
+  const sName = escapeHtml(app.telemetry.studentName || '................................................');
+  const sClass = escapeHtml(app.telemetry.studentClass || '........................');
+
+  sheet.innerHTML = `
+    <div class="pw-header">
+      <div>
+        <div style="font-size:10pt;font-weight:700;text-transform:uppercase;">PHÒNG THÍ NGHIỆM HÓA HỌC ẢO SINHOLAB</div>
+        <div style="font-size:15pt;font-weight:800;margin-top:2px;">PHIẾU BÁO CÁO THỰC HÀNH HÓA HỌC HỮU CƠ (KHTN 9)</div>
+        <div style="font-size:9.5pt;margin-top:2px;">Chương trình GDPT 2018 · Bộ sách Kết nối tri thức với cuộc sống</div>
+      </div>
+      <div style="text-align:right;font-size:9.5pt;">
+        <div><strong>Ngày thực hành:</strong> ${nowStr}</div>
+        <div><strong>Thời lượng:</strong> ${m.durationText}</div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:10px;font-size:10.5pt;">
+      <div><strong>Họ và tên học sinh:</strong> ${sName}</div>
+      <div><strong>Lớp / Trường:</strong> ${sClass}</div>
+    </div>
+
+    <div style="padding:8px 10px;border:1px solid #94a3b8;border-radius:6px;margin-bottom:12px;font-size:9.5pt;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span><strong>Thí nghiệm hoàn thành:</strong> ${m.expDone}/${m.expTotal}</span>
+      <span><strong>Đoán trước đúng:</strong> ${m.poeCorrect}/${m.poeTotal}</span>
+      <span><strong>Điểm câu hỏi:</strong> ${m.quizEarned}/${m.quizTotal || 15}</span>
+      <span><strong>Mẹo an toàn đã biết:</strong> ${m.achCount}/${m.achTotal}</span>
+    </div>
+
+    <table class="pw-table">
+      <thead>
+        <tr>
+          <th style="width:24%;">Bài &amp; Thí nghiệm</th>
+          <th style="width:13%;">Kết quả</th>
+          <th style="width:15%;">Đoán trước</th>
+          <th style="width:48%;">Hiện tượng quan sát &amp; Phương trình hóa học</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${REPORT_EXP_SUMMARY.map(row => {
+          const done = isExpDoneById(row.lessonId, row.expId);
+          const poe = app.telemetry.poe[row.poeKey];
+          const poeTxt = poe ? (poe.correct ? 'Đoán đúng' : 'Đã xem lại') : '—';
+          return `<tr>
+            <td><strong>${row.lesson}</strong><br/>${row.name}</td>
+            <td>${done ? 'Hoàn thành' : 'Chưa thực hiện'}</td>
+            <td>${poeTxt}</td>
+            <td>${done ? `${row.obs}<br/><strong>PTHH:</strong> ${row.eq}` : '........................................................................'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+
+    <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:10pt;">
+      <div style="width:56%;border:1px dashed #64748b;padding:8px 10px;min-height:74px;">
+        <strong>Nhận xét của Giáo viên bộ môn:</strong>
+      </div>
+      <div style="width:38%;text-align:center;">
+        <div><strong>Học sinh thực hành</strong></div>
+        <div style="font-size:9pt;font-style:italic;">(Ký và ghi rõ họ tên)</div>
+      </div>
+    </div>`;
+
+  window.print();
+}
+
+function exportTelemetryCSV() {
+  LabAudio.playGlassClick();
+  const m = getTelemetryMetrics();
+  const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+  const lines = [
+    ['Chi so Thuc nghiem Su pham SinHoLab', 'Gia tri'].map(csvEsc).join(','),
+    ['Ho va ten hoc sinh', app.telemetry.studentName || 'Khong ghi ten'].map(csvEsc).join(','),
+    ['Lop / Truong', app.telemetry.studentClass || 'Khong ghi lop'].map(csvEsc).join(','),
+    ['Thoi diem xuat bao cao', new Date().toISOString()].map(csvEsc).join(','),
+    ['Thoi gian thuc hanh tich luy (giay)', Math.round(app.telemetry.activeSeconds || 0)].map(csvEsc).join(','),
+    ['So thi nghiem hoan thanh', `${m.expDone}/${m.expTotal}`].map(csvEsc).join(','),
+    ['So du doan POE chinh xac', `${m.poeCorrect}/${m.poeTotal}`].map(csvEsc).join(','),
+    ['Tong diem trac nghiem cao nhat', `${m.quizEarned}/${m.quizTotal || 15}`].map(csvEsc).join(','),
+    ['So tinh huong an toan & ky thuat da kham pha', `${m.achCount}/${m.achTotal}`].map(csvEsc).join(','),
+    ['So canh bao an toan phat sinh', app.telemetry.safetyWarnings || 0].map(csvEsc).join(','),
+    ['So luot bam Lam lai', app.telemetry.resetsCount || 0].map(csvEsc).join(','),
+    '',
+    ['Bai hoc', 'Thi nghiem', 'Hoan thanh', 'Du doan POE', 'Phuong trinh hoa hoc'].map(csvEsc).join(',')
+  ];
+
+  REPORT_EXP_SUMMARY.forEach(row => {
+    const done = isExpDoneById(row.lessonId, row.expId);
+    const poe = app.telemetry.poe[row.poeKey];
+    const poeTxt = poe ? (poe.correct ? 'Dung' : 'Sai (Da dieu chinh)') : 'Chua du doan';
+    lines.push([row.lesson, row.name, done ? 'Co' : 'Chua', poeTxt, row.eq].map(csvEsc).join(','));
+  });
+
+  // Prepend UTF-8 BOM so Microsoft Excel on Windows opens Vietnamese text cleanly!
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `SinHoLab_SoLieu_KHKT_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Đã tải xuống bảng điểm Excel!', 'check');
+}
+
+// =========================================================================
+// 11. HELP MODE, VOICE GUIDE, FULLSCREEN & AUTO-DEMO
 // =========================================================================
 function toggleHelpMode(force) {
   LabAudio.playGlassClick();
+  toggleChecklistPopover(false);
+  toggleDockMoreMenu(false);
   const next = typeof force === 'boolean' ? force : !app.helpMode;
   app.helpMode = next;
+  const btn = document.getElementById('helpDockBtn');
+  if (btn) {
+    btn.classList.toggle('is-active', next);
+    btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+  }
   if (next) {
     updateHintText(true);
     presentTopBanner('hintPill');
@@ -1316,12 +2401,9 @@ function toggleFullscreenPresentation() {
 
 function updateFullscreenUI() {
   const isFull = !!document.fullscreenElement;
-  const sub = document.getElementById('fullscreenMenuSub');
   const badge = document.getElementById('fullscreenMenuBadge');
-  if (sub) sub.textContent = isFull ? 'Nhấn Esc hoặc chạm để thoát trình chiếu' : 'Phóng to toàn màn hình TV / Máy chiếu';
   if (badge) {
-    badge.textContent = isFull ? 'Thoát' : 'Mở';
-    badge.className = isFull ? 'badge-pill badge-amber' : 'badge-pill badge-emerald';
+    badge.textContent = isFull ? 'Đang bật' : 'Toàn màn hình';
   }
   scheduleResize();
 }
@@ -1350,16 +2432,80 @@ function spawnCelebrationBurst(cx = VW * 0.5, cy = VH * 0.35, count = 26) {
 function updateHintText(force = false) {
   if (!app.helpMode) return;
   const step = getActiveLabModule().getNextStep(app.activeExp, app.unlocked);
+  const steps = getActiveLabModule().getChecklist(app.activeExp);
+  const doneCount = steps.filter(s => s.done).length;
+  const badgeEl = document.getElementById('hintStepBadge');
+  if (badgeEl) {
+    if (doneCount >= steps.length) {
+      badgeEl.textContent = 'Hoàn thành';
+      badgeEl.className = 'badge-pill badge-ready';
+    } else {
+      badgeEl.textContent = `Bước ${doneCount + 1}/${steps.length}`;
+      badgeEl.className = 'badge-pill badge-sky';
+    }
+  }
   if (!force && step.text === lastHintText) return;
   lastHintText = step.text;
   const el = document.getElementById('hintText');
   if (el) el.textContent = step.text;
 }
 
+// Hidden Teacher / Judge Fast-Track Shortcut (Double-click Nhiệm vụ pill or Shift+K)
+function teacherFastTrackCurrentExp(ev) {
+  if (ev) {
+    ev.stopPropagation();
+    ev.preventDefault();
+  }
+  toggleChecklistPopover(false);
+  stopAutoDemo();
+  LabAudio.stopLoops();
+
+  const map = {
+    bai23: { tn1: ['b23_waterMist', 'b23_co2Turbid'] },
+    bai24: { tn1: ['b24_burn'], tn2: ['b24_bromine'] },
+    bai26: { tn1: ['b26_blueFlame', 'b26_exothermic'], tn2: ['b26_naReaction', 'b26_h2Pop'] },
+    bai27: { t1: ['b27_litmus'], t2: ['b27_mg'], t3: ['b27_cuo'], t4: ['b27_naoh'], t5: ['b27_caco3'], t6: ['b27_ester'] },
+    bai29: { t1: ['b29_tollens', 'b29_silver'], t2: ['b29_compare'] }
+  };
+  const keys = map[app.activeLessonId]?.[app.activeExp] || [];
+  keys.forEach(k => { app.unlocked[k] = true; });
+  const qk = getActiveQuizKey();
+  app.quiz.completed[qk] = true;
+  app.quiz.notifiedReady[qk] = true;
+
+  // Mark current run checklist steps done visually
+  const mod = getActiveLabModule();
+  if (app.activeLessonId === 'bai26' && mod[app.activeExp]?.run) {
+    Object.keys(mod[app.activeExp].run).forEach(k => { mod[app.activeExp].run[k] = true; });
+  } else if (mod.s?.[app.activeExp]?.run) {
+    Object.keys(mod.s[app.activeExp].run).forEach(k => { mod.s[app.activeExp].run[k] = true; });
+  } else if (mod.s?.run) {
+    Object.keys(mod.s.run).forEach(k => { mod.s.run[k] = true; });
+  }
+
+  saveLearningProgress();
+  lastChecklistKey = '';
+  renderTopChrome();
+  renderSidebar();
+  renderKnowledgeSheet();
+  renderChecklist(true);
+  updateQuizDockBadge();
+  updateReportBadges();
+  updateHintText(true);
+  LabAudio.playQuizChime(true);
+  showToast('⚡ Đường tắt Giáo viên: Đã mở khóa & hoàn thành nhanh thí nghiệm!', 'check');
+}
+
 function startAutoDemo() {
   if (app.autoDemo.active) { stopAutoDemo(); return; }
   LabAudio.playGlassClick();
-  resetExperiment();
+  getActiveLabModule().init(app.activeExp);
+  particles = [];
+  dismissTopBanner('dangerBanner', true);
+  dismissTopBanner('easterBanner', true);
+  lastChecklistKey = '';
+  renderChecklist(true);
+
   app.helpMode = true;
   presentTopBanner('hintPill');
   app.autoDemo = { active: true, phase: 0, t: 0 };
@@ -1374,7 +2520,7 @@ function stopAutoDemo() {
 }
 
 // =========================================================================
-// 9. POINTER & TOUCH INTERACTIONS (GENEROUS HITBOXES + TOUCH LIFT)
+// 12. POINTER & TOUCH INTERACTIONS
 // =========================================================================
 const labHelpers = {
   hitBox(px, py, cx, cy, w, h) {
@@ -1401,13 +2547,29 @@ const labHelpers = {
   dismissTopBanner,
   unlockDiscovery,
   unlockEasterEgg,
+  recordSafetyWarn,
   triggerCriticalIncident,
   stopAutoDemo,
-  get unlocked() { return app.unlocked; }
+  get unlocked() { return app.unlocked; },
+  get minigameEnabled() { return app.minigameEnabled; }
 };
 
+function isAnyBlockingModalOpen() {
+  return (
+    app.quiz.open ||
+    app.incidentLocked ||
+    LabMinigame.active ||
+    !document.getElementById('poeModal')?.classList.contains('hidden') ||
+    !document.getElementById('periodicModal')?.classList.contains('hidden') ||
+    !document.getElementById('reportModal')?.classList.contains('hidden') ||
+    !document.getElementById('musicModal')?.classList.contains('hidden') ||
+    !document.getElementById('arGuideModal')?.classList.contains('hidden') ||
+    !document.getElementById('settingsModal')?.classList.contains('hidden')
+  );
+}
+
 function onPointerDown(e) {
-  if (app.activeGrade !== 9 || app.quiz.open || app.incidentLocked || LabMinigame.active) return;
+  if (isAnyBlockingModalOpen()) return;
   LabAudio.init();
   const isTouch = e.pointerType === 'touch';
   const pad = isTouch ? 1.48 : 1.0;
@@ -1416,6 +2578,36 @@ function onPointerDown(e) {
   app.drag = { target: null, offX: 0, offY: 0, startX: p.x, startY: p.y, moved: false, isTouch };
   if (typeof LabARCamera !== 'undefined' && LabARCamera.hand.grabTarget) LabARCamera.clearGrab();
   if (app.autoDemo.active) stopAutoDemo();
+
+  // Enforce step-by-step guided order when Strict Guided Mode is active
+  if (app.strictGuidedMode) {
+    const step = getActiveLabModule().getNextStep(app.activeExp, app.unlocked);
+    if (step && step.from) {
+      const isCapStep = step.text.toLowerCase().includes('nắp');
+      const allowRadius = (isCapStep ? 46 : 135) * pad;
+      const dist = Math.hypot(p.x - step.from.x, p.y - step.from.y);
+      if (dist > allowRadius) {
+        const hov = getActiveLabModule().onHover(app.activeExp, p, labHelpers);
+        const isClosingCap = hov && hov.text && hov.text.includes('Chạm đậy');
+        if (hov && hov.grab && !isClosingCap) {
+          LabAudio.playLockBump();
+          if (!app.helpMode) {
+            app.helpMode = true;
+            presentTopBanner('hintPill');
+          }
+          updateHintText(true);
+          const hp = document.getElementById('hintPill');
+          if (hp) {
+            hp.classList.remove('anim-banner-in', 'anim-shake');
+            void hp.offsetWidth;
+            hp.classList.add('anim-shake');
+          }
+          showToast('Hãy làm theo bước hiện tại: ' + step.text, 'warn');
+          return;
+        }
+      }
+    }
+  }
 
   const res = getActiveLabModule().onPointerDown(app.activeExp, p, pad, labHelpers);
   if (res && res.target && res.obj) {
@@ -1430,7 +2622,7 @@ function onPointerDown(e) {
 }
 
 function onPointerMove(e) {
-  if (app.activeGrade !== 9 || app.quiz.open || app.incidentLocked || LabMinigame.active) return;
+  if (isAnyBlockingModalOpen()) return;
   const p = screenToVirtual(e.clientX, e.clientY);
 
   if (app.drag.target) {
@@ -1444,7 +2636,6 @@ function onPointerMove(e) {
     return;
   }
 
-  // Hover tooltips only for mouse (no hover clutter on touch screens)
   if (e.pointerType === 'touch') {
     app.hoverLabel = null;
     return;
@@ -1466,7 +2657,7 @@ function onPointerUp(e) {
 }
 
 // =========================================================================
-// 10. MAIN SIMULATION & RENDER LOOP (LOCKED 60/120FPS, ZERO THRASH)
+// 13. MAIN SIMULATION & RENDER LOOP (LOCKED 60/120FPS)
 // =========================================================================
 function updateParticles(dt, nowMs) {
   for (let i = particles.length - 1; i >= 0; i--) {
@@ -1480,6 +2671,9 @@ function updateParticles(dt, nowMs) {
     } else if (pt.type === 'bubble') {
       pt.x += Math.sin(nowMs * 0.01 + i) * 0.25;
       if (pt.y <= pt.surfaceY) pt.life = 0;
+    } else if (pt.type === 'aroma') {
+      pt.x += Math.sin(nowMs * 0.006 + i) * 0.35;
+      pt.size += dt * 4.5;
     } else if (pt.type === 'confetti') {
       pt.vy += 260 * dt;
       pt.vx *= Math.max(0, 1 - 1.2 * dt);
@@ -1497,64 +2691,74 @@ function mainLoop(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
 
-  if (app.activeGrade === 9) {
-    if (app.shake > 0) app.shake = Math.max(0, app.shake - dt * 1.4);
-    if (app.easterCooldown > 0) app.easterCooldown = Math.max(0, app.easterCooldown - dt);
-
-    const mod = getActiveLabModule();
-    if (LabMinigame.active) {
-      LabMinigame.update(dt);
-    } else if (app.autoDemo.active) {
-      app.autoDemo.t += dt;
-      mod.updateAutoDemo(app.activeExp, app.autoDemo, dt, labHelpers);
-    }
-    mod.update(app.activeExp, dt, app.drag.target, app.autoDemo.active, labHelpers);
-    updateParticles(dt, now);
-
-    // Dirty-checked UI updates (instant no-op unless state actually changed!)
-    renderChecklist();
-    if (app.helpMode) updateHintText();
-
-    // Render scene using cached dimensions (ZERO getBoundingClientRect()!)
-    ctx.clearRect(0, 0, view.w, view.h);
-    const isDark = app.theme === 'dark';
-    const arBackdrop = app.inputMode === 'ar' && typeof LabARCamera !== 'undefined' && LabARCamera.drawCameraBackdrop(ctx, view.w, view.h);
-
-    ctx.save();
-    ctx.translate(view.ox, view.oy);
-    ctx.scale(view.scale, view.scale);
-    if (app.shake > 0) {
-      ctx.translate((Math.random() - 0.5) * 12 * app.shake, (Math.random() - 0.5) * 9 * app.shake);
-    }
-
-    if (arBackdrop) {
-      ctx.save();
-      ctx.globalAlpha = 0.72;
-      drawLabBench(ctx, isDark);
-      ctx.restore();
-    } else {
-      drawLabBench(ctx, isDark);
-    }
-    mod.draw(ctx, app.activeExp, app.drag.target, isDark, now);
-    drawParticlesFast(ctx, particles);
-    if (LabMinigame.active) {
-      LabMinigame.drawScene(ctx, VW, VH, isDark, now);
-    } else {
-      if (app.helpMode) drawGuidanceOverlay(ctx, mod.getNextStep(app.activeExp, app.unlocked), now);
-      if (app.hoverLabel) drawTooltip(ctx, app.hoverLabel, isDark, VW);
-    }
-
-    ctx.restore();
-
-    if (app.inputMode === 'ar' && typeof LabARCamera !== 'undefined') {
-      LabARCamera.drawOverlay(ctx, view.w, view.h);
+  if (!document.hidden && document.getElementById('knowledgePage')?.classList.contains('hidden')) {
+    app.timeAccum += dt;
+    if (app.timeAccum >= 5) {
+      app.telemetry.activeSeconds = (app.telemetry.activeSeconds || 0) + Math.floor(app.timeAccum);
+      app.timeAccum %= 1;
+      saveLearningProgress();
     }
   }
+
+  if (app.shake > 0) app.shake = Math.max(0, app.shake - dt * 1.4);
+  if (app.easterCooldown > 0) app.easterCooldown = Math.max(0, app.easterCooldown - dt);
+
+  const mod = getActiveLabModule();
+  if (LabMinigame.active) {
+    LabMinigame.update(dt);
+    mod.update(app.activeExp, dt, app.drag.target, app.autoDemo.active, labHelpers);
+  } else if (app.autoDemo.active) {
+    const demoDt = dt * 0.55;
+    app.autoDemo.t += demoDt;
+    mod.updateAutoDemo(app.activeExp, app.autoDemo, demoDt, labHelpers);
+    mod.update(app.activeExp, demoDt, app.drag.target, app.autoDemo.active, labHelpers);
+  } else {
+    mod.update(app.activeExp, dt, app.drag.target, app.autoDemo.active, labHelpers);
+  }
+  updateParticles(dt, now);
+
+  renderChecklist();
+  if (app.helpMode) updateHintText();
+
+  ctx.clearRect(0, 0, view.w, view.h);
+  const isDark = app.theme === 'dark';
+  const arBackdrop = app.inputMode === 'ar' && typeof LabARCamera !== 'undefined' && LabARCamera.drawCameraBackdrop(ctx, view.w, view.h);
+
+  ctx.save();
+  ctx.translate(view.ox, view.oy);
+  ctx.scale(view.scale, view.scale);
+  if (app.shake > 0) {
+    ctx.translate((Math.random() - 0.5) * 12 * app.shake, (Math.random() - 0.5) * 9 * app.shake);
+  }
+
+  if (arBackdrop) {
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    drawLabBench(ctx, isDark);
+    ctx.restore();
+  } else {
+    drawLabBench(ctx, isDark);
+  }
+  mod.draw(ctx, app.activeExp, app.drag.target, isDark, now);
+  drawParticlesFast(ctx, particles);
+  if (LabMinigame.active) {
+    LabMinigame.drawScene(ctx, VW, VH, isDark, now);
+  } else {
+    if (app.helpMode) drawGuidanceOverlay(ctx, mod.getNextStep(app.activeExp, app.unlocked), now);
+    if (app.hoverLabel) drawTooltip(ctx, app.hoverLabel, isDark, VW);
+  }
+
+  ctx.restore();
+
+  if (app.inputMode === 'ar' && typeof LabARCamera !== 'undefined') {
+    LabARCamera.drawOverlay(ctx, view.w, view.h);
+  }
+
   requestAnimationFrame(mainLoop);
 }
 
 // =========================================================================
-// 11. BOOTSTRAP
+// 14. BOOTSTRAP
 // =========================================================================
 function bootstrapApp() {
   if (isInitialized) return;
@@ -1564,35 +2768,56 @@ function bootstrapApp() {
     ctx = canvas.getContext('2d', { alpha: true });
 
     loadSettings();
-    loadAchievements();
+    loadLearningProgress();
     initRenderCaches();
+    LabAudio.onBgmChange = () => updateMiniPlayerUI();
+    LabAudio.onBgmTime = (cur, dur) => syncMusicTimeUI(cur, dur);
+    updateMiniPlayerUI();
 
+    LabBai23.init();
+    LabBai24.init();
     LabBai26.init();
     LabBai27.init();
     LabBai29.init();
 
+    renderGradeSwitcher();
     renderTopChrome();
     renderSidebar();
     renderKnowledgeSheet();
     renderAchievementSheet();
     renderChecklist(true);
     updateQuizDockBadge();
+    updatePoeTopPill();
+    updateReportBadges();
     updateInputModeUI();
+    updateHintText(true);
+    const helpBtn = document.getElementById('helpDockBtn');
+    if (helpBtn) {
+      helpBtn.classList.toggle('is-active', app.helpMode);
+      helpBtn.setAttribute('aria-pressed', app.helpMode ? 'true' : 'false');
+    }
     resizeCanvas();
 
+    document.getElementById('expSegmentedBar')?.addEventListener('scroll', updateExpScrollArrows, { passive: true });
     window.addEventListener('resize', scheduleResize, { passive: true });
     window.addEventListener('orientationchange', scheduleResize, { passive: true });
     document.addEventListener('fullscreenchange', updateFullscreenUI);
 
-    // Close popovers on outside tap
+    const unlockAudioNow = () => {
+      LabAudio.init();
+      LabAudio.ensureBgmStarted();
+    };
+    document.addEventListener('click', unlockAudioNow, { passive: true });
+    document.addEventListener('keydown', unlockAudioNow, { passive: true });
     document.addEventListener('pointerdown', (ev) => {
+      unlockAudioNow();
       const menu = document.getElementById('dockMoreMenu');
       const mBtn = document.getElementById('dockMoreBtn');
       if (menu && !menu.classList.contains('hidden') && !menu.contains(ev.target) && (!mBtn || !mBtn.contains(ev.target))) {
         menu.classList.add('hidden');
       }
       const cp = document.getElementById('checklistPanel');
-      const cBtn = document.getElementById('checklistTriggerBtn');
+      const cBtn = document.getElementById('hintStepBadge');
       if (cp && !cp.classList.contains('hidden') && !cp.contains(ev.target) && (!cBtn || !cBtn.contains(ev.target))) {
         cp.classList.add('hidden');
         app.checklistOpen = false;
@@ -1604,11 +2829,20 @@ function bootstrapApp() {
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
     window.addEventListener('keydown', (ev) => {
-      if (ev.code === 'Space' && LabMinigame.active) {
+      if (ev.shiftKey && ev.code === 'KeyK') {
+        ev.preventDefault();
+        teacherFastTrackCurrentExp();
+      } else if (ev.code === 'Space' && LabMinigame.active) {
         ev.preventDefault();
         LabMinigame.trigger();
       } else if (ev.code === 'Escape') {
         if (LabMinigame.active) LabMinigame.close();
+        else if (app.quiz.open) closeQuizModal();
+        else if (!document.getElementById('poeModal')?.classList.contains('hidden')) closePoeModal();
+        else if (!document.getElementById('periodicModal')?.classList.contains('hidden')) closePeriodicModal();
+        else if (!document.getElementById('reportModal')?.classList.contains('hidden')) closeReportModal();
+        else if (!document.getElementById('musicModal')?.classList.contains('hidden')) closeMusicPlayerModal();
+        else if (!document.getElementById('arGuideModal')?.classList.contains('hidden')) closeArGuideModal();
         else if (!document.getElementById('settingsModal')?.classList.contains('hidden')) closeSettingsModal();
         else if (!document.getElementById('knowledgePage')?.classList.contains('hidden')) toggleKnowledgeSheet(false);
         else if (document.getElementById('achievementSheet')?.classList.contains('open')) toggleAchievementSheet(false);
@@ -1620,7 +2854,7 @@ function bootstrapApp() {
 
     requestAnimationFrame(mainLoop);
   } catch (err) {
-    console.error('SinHoLab v2 init error:', err);
+    console.error('SinHoLab init error:', err);
   }
 }
 

@@ -2,18 +2,22 @@
 <html lang="vi" data-theme="light" data-font="md" data-glass="on">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SinHoLab – Phòng Thí Nghiệm Hóa Học Ảo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PHÒNG THÍ NGHIỆM AR LAB – Hóa Học Ảo THCS</title>
+  <meta name="description" content="PHÒNG THÍ NGHIỆM AR LAB — Phòng thí nghiệm Hóa học ảo THCS (Lớp 6–9) bám sát sách Khoa học tự nhiên – Kết nối tri thức với cuộc sống." />
+  <meta property="og:title" content="PHÒNG THÍ NGHIỆM AR LAB – Hóa Học Ảo THCS" />
+  <meta property="og:description" content="Thực hành thí nghiệm Hóa học an toàn, dễ hiểu cho học sinh THCS với hướng dẫn từng bước và phiếu kết quả học tập." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sinholab.netlify.app/" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin />
-  <link href="https://fonts.cdnfonts.com/css/samsung-sans-4" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
-  <!-- Optical SVG Refraction Filter (activated only when Liquid Glass refraction > 0) -->
+  <!-- Optical SVG Refraction Filter (activated only when 3D glass refraction > 0) -->
   <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
     <defs>
       <filter id="lgRefractFilter" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
@@ -25,89 +29,74 @@
   </svg>
 
   <!-- Calm Static Studio Backdrop -->
-  <div id="ambientBackdrop" class="ambient-backdrop" aria-hidden="true"></div>
+  <div id="ambientBackdrop" class="ambient-backdrop no-print" aria-hidden="true"></div>
 
   <!-- Full-Bleed Lab Canvas Layer -->
-  <main class="lab-main">
+  <main class="lab-main no-print">
     <div id="canvasWrapper">
       <video id="arWebcamVideo" autoplay playsinline muted class="hidden"></video>
       <canvas id="labCanvas"></canvas>
     </div>
+
+    <!-- Coming Soon / In-Development Blueprint View (Lớp 6, 7, 8 & các bài KHTN 9 đang làm) -->
     <div id="blueprintWrapper" class="hidden"></div>
   </main>
 
   <!-- ==================== SCIENTIFIC FLOATING TOP CHROME ==================== -->
-  <header class="top-header">
+  <header class="top-header no-print">
     <div class="top-row-primary">
-      <!-- Left: Unified Lesson & Menu Selector Pill (No duplicate brand/status pills!) -->
-      <button id="lessonTriggerBtn" onclick="toggleSidebar()" class="glass-surface pill btn-press lesson-trigger" title="Chọn bài học &amp; danh mục KHTN">
+      <!-- Left: Minimal Apple-style Lesson Pill -->
+      <button id="lessonTriggerBtn" onclick="toggleSidebar()" class="glass-surface pill btn-press lesson-trigger" title="Chọn bài học KHTN 9">
         <span class="lesson-trigger-icon" aria-hidden="true">
-          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <line x1="4" y1="7" x2="20" y2="7"></line>
             <line x1="4" y1="12" x2="15" y2="12"></line>
             <line x1="4" y1="17" x2="20" y2="17"></line>
           </svg>
         </span>
-        <span class="brand-wordmark">SinHoLab</span>
-        <span class="lesson-trigger-sep" aria-hidden="true"></span>
         <span class="lesson-trigger-meta">
-          <span class="lesson-trigger-kicker">
-            <span class="lesson-trigger-dot"></span>
-            <span id="topLessonCode">Bài 26</span>
-          </span>
+          <span id="topLessonCode" class="lesson-trigger-kicker">Bài 26</span>
           <span id="topLessonTitle" class="lesson-trigger-title">Ethylic alcohol</span>
         </span>
         <span class="lesson-trigger-chev" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </span>
       </button>
 
-      <!-- Right: 2-Mode Input Switch (Mouse / AR Camera) + Checklist Trigger Pill -->
+      <!-- Right: Compact Hand Camera Toggle -->
       <div class="top-right-group">
-        <div id="inputModeSwitch" class="glass-surface pill mode-switch" role="group" aria-label="Chế độ tương tác">
-          <button id="modeMouseBtn" onclick="setInputMode('mouse')" class="mode-btn active btn-press" title="Chế độ kéo thả bằng chuột / cảm ứng">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-              <path d="M4 4l7.07 17 2.51-7.39L21 11.07z"></path>
-            </svg>
-            <span class="mode-label">Chuột</span>
-          </button>
-          <button id="modeArBtn" onclick="setInputMode('ar')" class="mode-btn btn-press" title="Chế độ Camera AR điều khiển bằng cử chỉ bàn tay">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-              <path d="M23 7l-7 5 7 5V7z"></path>
-              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
-            </svg>
-            <span class="mode-label">AR Cam</span>
-          </button>
-        </div>
-
-        <button id="checklistTriggerBtn" onclick="toggleChecklistPopover()" class="glass-surface pill btn-press checklist-trigger" title="Xem danh sách nhiệm vụ thí nghiệm">
-          <span class="checklist-trigger-icon">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-              <path d="M9 11l3 3L22 4"></path>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-            </svg>
-            <span id="checklistPingDot" class="status-dot dot-sky" style="position:absolute;top:-2px;right:-2px;"></span>
-          </span>
-          <span class="checklist-trigger-text">Nhiệm vụ</span>
-          <span id="checklistCount" class="checklist-badge">0/5</span>
+        <button id="modeArBtn" onclick="toggleArMode()" class="glass-surface pill btn-press ar-pill-btn" title="Bật / Tắt điều khiển bằng tay qua Camera">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M23 7l-7 5 7 5V7z"></path>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+          <span class="ar-pill-label">Dùng tay</span>
         </button>
       </div>
     </div>
 
     <!-- Center / Mobile Row 2: Dynamic Experiment Switcher -->
-    <div id="expSegmentedBar" class="exp-bar-wrap" role="tablist" aria-label="Chọn thí nghiệm"></div>
+    <div id="expBarShell" class="exp-bar-shell">
+      <button id="expScrollLeftBtn" onclick="scrollExpBar(-160)" class="exp-scroll-btn hidden" aria-label="Cuộn sang trái" title="Xem thí nghiệm trước">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <div id="expSegmentedBar" class="exp-bar-wrap" role="tablist" aria-label="Chọn thí nghiệm"></div>
+      <button id="expScrollRightBtn" onclick="scrollExpBar(160)" class="exp-scroll-btn hidden" aria-label="Cuộn sang phải" title="Xem thêm thí nghiệm">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+    </div>
   </header>
 
   <!-- ==================== CHECKLIST POPOVER ==================== -->
-  <section id="checklistPanel" class="hidden glass-strong checklist-panel" aria-label="Nhiệm vụ thí nghiệm">
+  <section id="checklistPanel" class="hidden glass-strong checklist-panel no-print" aria-label="Nhiệm vụ thí nghiệm">
     <div class="checklist-panel-head">
       <div>
-        <div class="checklist-panel-title">Nhiệm vụ thí nghiệm</div>
-        <div id="checklistSubtitle" style="font-size:0.75rem;color:var(--text-muted);margin-top:1px;">Hoàn thành các bước để rút ra kiến thức</div>
+        <div class="checklist-panel-title">Các bước thực hành</div>
+        <div id="checklistSubtitle" style="font-size:0.75rem;color:var(--text-muted);margin-top:1px;">Tiến độ lượt thí nghiệm hiện tại</div>
       </div>
-      <button onclick="toggleChecklistPopover(false)" class="icon-close-btn btn-press" title="Đóng">
+      <button onclick="toggleChecklistPopover(false)" class="icon-close-btn btn-press" aria-label="Đóng" title="Đóng">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -117,20 +106,22 @@
     <div id="checklistBody" class="checklist-panel-body"></div>
   </section>
 
-  <!-- ==================== FLOATING HINT BANNER ==================== -->
-  <div id="hintPill" class="hidden glass-strong top-banner hint-banner">
+  <!-- ==================== FLOATING MISSION / STEP BANNER (VISIBLE FROM START) ==================== -->
+  <div id="hintPill" class="glass-strong top-banner hint-banner no-print">
     <div class="hint-left">
-      <span class="banner-icon banner-icon-sky">
-        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M12 16v-4"></path>
-          <path d="M12 8h.01"></path>
-        </svg>
-      </span>
+      <button id="hintStepBadge" onclick="toggleChecklistPopover()" ondblclick="teacherFastTrackCurrentExp(event)" class="badge-pill badge-sky btn-press" style="font-weight:800;flex-shrink:0;cursor:pointer;" title="Bấm để xem danh sách các bước">Bước 1/4</button>
       <p id="hintText" class="hint-text"></p>
     </div>
     <div class="hint-actions">
-      <button id="speakHintBtn" onclick="speakCurrentHint()" class="icon-close-btn btn-press" style="width:32px;height:32px;color:var(--accent);" title="Đọc hướng dẫn bằng giọng nói">
+      <button id="poeInlineBtn" onclick="openPoeModal()" class="secondary-cta btn-press" style="padding:7px 11px;font-size:0.78rem;gap:5px;border:1px solid var(--surface-border);" title="Đoán xem điều gì sẽ xảy ra trước khi làm thí nghiệm">
+        <svg width="13" height="13" fill="none" stroke="var(--amber)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M9 18h6"></path>
+          <path d="M10 22h4"></path>
+          <path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"></path>
+        </svg>
+        <span id="poeInlineLabel">Đoán kết quả</span>
+      </button>
+      <button id="speakHintBtn" onclick="speakCurrentHint()" class="icon-close-btn btn-press" style="width:32px;height:32px;color:var(--accent);" title="Đọc hướng dẫn bằng giọng nói" aria-label="Đọc hướng dẫn">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -141,7 +132,7 @@
         <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
         <span>Tự làm mẫu</span>
       </button>
-      <button onclick="toggleHelpMode(false)" class="icon-close-btn btn-press" style="width:32px;height:32px;" title="Đóng hướng dẫn">
+      <button onclick="toggleHelpMode(false)" class="icon-close-btn btn-press" style="width:32px;height:32px;" title="Đóng hướng dẫn" aria-label="Đóng hướng dẫn">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -151,7 +142,7 @@
   </div>
 
   <!-- ==================== SAFETY WARNING BANNER ==================== -->
-  <div id="dangerBanner" class="hidden glass-strong top-banner banner-danger">
+  <div id="dangerBanner" class="hidden glass-strong top-banner banner-danger no-print">
     <div class="banner-row">
       <span class="banner-icon banner-icon-rose">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -161,9 +152,9 @@
         </svg>
       </span>
       <div style="flex:1;min-width:0;">
-        <div style="font-size:0.92rem;font-weight:800;color:var(--rose);">Cảnh báo an toàn</div>
+        <div style="font-size:0.92rem;font-weight:800;color:var(--rose);">Cảnh báo an toàn phòng thí nghiệm</div>
         <p style="margin:4px 0 0;font-size:0.84rem;line-height:1.45;color:var(--text-secondary);">
-          Lượng cồn rót vào bát sứ vượt quá 1.8 mL khiến ngọn lửa bùng lớn. Chú ý chỉ lấy khoảng <strong>1.0 mL</strong> cồn khi đốt.
+          Lượng cồn rót vào bát sứ vượt quá 1,8 mL khiến ngọn lửa bùng lớn nguy hiểm. Chỉ lấy khoảng <strong>1,0 mL</strong> ethylic alcohol khi đốt.
         </p>
         <button onclick="resetExperiment()" class="primary-cta rose-cta btn-press" style="margin-top:10px;padding:7px 14px;font-size:0.82rem;">
           Dập lửa &amp; Làm lại
@@ -172,8 +163,8 @@
     </div>
   </div>
 
-  <!-- ==================== EASTER EGG REACTION BANNER ==================== -->
-  <div id="easterBanner" class="hidden glass-strong top-banner banner-amber">
+  <!-- ==================== DISCOVERY & SAFETY INTERACTION BANNER ==================== -->
+  <div id="easterBanner" class="hidden glass-strong top-banner banner-amber no-print">
     <div class="banner-row">
       <span class="banner-icon banner-icon-amber">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -183,8 +174,8 @@
       </span>
       <div style="flex:1;min-width:0;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div id="easterTitle" style="font-size:0.92rem;font-weight:800;color:var(--amber-text);">Phản ứng bất ngờ!</div>
-          <button onclick="dismissTopBanner('easterBanner')" class="icon-close-btn btn-press" style="width:28px;height:28px;">
+          <div id="easterTitle" style="font-size:0.92rem;font-weight:800;color:var(--amber-text);">Lưu ý thực hành!</div>
+          <button onclick="dismissTopBanner('easterBanner')" class="icon-close-btn btn-press" style="width:28px;height:28px;" aria-label="Đóng">
             <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -196,23 +187,44 @@
     </div>
   </div>
 
-  <!-- ==================== COMPACT AR CAMERA HUD (ONLY IN AR MODE) ==================== -->
-  <div id="arHudBar" class="hidden glass-strong pill ar-hud-bar" aria-label="Điều khiển Camera AR">
+  <!-- ==================== COMPACT HAND CAMERA HUD ==================== -->
+  <div id="arHudBar" class="hidden glass-strong pill ar-hud-bar no-print" aria-label="Điều khiển bằng tay qua Camera">
     <div class="ar-hud-left">
       <span class="ar-live-dot"></span>
-      <span id="arHudEngine" class="badge-pill badge-ready" style="font-size:0.68rem;padding:2px 7px;">AR Cam</span>
-      <span id="arHudStatus" class="ar-hud-status">Đưa bàn tay vào khung hình (👌 chụm để gắp)</span>
+      <span id="arHudEngine" class="badge-pill badge-ready" style="font-size:0.68rem;padding:2px 7px;">Camera tay</span>
+      <span id="arHudStatus" class="ar-hud-status">Đưa tay vào khung hình (chụm ngón để cầm đồ vật)</span>
     </div>
     <div class="ar-hud-actions">
+      <button onclick="openArGuideModal()" class="ar-hud-btn btn-press" title="Xem hướng dẫn cử chỉ tay">Hướng dẫn</button>
       <button onclick="LabARCamera.flipCamera()" class="ar-hud-btn btn-press" title="Đổi Camera trước / sau">Đổi Cam</button>
-      <button onclick="LabARCamera.calibrate()" class="ar-hud-btn btn-press" title="Hiệu chuẩn lại nhận diện tay">Hiệu chuẩn</button>
-      <button id="arPrecisionBtn" onclick="LabARCamera.togglePrecision()" class="ar-hud-btn btn-press" title="Chuyển độ chính xác AI 3D">AI: Cao</button>
-      <button onclick="setInputMode('mouse')" class="ar-hud-btn ar-hud-exit btn-press" title="Quay về chế độ chuột">Thoát AR</button>
+      <button onclick="LabARCamera.calibrate()" class="ar-hud-btn btn-press" title="Căn chỉnh lại nhận diện tay">Căn lại tay</button>
+      <button id="arPrecisionBtn" onclick="LabARCamera.togglePrecision()" class="ar-hud-btn btn-press" title="Chuyển độ nhạy nhận diện tay">Độ nhạy: Cao</button>
+      <button onclick="setInputMode('mouse')" class="ar-hud-btn ar-hud-exit btn-press" title="Quay về dùng chuột hoặc chạm màn hình">Dùng chuột</button>
     </div>
   </div>
 
-  <!-- ==================== FLOATING BOTTOM DOCK (NEVER OVERLAPS NETLIFY BADGE) ==================== -->
-  <nav id="bottomDock" class="glass-strong lab-dock" aria-label="Thanh công cụ phòng thí nghiệm">
+  <!-- ==================== FLOATING MINI MUSIC PLAYER ==================== -->
+  <aside id="miniPlayer" class="glass-surface pill mini-player no-print" aria-label="Trình phát nhạc nền">
+    <button id="miniBgmToggleBtn" onclick="toggleBgm()" class="mini-player-play btn-press" title="Bật / Tắt nhạc nền" aria-label="Bật / Tắt nhạc nền">
+      <svg id="miniBgmIconPlay" width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      <svg id="miniBgmIconPause" class="hidden" width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+    </button>
+    <div class="mini-player-info" onclick="openMusicPlayerModal()" title="Mở trình phát nhạc nền">
+      <span id="miniBgmTitle" class="mini-player-title">música noturna</span>
+      <span id="miniBgmSub" class="mini-player-sub">1/6 · ShibayanRecords</span>
+    </div>
+    <div class="mini-player-nav">
+      <button onclick="prevBgmTrack()" class="mini-player-navbtn btn-press" title="Bài trước" aria-label="Bài trước">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <button onclick="nextBgmTrack()" class="mini-player-navbtn btn-press" title="Bài tiếp theo" aria-label="Bài tiếp theo">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== FLOATING BOTTOM DOCK ==================== -->
+  <nav id="bottomDock" class="glass-strong lab-dock no-print" aria-label="Thanh công cụ phòng thí nghiệm">
     <button id="helpDockBtn" onclick="toggleHelpMode()" class="dock-btn dock-btn-primary">
       <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10"></circle>
@@ -225,7 +237,7 @@
 
     <div class="dock-divider"></div>
 
-    <button onclick="resetExperiment()" class="dock-btn dock-btn-reset" title="Đặt lại dụng cụ thí nghiệm">
+    <button onclick="resetExperiment()" class="dock-btn dock-btn-reset" title="Đặt lại dụng cụ thí nghiệm cho lượt làm mới">
       <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
         <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
         <path d="M3 3v5h5"></path>
@@ -244,7 +256,7 @@
       <span id="knowledgeDot" class="hidden status-dot dot-sky"></span>
     </button>
 
-    <button id="quizDockBtn" onclick="openQuizModal(true)" class="dock-btn dock-btn-locked" title="Trắc nghiệm rút ra kiến thức sau thí nghiệm">
+    <button id="quizDockBtn" onclick="openQuizModal(true)" aria-disabled="true" class="dock-btn dock-btn-locked" title="Trắc nghiệm rút ra kiến thức sau thí nghiệm">
       <span id="quizDockIcon" style="display:inline-flex;align-items:center;">
         <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
           <rect x="5" y="11" width="14" height="10" rx="2"></rect>
@@ -256,108 +268,313 @@
       <span id="quizReadyDot" class="hidden status-dot dot-emerald"></span>
     </button>
 
-    <button id="dockMoreBtn" onclick="toggleDockMoreMenu()" class="dock-btn dock-btn-ghost" title="Thành tích &amp; Cài đặt chung">
+    <button id="dockMoreBtn" onclick="toggleDockMoreMenu()" class="dock-btn dock-btn-ghost" title="Phiếu bài làm, Tra cứu chất &amp; Cài đặt">
       <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
       </svg>
       <span class="dock-label-full">Tiện ích</span>
-      <span class="dock-label-short">Cài đặt</span>
+      <span class="dock-label-short">Tiện ích</span>
       <span id="achDot" class="hidden status-dot dot-amber"></span>
     </button>
   </nav>
 
-  <!-- ==================== EXPANDABLE DOCK MORE POPOVER ==================== -->
-  <div id="dockMoreMenu" class="hidden glass-strong squircle dock-more-menu">
-    <div style="padding:4px 8px 8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--divider);">
-      <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);">Tiện ích &amp; Cài đặt</span>
-      <button onclick="toggleDockMoreMenu(false)" class="icon-close-btn btn-press" style="width:28px;height:28px;">
-        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
-    </div>
-
-    <button onclick="toggleDockMoreMenu(false); openSettingsModal();" class="dock-more-item">
-      <div style="display:flex;align-items:center;gap:11px;min-width:0;">
-        <span class="banner-icon" style="width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent);">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </span>
-        <div style="min-width:0;">
-          <div style="font-size:0.9rem;font-weight:700;">Cài đặt chung</div>
-          <div style="font-size:0.75rem;color:var(--text-muted);">Sáng/Tối, âm thanh, cỡ chữ &amp; hiệu năng</div>
-        </div>
-      </div>
-      <span class="badge-pill badge-sky">Mở</span>
-    </button>
-
-    <button onclick="toggleDockMoreMenu(false); toggleAchievementSheet(true);" class="dock-more-item">
-      <div style="display:flex;align-items:center;gap:11px;min-width:0;">
-        <span class="banner-icon" style="width:36px;height:36px;border-radius:12px;background:var(--amber-soft);color:var(--amber);">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-            <path d="M4 22h16"></path>
-            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
-            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
-            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
-          </svg>
-        </span>
-        <div style="min-width:0;">
-          <div style="font-size:0.9rem;font-weight:700;">Bảng thành tích</div>
-          <div style="font-size:0.75rem;color:var(--text-muted);">Lưu giữ các tương tác ẩn thú vị</div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <span id="achDockCount" class="badge-pill badge-dev">0/14</span>
-        <span id="achMenuDot" class="hidden status-dot dot-amber"></span>
-      </div>
-    </button>
-
-    <button id="fullscreenMenuBtn" onclick="toggleDockMoreMenu(false); toggleFullscreenPresentation();" class="dock-more-item">
-      <div style="display:flex;align-items:center;gap:11px;min-width:0;">
-        <span class="banner-icon" style="width:36px;height:36px;border-radius:12px;background:var(--emerald-soft);color:var(--emerald);">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+  <!-- ==================== EXPANDABLE DOCK MORE POPOVER (APPLE CONTROL CENTER STYLE) ==================== -->
+  <div id="dockMoreMenu" class="hidden glass-strong squircle dock-more-menu no-print">
+    <div class="cc-grid-2">
+      <button id="fullscreenMenuBtn" onclick="toggleDockMoreMenu(false); toggleFullscreenPresentation();" class="cc-tile btn-press">
+        <span class="cc-tile-icon" style="background:var(--emerald-soft);color:var(--emerald);">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
             <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
             <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
             <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
           </svg>
         </span>
-        <div style="min-width:0;">
-          <div style="font-size:0.9rem;font-weight:700;">Trình chiếu lớp học</div>
-          <div id="fullscreenMenuSub" style="font-size:0.75rem;color:var(--text-muted);">Phóng to toàn màn hình TV / Máy chiếu</div>
-        </div>
-      </div>
-      <span id="fullscreenMenuBadge" class="badge-pill badge-emerald">Mở</span>
-    </button>
+        <span class="cc-tile-title">Trình chiếu</span>
+        <span id="fullscreenMenuBadge" class="cc-tile-sub">Toàn màn hình</span>
+      </button>
 
-    <button onclick="triggerLockedFeedback(this, 'dev')" class="dock-more-item locked-surface">
-      <div class="locked-dim" style="display:flex;align-items:center;gap:11px;min-width:0;">
-        <span class="banner-icon" style="width:36px;height:36px;border-radius:12px;background:rgba(20,184,166,0.14);color:#14b8a6;">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+      <button onclick="toggleDockMoreMenu(false); openPeriodicModal();" class="cc-tile btn-press">
+        <span class="cc-tile-icon" style="background:rgba(20,184,166,0.14);color:#0d9488;">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <rect x="3" y="4" width="18" height="16" rx="2"></rect>
             <line x1="3" y1="10" x2="21" y2="10"></line>
             <line x1="9" y1="4" x2="9" y2="20"></line>
             <line x1="15" y1="4" x2="15" y2="20"></line>
           </svg>
         </span>
+        <span class="cc-tile-title">Bảng chất</span>
+        <span class="cc-tile-sub">Tên &amp; Ký hiệu</span>
+      </button>
+    </div>
+
+    <div class="cc-list">
+      <button onclick="toggleDockMoreMenu(false); openPoeModal();" class="cc-row">
+        <span class="cc-row-left">
+          <svg width="16" height="16" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"></path></svg>
+          <span>Đoán trước kết quả</span>
+        </span>
+        <span class="cc-chev">›</span>
+      </button>
+
+      <button onclick="toggleDockMoreMenu(false); openReportModal();" class="cc-row">
+        <span class="cc-row-left">
+          <svg width="16" height="16" fill="none" stroke="var(--indigo-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          <span>Phiếu bài làm</span>
+        </span>
+        <span id="reportMenuBadge" class="badge-pill badge-indigo">0/10</span>
+      </button>
+
+      <button onclick="toggleDockMoreMenu(false); toggleAchievementSheet(true);" class="cc-row">
+        <span class="cc-row-left">
+          <svg width="16" height="16" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <span>Mẹo an toàn</span>
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:5px;">
+          <span id="achDockCount" class="badge-pill badge-dev">0/16</span>
+          <span id="achMenuDot" class="hidden status-dot dot-amber"></span>
+        </span>
+      </button>
+
+      <button onclick="toggleDockMoreMenu(false); toggleBgm();" class="cc-row">
+        <span class="cc-row-left">
+          <svg width="16" height="16" fill="none" stroke="var(--emerald)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+          <span>Nhạc nền</span>
+        </span>
+        <span id="bgmMenuBadge" class="badge-pill badge-ready">Đang bật</span>
+      </button>
+
+      <button onclick="toggleDockMoreMenu(false); openSettingsModal();" class="cc-row">
+        <span class="cc-row-left">
+          <svg width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Cài đặt</span>
+        </span>
+        <span class="cc-chev">›</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PREDICTION MODAL ==================== -->
+  <div id="poeBackdrop" onclick="closePoeModal()" class="backdrop hidden no-print"></div>
+  <div id="poeModal" class="hidden glass-strong squircle modal-box modal-wide no-print" role="dialog" aria-label="Đoán trước kết quả">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <span class="banner-icon" style="background:var(--amber-soft);color:var(--amber);">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"></path>
+          </svg>
+        </span>
         <div style="min-width:0;">
-          <div style="font-size:0.88rem;font-weight:700;">Bảng tuần hoàn nhanh</div>
-          <div style="font-size:0.74rem;">Tra cứu nguyên tố &amp; hóa trị</div>
+          <div style="font-size:1.02rem;font-weight:800;">Đoán trước hiện tượng</div>
+          <div id="poeSubtitle" style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Chọn kết quả em nghĩ sẽ xảy ra trước khi làm thí nghiệm</div>
         </div>
       </div>
-      <span class="badge-pill badge-dev">Sắp ra mắt</span>
-    </button>
+      <button onclick="closePoeModal()" class="icon-close-btn btn-press" aria-label="Đóng">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div id="poeBody" class="modal-body"></div>
+  </div>
+
+  <!-- ==================== QUICK PERIODIC & VALENCE TABLE MODAL ==================== -->
+  <div id="periodicBackdrop" onclick="closePeriodicModal()" class="backdrop hidden no-print"></div>
+  <div id="periodicModal" class="hidden glass-strong squircle modal-box modal-xl no-print" role="dialog" aria-label="Tra cứu tên và ký hiệu hóa chất">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <span class="banner-icon" style="background:rgba(20,184,166,0.15);color:#0d9488;">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+            <line x1="15" y1="4" x2="15" y2="20"></line>
+          </svg>
+        </span>
+        <div>
+          <div style="font-size:1.04rem;font-weight:800;">Tra cứu tên &amp; ký hiệu hóa chất</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">18 nguyên tố hay gặp nhất · Dành cho học sinh THCS</div>
+        </div>
+      </div>
+      <button onclick="closePeriodicModal()" class="icon-close-btn btn-press" aria-label="Đóng">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body" style="gap:12px;">
+      <div class="periodic-toolbar">
+        <input id="periodicSearchInput" type="search" oninput="renderPeriodicModalBody()" placeholder="Gõ tên hoặc ký hiệu để tìm (ví dụ: Na, Đồng, Bạc)..." class="lab-text-input" style="flex:1;min-width:190px;" />
+        <div id="periodicFilterGroup" class="seg-group" style="grid-template-columns:repeat(3,auto);padding:4px;">
+          <button onclick="setPeriodicFilter('all')" data-pf="all" class="seg-choice active" style="padding:6px 11px;font-size:0.78rem;">Tất cả</button>
+          <button onclick="setPeriodicFilter('metal')" data-pf="metal" class="seg-choice" style="padding:6px 11px;font-size:0.78rem;">Kim loại</button>
+          <button onclick="setPeriodicFilter('nonmetal')" data-pf="nonmetal" class="seg-choice" style="padding:6px 11px;font-size:0.78rem;">Phi kim</button>
+        </div>
+      </div>
+      <div id="periodicGrid" class="periodic-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== LAB REPORT MODAL ==================== -->
+  <div id="reportBackdrop" onclick="closeReportModal()" class="backdrop hidden no-print"></div>
+  <div id="reportModal" class="hidden glass-strong squircle modal-box modal-xl no-print" role="dialog" aria-label="Phiếu kết quả thí nghiệm">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <span class="banner-icon" style="background:var(--indigo-soft);color:var(--indigo-text);">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+        </span>
+        <div>
+          <div style="font-size:1.04rem;font-weight:800;">Phiếu bài làm thí nghiệm</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Xem lại kết quả đã làm, in phiếu giấy A4 hoặc tải bảng điểm Excel</div>
+        </div>
+      </div>
+      <button onclick="closeReportModal()" class="icon-close-btn btn-press" aria-label="Đóng">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div id="reportModalBody" class="modal-body"></div>
+  </div>
+
+  <!-- ==================== DEDICATED MINI MUSIC PLAYER MODAL ==================== -->
+  <div id="musicBackdrop" onclick="closeMusicPlayerModal()" class="backdrop hidden no-print"></div>
+  <div id="musicModal" class="hidden glass-strong squircle modal-box modal-narrow no-print" role="dialog" aria-label="Trình phát nhạc nền">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+        <span class="banner-icon" style="width:36px;height:36px;border-radius:12px;background:var(--emerald-soft);color:var(--emerald);">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </span>
+        <div>
+          <div style="font-size:1.02rem;font-weight:800;">Nhạc nền</div>
+          <div style="font-size:0.76rem;color:var(--text-muted);">Chọn bài &amp; chỉnh âm lượng dịu nhẹ</div>
+        </div>
+      </div>
+      <button onclick="closeMusicPlayerModal()" class="icon-close-btn btn-press" aria-label="Đóng">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body" style="gap:12px;">
+      <div class="glass-card music-now-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);">Đang chọn</span>
+          <span id="musicModalLicenseBadge" class="badge-pill badge-sky">Nhạc nền</span>
+        </div>
+        <div id="musicModalTitle" style="font-size:1.05rem;font-weight:800;line-height:1.28;margin-top:2px;">música noturna</div>
+        <div id="musicModalArtist" style="font-size:0.8rem;color:var(--text-secondary);">ShibayanRecords</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+          <span id="musicTimeCur" style="font-size:0.72rem;font-weight:700;color:var(--text-muted);font-variant-numeric:tabular-nums;">0:00</span>
+          <input id="musicSeekRange" type="range" min="0" max="100" step="1" value="0" oninput="seekBgmProgress(this.value)" class="lg-range" style="flex:1;" />
+          <span id="musicTimeDur" style="font-size:0.72rem;font-weight:700;color:var(--text-muted);font-variant-numeric:tabular-nums;">0:00</span>
+        </div>
+        <div class="music-controls-row">
+          <button onclick="prevBgmTrack()" class="secondary-cta btn-press music-ctrl-btn" title="Bài trước" aria-label="Bài trước">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <button id="musicModalPlayBtn" onclick="toggleBgm()" class="primary-cta btn-press" style="padding:10px 22px;font-size:0.86rem;min-width:128px;">
+            Đang phát
+          </button>
+          <button onclick="nextBgmTrack()" class="secondary-cta btn-press music-ctrl-btn" title="Bài tiếp theo" aria-label="Bài tiếp theo">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card" style="padding:11px 14px;">
+        <label class="lg-slider-item" style="margin:0;">
+          <div class="lg-slider-head"><span>Âm lượng nhạc nền</span><span id="musicModalVolVal" class="lg-val">2%</span></div>
+          <input id="musicModalVolRange" type="range" min="0" max="100" step="1" value="3" oninput="setBgmVolume(this.value)" class="lg-range" />
+        </label>
+      </div>
+
+      <div id="musicPlaylistList" class="music-playlist-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== VISUAL HAND CAMERA GUIDE MODAL ==================== -->
+  <div id="arGuideBackdrop" onclick="closeArGuideModal()" class="backdrop hidden no-print"></div>
+  <div id="arGuideModal" class="hidden glass-strong squircle modal-box modal-wide no-print" role="dialog" aria-label="Hướng dẫn điều khiển bằng tay qua Camera">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <span class="banner-icon" style="background:var(--accent-soft);color:var(--accent);">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M23 7l-7 5 7 5V7z"></path>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+        </span>
+        <div>
+          <div style="font-size:1.04rem;font-weight:800;">Hướng dẫn điều khiển bằng tay qua Camera</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Chỉ cần 3 động tác đơn giản — không cần chạm chuột hay màn hình</div>
+        </div>
+      </div>
+      <button onclick="closeArGuideModal()" class="icon-close-btn btn-press" aria-label="Đóng">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body" style="gap:14px;">
+      <div class="ar-guide-grid">
+        <div class="glass-card ar-gesture-card">
+          <div class="ar-gesture-emoji" aria-hidden="true">🖐️</div>
+          <div class="ar-gesture-step">Bước 1 · Di chuyển</div>
+          <div class="ar-gesture-title">Xòe bàn tay</div>
+          <p class="ar-gesture-desc">Đưa lòng bàn tay hướng vào camera và di chuyển nhẹ để đưa chấm tròn tới chai lọ hoặc dụng cụ cần dùng.</p>
+        </div>
+
+        <div class="glass-card ar-gesture-card">
+          <div class="ar-gesture-emoji" aria-hidden="true">👌</div>
+          <div class="ar-gesture-step">Bước 2 · Cầm &amp; Mở nắp</div>
+          <div class="ar-gesture-title">Chụm ngón cái + trỏ</div>
+          <p class="ar-gesture-desc">Chụm nhẹ 2 ngón để <strong>mở nắp</strong>. Giữ chụm rồi kéo để <strong>rót cồn, gắp đồ</strong>; khi xong thì <strong>xòe tay ra</strong> để thả.</p>
+        </div>
+
+        <div class="glass-card ar-gesture-card">
+          <div class="ar-gesture-emoji" aria-hidden="true">✊</div>
+          <div class="ar-gesture-step">Bước 3 · Bật / Tắt lửa</div>
+          <div class="ar-gesture-title">Nắm tay 0,5 giây</div>
+          <p class="ar-gesture-desc">Nắm chặt bàn tay lại giữ nửa giây để bật hoặc tắt nhanh <strong>bật lửa</strong> và <strong>đèn cồn</strong>.</p>
+        </div>
+      </div>
+
+      <div class="glass-card" style="padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:0.82rem;line-height:1.48;color:var(--text-secondary);">
+        <span style="font-size:1.25rem;flex-shrink:0;" aria-hidden="true">💡</span>
+        <div><strong>Mẹo dùng mượt nhất:</strong> Ngồi cách camera khoảng <strong>40–60 cm</strong>, nơi có đủ ánh sáng. Trình duyệt sẽ hỏi quyền mở Camera — hãy chọn <strong>Cho phép (Allow)</strong>.</div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+        <button onclick="closeArGuideModal()" class="secondary-cta btn-press" style="padding:10px 16px;font-size:0.86rem;">Để sau</button>
+        <button id="arGuideStartBtn" onclick="confirmStartArMode()" class="primary-cta btn-press" style="padding:10px 20px;font-size:0.86rem;">
+          <span>Bật Camera ngay</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== GENERAL SETTINGS MODAL ==================== -->
-  <div id="settingsBackdrop" onclick="closeSettingsModal()" class="backdrop hidden"></div>
-  <div id="settingsModal" class="hidden glass-strong squircle modal-box">
+  <div id="settingsBackdrop" onclick="closeSettingsModal()" class="backdrop hidden no-print"></div>
+  <div id="settingsModal" class="hidden glass-strong squircle modal-box no-print" role="dialog" aria-label="Cài đặt chung">
     <div class="modal-header">
       <div style="display:flex;align-items:center;gap:12px;">
         <span class="banner-icon" style="background:var(--accent-soft);color:var(--accent);">
@@ -367,11 +584,11 @@
           </svg>
         </span>
         <div>
-          <div style="font-size:1.05rem;font-weight:800;">Cài đặt chung</div>
-          <div style="font-size:0.78rem;color:var(--text-muted);">Giao diện, âm thanh &amp; tối ưu phòng thí nghiệm</div>
+          <div style="font-size:1.04rem;font-weight:800;">Cài đặt</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Màu nền, cỡ chữ, âm thanh &amp; cách điều khiển</div>
         </div>
       </div>
-      <button onclick="closeSettingsModal()" class="icon-close-btn btn-press" title="Đóng">
+      <button onclick="closeSettingsModal()" class="icon-close-btn btn-press" title="Đóng" aria-label="Đóng">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -380,27 +597,26 @@
     </div>
 
     <div class="modal-body">
-      <!-- Interaction Mode (Mouse Drag vs AR Camera) -->
+      <!-- Interaction Mode -->
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <span class="setting-title">Chế độ thao tác</span>
-          <span class="badge-pill badge-sky">2 chế độ</span>
+          <span class="setting-title">Cách điều khiển</span>
         </div>
         <div class="seg-group seg-group-2">
-          <button id="setModeMouse" onclick="setInputMode('mouse')" class="seg-choice btn-press active">Chuột / Cảm ứng</button>
-          <button id="setModeAr" onclick="setInputMode('ar')" class="seg-choice btn-press">Camera AR (Cử chỉ tay)</button>
+          <button id="setModeMouse" onclick="setInputMode('mouse')" class="seg-choice btn-press active">Chuột / Chạm tay</button>
+          <button id="setModeAr" onclick="setInputMode('ar')" class="seg-choice btn-press">Vẫy tay qua Camera</button>
         </div>
       </div>
 
-      <!-- Theme Mode (Centralized here only!) -->
+      <!-- Theme Mode -->
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <span class="setting-title">Chế độ Sáng / Tối</span>
-          <span class="badge-pill badge-indigo">Gợi ý: Tối nhìn lửa rõ hơn</span>
+          <span class="setting-title">Màu màn hình</span>
+          <span class="badge-pill badge-indigo">Nền tối nhìn ngọn lửa rõ hơn</span>
         </div>
         <div class="seg-group seg-group-2">
-          <button id="setThemeLight" onclick="setThemeMode('light')" class="seg-choice btn-press">Sáng (Light)</button>
-          <button id="setThemeDark" onclick="setThemeMode('dark')" class="seg-choice btn-press">Tối (Dark)</button>
+          <button id="setThemeLight" onclick="setThemeMode('light')" class="seg-choice btn-press">Màn hình Sáng</button>
+          <button id="setThemeDark" onclick="setThemeMode('dark')" class="seg-choice btn-press">Màn hình Tối</button>
         </div>
       </div>
 
@@ -408,95 +624,120 @@
       <div class="glass-card setting-row">
         <div>
           <div class="setting-title">Âm thanh thí nghiệm</div>
-          <div class="setting-sub">Tiếng rót dung dịch, nhỏ giọt, bật lửa, sủi bọt &amp; nổ H₂</div>
+          <div class="setting-sub">Tiếng rót nước, nhỏ giọt, bật lửa, sủi bọt khí</div>
         </div>
         <button id="setSoundToggle" onclick="toggleSound()" class="toggle-pill btn-press on">Đang bật</button>
       </div>
 
+      <!-- Background Music Toggle & Volume -->
+      <div class="glass-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div class="setting-title">Nhạc nền</div>
+            <div class="setting-sub">Phát nhạc êm dịu khi học và làm thí nghiệm</div>
+          </div>
+          <button id="setBgmToggle" onclick="toggleBgm()" class="toggle-pill btn-press on">Đang bật</button>
+        </div>
+        <label class="lg-slider-item" style="margin:0;">
+          <div class="lg-slider-head"><span>Âm lượng nhạc nền</span><span id="bgmVolVal" class="lg-val">2%</span></div>
+          <input id="bgmVolRange" type="range" min="0" max="100" step="1" value="3" oninput="setBgmVolume(this.value)" class="lg-range" />
+        </label>
+      </div>
+
+      <!-- Minigame Precision Mode Toggle -->
+      <div class="glass-card setting-row">
+        <div>
+          <div class="setting-title">Phóng to khi nhỏ giọt</div>
+          <div class="setting-sub">Phóng to giúp nhỏ từng giọt và gắp đồ dễ hơn (tắt nếu muốn làm nhanh)</div>
+        </div>
+        <button id="setMinigameToggle" onclick="toggleMinigameSetting()" class="toggle-pill btn-press on">Đang bật</button>
+      </div>
+
+      <!-- Strict Step-by-Step Guided Mode -->
+      <div class="glass-card setting-row">
+        <div>
+          <div class="setting-title">Hướng dẫn từng bước</div>
+          <div class="setting-sub">Nhắc làm lần lượt từng bước để không nhầm (tắt để tự do thử nghiệm)</div>
+        </div>
+        <button id="setStrictGuidedToggle" onclick="toggleStrictGuidedMode()" class="toggle-pill btn-press on">Đang bật</button>
+      </div>
+
       <!-- Font Size -->
       <div>
-        <div class="setting-title" style="margin-bottom:8px;">Cỡ chữ hiển thị</div>
+        <div class="setting-title" style="margin-bottom:8px;">Cỡ chữ</div>
         <div class="seg-group seg-group-3">
           <button id="setFontSm" onclick="setFontSize('sm')" class="seg-choice btn-press">Nhỏ</button>
           <button id="setFontMd" onclick="setFontSize('md')" class="seg-choice btn-press">Vừa</button>
-          <button id="setFontLg" onclick="setFontSize('lg')" class="seg-choice btn-press">Lớn</button>
+          <button id="setFontLg" onclick="setFontSize('lg')" class="seg-choice btn-press">To (Chiếu bảng)</button>
         </div>
       </div>
 
-      <!-- Glass Blur / Liquid Glass Mode -->
+      <!-- Glass Blur Mode -->
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <span class="setting-title">Hiệu ứng nền kính</span>
-          <span class="badge-pill badge-indigo">Mới: Liquid Glass</span>
+          <span class="setting-title">Hiệu ứng nền</span>
         </div>
         <div class="seg-group seg-group-3">
-          <button id="setGlassOff" onclick="setGlassMode('off')" class="seg-choice btn-press">Tắt (Mượt)</button>
-          <button id="setGlassOn" onclick="setGlassMode('on')" class="seg-choice btn-press">Kính mờ</button>
-          <button id="setGlassLiquid" onclick="setGlassMode('liquid')" class="seg-choice btn-press">Liquid Glass</button>
+          <button id="setGlassOff" onclick="setGlassMode('off')" class="seg-choice btn-press">Đơn giản (Mượt)</button>
+          <button id="setGlassOn" onclick="setGlassMode('on')" class="seg-choice btn-press">Mờ nhẹ</button>
+          <button id="setGlassLiquid" onclick="setGlassMode('liquid')" class="seg-choice btn-press">Trong suốt</button>
         </div>
 
-        <!-- Developer Options for Liquid Glass (Only visible when Liquid Glass is active) -->
-        <div id="liquidDevBox" class="hidden glass-card lg-dev-box">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);">Developer · Tinh chỉnh Liquid Glass</span>
-            <button onclick="resetLiquidConfig()" class="badge-pill badge-sky btn-press" style="cursor:pointer;">Mặc định</button>
+        <!-- Optional Advanced Tuner tucked inside clean disclosure -->
+        <details id="liquidDevBox" class="hidden glass-card lg-dev-box">
+          <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--accent);user-select:none;">Tùy chỉnh thêm độ trong suốt</summary>
+          <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+            <button onclick="resetLiquidConfig()" class="badge-pill badge-sky btn-press" style="cursor:pointer;">Về mặc định</button>
           </div>
-
-          <div class="lg-slider-grid">
+          <div class="lg-slider-grid" style="margin-top:8px;">
             <label class="lg-slider-item">
-              <div class="lg-slider-head"><span>Độ mờ (Blur)</span><span id="lgValBlur" class="lg-val">24px</span></div>
+              <div class="lg-slider-head"><span>Độ mờ</span><span id="lgValBlur" class="lg-val">24px</span></div>
               <input id="lgInBlur" type="range" min="4" max="40" step="1" value="24" oninput="updateLiquidParam('blur', this.value)" class="lg-range" />
             </label>
-
             <label class="lg-slider-item">
-              <div class="lg-slider-head"><span>Độ trong suốt</span><span id="lgValAlpha" class="lg-val">36%</span></div>
+              <div class="lg-slider-head"><span>Độ trong</span><span id="lgValAlpha" class="lg-val">36%</span></div>
               <input id="lgInAlpha" type="range" min="10" max="75" step="1" value="36" oninput="updateLiquidParam('alpha', this.value)" class="lg-range" />
             </label>
-
             <label class="lg-slider-item">
-              <div class="lg-slider-head"><span>Bão hòa màu</span><span id="lgValSat" class="lg-val">190%</span></div>
+              <div class="lg-slider-head"><span>Độ tươi màu</span><span id="lgValSat" class="lg-val">190%</span></div>
               <input id="lgInSat" type="range" min="100" max="280" step="5" value="190" oninput="updateLiquidParam('sat', this.value)" class="lg-range" />
             </label>
-
             <label class="lg-slider-item">
-              <div class="lg-slider-head"><span>Ánh sáng viền</span><span id="lgValSpec" class="lg-val">55%</span></div>
+              <div class="lg-slider-head"><span>Viền sáng</span><span id="lgValSpec" class="lg-val">55%</span></div>
               <input id="lgInSpec" type="range" min="0" max="100" step="1" value="55" oninput="updateLiquidParam('spec', this.value)" class="lg-range" />
             </label>
-
             <label class="lg-slider-item">
-              <div class="lg-slider-head"><span>Bo góc mềm</span><span id="lgValRadius" class="lg-val">30px</span></div>
+              <div class="lg-slider-head"><span>Bo góc</span><span id="lgValRadius" class="lg-val">30px</span></div>
               <input id="lgInRadius" type="range" min="14" max="38" step="1" value="30" oninput="updateLiquidParam('radius', this.value)" class="lg-range" />
             </label>
-
             <label class="lg-slider-item">
-              <div class="lg-slider-head"><span>Khúc xạ SVG</span><span id="lgValRefract" class="lg-val">0</span></div>
+              <div class="lg-slider-head"><span>Gợn sóng</span><span id="lgValRefract" class="lg-val">0</span></div>
               <input id="lgInRefract" type="range" min="0" max="45" step="1" value="0" oninput="updateLiquidParam('refract', this.value)" class="lg-range" />
             </label>
           </div>
-
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--divider);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;margin-top:8px;border-top:1px solid var(--divider);">
             <div>
-              <div style="font-size:0.8rem;font-weight:700;">Độ nảy thạch lỏng (Spring Jelly)</div>
-              <div style="font-size:0.72rem;color:var(--text-muted);">Co giãn đàn hồi khi chạm nút &amp; thanh công cụ</div>
+              <div style="font-size:0.8rem;font-weight:700;">Nút nhún nhẹ khi bấm</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);">Tạo cảm giác mềm khi chạm nút</div>
             </div>
             <button id="lgJellyToggle" onclick="toggleLiquidJelly()" class="toggle-pill btn-press on">Đang bật</button>
           </div>
-        </div>
+        </details>
       </div>
 
-      <!-- Reset Achievements -->
+      <!-- Reset Learning Data -->
       <div class="glass-card setting-row">
         <div>
-          <div class="setting-title">Dữ liệu thành tích</div>
-          <div class="setting-sub">Xóa toàn bộ tương tác ẩn đã lưu trên trình duyệt</div>
+          <div class="setting-title">Làm mới từ đầu</div>
+          <div class="setting-sub">Xóa hết kết quả đã làm trên máy này để bạn khác học lại</div>
         </div>
-        <button onclick="resetAchievementsData()" class="toggle-pill btn-press" style="background:var(--rose-soft);color:var(--rose-text);">Đặt lại</button>
+        <button onclick="resetAllLearningData()" class="toggle-pill btn-press" style="background:var(--rose-soft);color:var(--rose-text);">Xóa kết quả</button>
       </div>
 
-      <!-- Credits Secret Trigger -->
+      <!-- Credits Trigger (1-tap reveal for judges & students) -->
       <div style="display:flex;flex-direction:column;align-items:center;padding-top:4px;">
-        <button id="creditsSecretBtn" onclick="handleCreditsIconTap()" class="credits-btn btn-press" title="Chạm 3 lần">
-          <img src="gumi falling.gif" alt="" style="width:44px;height:44px;object-fit:contain;border-radius:10px;pointer-events:none;" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" />
+        <button id="creditsSecretBtn" onclick="handleCreditsIconTap()" class="credits-btn btn-press" title="Chạm để xem thông tin dự án &amp; Credits">
+          <img src="gumi%20falling.gif" loading="lazy" alt="SinHoLab Mascot" style="width:44px;height:44px;object-fit:contain;border-radius:10px;pointer-events:none;" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" />
           <span class="hidden" style="color:var(--emerald);pointer-events:none;">
             <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="9"></circle>
@@ -505,17 +746,22 @@
             </svg>
           </span>
         </button>
+        <span style="margin-top:4px;font-size:0.73rem;font-weight:600;color:var(--text-muted);">Chạm để xem thông tin dự án &amp; Credits</span>
 
         <div id="creditsRevealBox" class="hidden glass-card" style="width:100%;margin-top:12px;padding:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-            <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);">Credits &amp; Thông tin dự án</span>
-            <span class="badge-pill badge-sky">v2.0</span>
+            <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);">Credits</span>
+            <span class="badge-pill badge-sky">v2.3</span>
           </div>
-          <div style="font-size:0.82rem;line-height:1.55;color:var(--text-secondary);display:flex;flex-direction:column;gap:5px;">
-            <div><strong>SinHoLab</strong> – Phòng Thí Nghiệm Hóa Học Ảo THCS</div>
-            <div>Nội dung bám sát chương trình <strong>Khoa học tự nhiên 9 – Kết nối tri thức với cuộc sống</strong> (Bài 26, Bài 27, Bài 29).</div>
-            <div>Hiệu ứng âm thanh thực tế sử dụng nguồn miễn phí giấy phép <strong>CC0 Public Domain (Freesound)</strong>.</div>
-            <div>Phát triển ý tưởng &amp; thiết kế trải nghiệm bởi <strong>SinHoLab Team</strong>.</div>
+          <div style="font-size:0.82rem;line-height:1.58;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;">
+            <div><strong>PHÒNG THÍ NGHIỆM AR LAB</strong> – Phòng Thí Nghiệm Hóa Học Ảo dành cho học sinh THCS</div>
+            <div><strong>Đơn vị:</strong> Trường TH&amp;THCS Sìn Hồ · Năm học 2026–2027</div>
+            <div><strong>Dự án tham dự:</strong> Cuộc thi Khoa học Kĩ thuật (KHKT) dành cho học sinh trung học.</div>
+            <div><strong>Giáo viên hướng dẫn:</strong> Thầy Nguyễn Ngọc Hiếu</div>
+            <div><strong>Học sinh thực hiện:</strong> Phạm Gia Bảo (Lớp 9A1), Bùi Xuân Trung (Lớp 9A1)</div>
+            <div><strong>Tài liệu tham khảo:</strong> Chương trình GDPT 2018 — SGK Khoa học tự nhiên 9 (Kết nối tri thức với cuộc sống).</div>
+            <div><strong>Công nghệ &amp; Thư viện:</strong> HTML5 Canvas 2D, Web Audio API, MediaPipe Hands (Google) hỗ trợ điều khiển qua camera.</div>
+            <div><strong>Âm thanh &amp; Nhạc nền:</strong> Hiệu ứng thí nghiệm nguồn mở CC0 (Freesound); nhạc nền sử dụng các bản nhạc từ <strong>ShibayanRecords</strong> (<em>TOHO BOSSA NOVA 9</em>, nhạc gốc: ZUN, vocal: 3L), <em>I Wish That I Could Fall (Instrumental)</em> và nhạc lo-fi không lời (<em>Border of a Wood</em>, <em>Time Flies</em> – Daniel) phục vụ mục đích giáo dục, phi thương mại.</div>
           </div>
         </div>
       </div>
@@ -523,8 +769,8 @@
   </div>
 
   <!-- ==================== CRITICAL INCIDENT MODAL ==================== -->
-  <div id="incidentBackdrop" class="backdrop hidden"></div>
-  <div id="incidentModal" class="hidden glass-strong squircle modal-box modal-narrow" style="padding:26px;text-align:center;gap:16px;border-color:rgba(244,63,94,0.5);">
+  <div id="incidentBackdrop" class="backdrop hidden no-print"></div>
+  <div id="incidentModal" class="hidden glass-strong squircle modal-box modal-narrow no-print" style="padding:26px;text-align:center;gap:16px;border-color:rgba(244,63,94,0.5);">
     <div style="width:60px;height:60px;margin:0 auto;border-radius:20px;background:var(--rose-soft);color:var(--rose);display:flex;align-items:center;justify-content:center;">
       <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
         <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
@@ -533,18 +779,18 @@
       </svg>
     </div>
     <div>
-      <span class="badge-pill badge-rose" style="text-transform:uppercase;letter-spacing:0.04em;">Sự cố thí nghiệm</span>
+      <span class="badge-pill badge-rose" style="text-transform:uppercase;letter-spacing:0.04em;">Sự cố an toàn thí nghiệm</span>
       <h3 id="incidentTitle" style="margin:8px 0 6px;font-size:1.2rem;font-weight:800;color:var(--rose);">Nổ vỡ bầu nhiệt kế!</h3>
       <p id="incidentDesc" style="margin:0;font-size:0.88rem;line-height:1.55;color:var(--text-secondary);"></p>
     </div>
     <button onclick="closeIncidentModalAndReset()" class="primary-cta rose-cta btn-press" style="width:100%;padding:12px;">
-      Làm lại thí nghiệm từ đầu
+      Làm lại thí nghiệm an toàn
     </button>
   </div>
 
   <!-- ==================== POST-EXPERIMENT QUIZ MODAL ==================== -->
-  <div id="quizBackdrop" onclick="closeQuizModal(true)" class="backdrop hidden"></div>
-  <div id="quizModal" class="hidden glass-strong squircle modal-box modal-wide">
+  <div id="quizBackdrop" onclick="closeQuizModal(true)" class="backdrop hidden no-print"></div>
+  <div id="quizModal" class="hidden glass-strong squircle modal-box modal-wide no-print">
     <div class="modal-header">
       <div style="display:flex;align-items:center;gap:12px;min-width:0;">
         <span class="banner-icon" style="background:var(--accent-soft);color:var(--accent);">
@@ -555,13 +801,13 @@
         </span>
         <div style="min-width:0;">
           <div style="display:flex;align-items:center;gap:8px;">
-            <span style="font-size:1.05rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Sau thí nghiệm em rút ra được gì?</span>
-            <span id="quizMandatoryBadge" class="badge-pill badge-rose">Bắt buộc</span>
+            <span style="font-size:1.02rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Câu hỏi rút ra kiến thức</span>
+            <span id="quizMandatoryBadge" class="hidden badge-pill badge-sky">Tổng kết</span>
           </div>
           <div id="quizSubtitle" style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
         </div>
       </div>
-      <button id="quizCloseBtn" onclick="closeQuizModal(true)" class="icon-close-btn btn-press" title="Đóng">
+      <button id="quizCloseBtn" onclick="closeQuizModal(true)" class="icon-close-btn btn-press" title="Đóng" aria-label="Đóng">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -582,29 +828,32 @@
     <div id="quizBody" class="modal-body"></div>
   </div>
 
-  <!-- ==================== LEFT LESSON DRAWER ==================== -->
-  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="backdrop hidden"></div>
-  <aside id="leftSidebar" class="glass-strong squircle drawer-left">
-    <div style="padding:16px 16px 12px;border-bottom:1px solid var(--divider);">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-        <div>
-          <div class="brand-wordmark" style="font-size:1.22rem;">SinHoLab</div>
-          <div style="font-size:0.78rem;color:var(--text-muted);">Phòng thí nghiệm Hóa học KHTN</div>
+  <!-- ==================== LEFT LESSON DRAWER (LỚP 6 – LỚP 9) ==================== -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="backdrop hidden no-print"></div>
+  <aside id="leftSidebar" class="glass-strong squircle drawer-left no-print" aria-label="Danh mục bài học THCS">
+    <div style="padding:16px 16px 12px;border-bottom:1px solid var(--divider);display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <img src="assets/favicon.svg" alt="" style="width:34px;height:34px;border-radius:10px;flex-shrink:0;" />
+          <div style="min-width:0;">
+            <div class="brand-wordmark" style="font-size:1.15rem;">PHÒNG THÍ NGHIỆM AR LAB</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Dành cho học sinh THCS</div>
+          </div>
         </div>
-        <button onclick="toggleSidebar(false)" class="icon-close-btn btn-press" title="Đóng">
+        <button onclick="toggleSidebar(false)" class="icon-close-btn btn-press" title="Đóng" aria-label="Đóng">
           <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
       </div>
-      <div id="gradeSwitcher" class="seg-group seg-group-4"></div>
+      <div id="gradeSwitcher" class="seg-group seg-group-4" style="padding:4px;" role="tablist" aria-label="Chọn khối lớp"></div>
     </div>
-    <div id="sidebarList" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:16px;"></div>
+    <div id="sidebarList" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px;"></div>
   </aside>
 
   <!-- ==================== FULL-PAGE KNOWLEDGE STUDIO UI ==================== -->
-  <section id="knowledgePage" class="hidden knowledge-page" aria-label="Sổ kiến thức KHTN 9">
+  <section id="knowledgePage" class="hidden knowledge-page no-print" aria-label="Sổ kiến thức KHTN 9">
     <header class="knowledge-topbar glass-surface">
       <div class="knowledge-topbar-inner">
         <button onclick="toggleKnowledgeSheet(false)" class="secondary-cta btn-press knowledge-back-btn">
@@ -616,7 +865,7 @@
         </button>
 
         <div class="knowledge-brand-group">
-          <span class="brand-wordmark" style="font-size:1rem;">SinHoLab</span>
+          <span class="brand-wordmark" style="font-size:1rem;">PHÒNG THÍ NGHIỆM AR LAB</span>
           <span style="color:var(--divider);">|</span>
           <span style="font-size:0.86rem;font-weight:700;color:var(--text-secondary);">Sổ kiến thức KHTN 9 · Kết nối tri thức</span>
         </div>
@@ -628,27 +877,22 @@
     <div id="knowledgeContent" class="knowledge-body"></div>
   </section>
 
-  <!-- ==================== ACHIEVEMENTS SLIDE-OVER SHEET ==================== -->
-  <div id="achievementBackdrop" onclick="toggleAchievementSheet(false)" class="backdrop hidden"></div>
-  <aside id="achievementSheet" class="glass-strong squircle drawer-right">
+  <!-- ==================== SAFETY & DISCOVERY SLIDE-OVER SHEET ==================== -->
+  <div id="achievementBackdrop" onclick="toggleAchievementSheet(false)" class="backdrop hidden no-print"></div>
+  <aside id="achievementSheet" class="glass-strong squircle drawer-right no-print" aria-label="Tình huống an toàn và khám phá">
     <div class="modal-header">
       <div style="display:flex;align-items:center;gap:11px;">
         <span class="banner-icon" style="width:36px;height:36px;border-radius:12px;background:var(--amber-soft);color:var(--amber);">
           <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-            <path d="M4 22h16"></path>
-            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
-            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
-            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
           </svg>
         </span>
         <div>
-          <div style="font-size:1.05rem;font-weight:800;">Lưu giữ thành tích</div>
-          <div style="font-size:0.78rem;color:var(--text-muted);">Các tương tác ẩn đã khám phá</div>
+          <div style="font-size:1.02rem;font-weight:800;">Mẹo an toàn &amp; Điều thú vị</div>
+          <div style="font-size:0.77rem;color:var(--text-muted);">Các tình huống em đã thử trong phòng thí nghiệm</div>
         </div>
       </div>
-      <button onclick="toggleAchievementSheet(false)" class="icon-close-btn btn-press" title="Đóng">
+      <button onclick="toggleAchievementSheet(false)" class="icon-close-btn btn-press" title="Đóng" aria-label="Đóng">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -659,7 +903,7 @@
   </aside>
 
   <!-- ==================== PRECISION CLOSE-UP MINIGAME HUD ==================== -->
-  <div id="minigameOverlay" class="hidden glass-strong squircle mg-hud" role="dialog" aria-label="Thao tác chính xác">
+  <div id="minigameOverlay" class="hidden glass-strong squircle mg-hud no-print" role="dialog" aria-label="Thao tác chính xác">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div style="min-width:0;">
         <div style="display:flex;align-items:center;gap:8px;">
@@ -668,7 +912,7 @@
         </div>
         <div id="mgSub" style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;"></div>
       </div>
-      <button onclick="LabMinigame.close()" class="icon-close-btn btn-press" style="width:30px;height:30px;" title="Thoát góc nhìn cận cảnh">
+      <button onclick="LabMinigame.close()" class="icon-close-btn btn-press" style="width:30px;height:30px;" title="Thoát góc nhìn cận cảnh" aria-label="Đóng">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -688,16 +932,21 @@
   </div>
 
   <!-- ==================== TOAST ==================== -->
-  <div id="toast" class="hidden glass-strong toast-pill">
+  <div id="toast" class="hidden glass-strong toast-pill no-print" role="status" aria-live="polite">
     <span id="toastIcon" style="display:inline-flex;align-items:center;flex-shrink:0;"></span>
     <span id="toastText"></span>
   </div>
 
-  <!-- Modular Application Scripts (Zero build overhead, ordered defer execution) -->
+  <!-- ==================== DEDICATED A4 PRINTABLE WORKSHEET (ONLY VISIBLE ON PRINT) ==================== -->
+  <section id="printWorksheet" class="print-only" aria-hidden="true"></section>
+
+  <!-- Modular Application Scripts -->
   <script defer src="js/audio.js"></script>
   <script defer src="js/curriculum.js"></script>
   <script defer src="js/draw-props.js"></script>
   <script defer src="js/minigame.js"></script>
+  <script defer src="js/labs-bai23.js"></script>
+  <script defer src="js/labs-bai24.js"></script>
   <script defer src="js/labs-bai26.js"></script>
   <script defer src="js/labs-bai27.js"></script>
   <script defer src="js/labs-bai29.js"></script>

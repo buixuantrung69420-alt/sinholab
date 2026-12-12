@@ -257,7 +257,7 @@ const LabARCamera = {
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       this.starting = false;
-      showToast('Trình duyệt không hỗ trợ Camera AR. Hãy dùng chế độ Chuột / Cảm ứng.', 'warn');
+      showToast('Trình duyệt không hỗ trợ điều khiển bằng tay qua Camera. Hãy dùng chuột hoặc chạm tay.', 'warn');
       return false;
     }
 
@@ -285,7 +285,7 @@ const LabARCamera = {
       this.starting = false;
       const errName = lastErr && lastErr.name ? lastErr.name : '';
       if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-        showToast('Quyền truy cập Camera bị từ chối. Cho phép Camera trên thanh địa chỉ để dùng AR.', 'warn');
+        showToast('Chưa được cấp quyền mở Camera. Hãy cho phép Camera trên trình duyệt để dùng tay.', 'warn');
       } else {
         showToast('Không tìm thấy Camera hoặc Camera đang bận. Đã giữ chế độ Chuột.', 'warn');
       }
@@ -400,9 +400,9 @@ const LabARCamera = {
     this.resetHand();
     if (this.engineMode === 'cv_fallback') {
       this.calibratingUntil = performance.now() + 2800;
-      showToast('Đặt lòng bàn tay vào khung xanh giữa màn hình trong 3 giây để hiệu chuẩn!', 'info');
+      showToast('Đặt lòng bàn tay vào khung xanh giữa màn hình trong 3 giây để căn lại tay!', 'info');
     } else {
-      showToast('Đã hiệu chuẩn lại bộ lọc tay 1€!', 'info');
+      showToast('Đã căn chỉnh lại nhận diện bàn tay!', 'info');
     }
   },
 
@@ -418,7 +418,7 @@ const LabARCamera = {
       });
     }
     this.updateHUD();
-    showToast(this.modelComplexity === 1 ? 'AI 3D: Chính xác cao' : 'AI 3D: Chế độ nhẹ (mượt cho máy yếu)', 'info');
+    showToast(this.modelComplexity === 1 ? 'Độ nhạy nhận diện tay: Cao' : 'Độ nhạy nhận diện tay: Nhẹ (mượt cho máy yếu)', 'info');
   },
 
   async runMediaPipePump() {
@@ -442,7 +442,7 @@ const LabARCamera = {
                 minTrackingConfidence: 0.65
               });
               this.updateHUD();
-              showToast('Tự động chuyển AI 3D sang chế độ Nhẹ để giữ độ mượt.', 'info');
+              showToast('Tự động chuyển sang chế độ nhẹ để giữ độ mượt.', 'info');
             }
           } else {
             this.slowFrameCount = Math.max(0, this.slowFrameCount - 1);
@@ -1022,11 +1022,11 @@ const LabARCamera = {
     const precBtn = document.getElementById('arPrecisionBtn');
     if (engineEl) {
       engineEl.textContent = this.engineMode === 'mediapipe'
-        ? (this.modelComplexity === 1 ? 'AI 3D Cao' : 'AI 3D Nhẹ')
-        : (this.engineMode === 'cv_fallback' ? 'CV Offline' : 'AR Cam');
+        ? (this.modelComplexity === 1 ? 'Độ nhạy cao' : 'Chế độ nhẹ')
+        : (this.engineMode === 'cv_fallback' ? 'Tự nhận diện' : 'Camera tay');
     }
     if (precBtn) {
-      precBtn.textContent = this.modelComplexity === 1 ? 'AI: Cao' : 'AI: Nhẹ';
+      precBtn.textContent = this.modelComplexity === 1 ? 'Độ nhạy: Cao' : 'Độ nhạy: Nhẹ';
     }
     if (!statusEl) return;
     if (customStatus) {
@@ -1035,7 +1035,7 @@ const LabARCamera = {
     }
     const h = this.hand;
     if (!this.active) {
-      statusEl.textContent = 'Camera AR đang tắt';
+      statusEl.textContent = 'Camera tay đang tắt';
       return;
     }
     if (!h.active) {

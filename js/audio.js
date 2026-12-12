@@ -7,6 +7,22 @@
 const LabAudio = {
   ctx: null,
   enabled: true,
+  bgmEnabled: true,
+  bgmVolume: 0.03,
+  bgmAudio: null,
+  bgmIndex: 0,
+  bgmTracks: [
+    { title: 'música noturna', artist: 'ShibayanRecords', src: 'assets/bgm/musica_noturna.mp3' },
+    { title: 'ふじやま、登るけぇのぉ', artist: 'ShibayanRecords', src: 'assets/bgm/fujiyama.mp3' },
+    { title: 'さかさまバブル', artist: 'ShibayanRecords', src: 'assets/bgm/sakasama_bubble.mp3' },
+    { title: 'First note', artist: 'ShibayanRecords', src: 'assets/bgm/first_note.mp3' },
+    { title: 'sunset chant', artist: 'ShibayanRecords feat. 3L', src: 'assets/bgm/sunset_chant.mp3' },
+    { title: 'I Wish That I Could Fall', artist: 'Instrumental', src: 'assets/bgm/i_wish_that_i_could_fall.mp3' },
+    { title: 'Border of a Wood', artist: 'Daniel · Lo-fi', src: 'assets/bgm/border_of_a_wood.mp3' },
+    { title: 'Time Flies', artist: 'Daniel · Lo-fi', src: 'assets/bgm/time_flies.mp3' }
+  ],
+  onBgmChange: null,
+  onBgmTime: null,
   buffers: {},
   loadingStarted: false,
   sharedNoiseBuf: null,
@@ -52,7 +68,7 @@ const LabAudio = {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-      if (!this.loadingStarted) {
+      if (!this.loadingStarted || (!this.preloadBusy && Object.keys(this.buffers).length === 0)) {
         this.loadingStarted = true;
         this.preloadAll();
       }
@@ -60,15 +76,25 @@ const LabAudio = {
   },
 
   preloadAll() {
-    if (!this.ctx) return;
-    Object.entries(this.manifest).forEach(([key, url]) => {
+    if (!this.ctx || this.preloadBusy) return;
+    const entries = Object.entries(this.manifest);
+    this.preloadBusy = true;
+    let remaining = entries.length;
+    entries.forEach(([key, url]) => {
+      if (this.buffers[key]) {
+        if (--remaining === 0) this.preloadBusy = false;
+        return;
+      }
       fetch(url)
         .then(res => (res.ok ? res.arrayBuffer() : null))
         .then(ab => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
         .then(audioBuf => {
           if (audioBuf) this.buffers[key] = audioBuf;
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (--remaining === 0) this.preloadBusy = false;
+        });
     });
   },
 
@@ -335,5 +361,111 @@ const LabAudio = {
     this.setFlame(false);
     this.setFizz(false);
     this.setPour(false);
+  },
+
+  // --- Gentle Background Music Playlist (streamed HTMLAudioElement, zero RAM overhead) ---
+  getCurrentTrack() {
+    return this.bgmTracks[this.bgmIndex] || this.bgmTracks[0];
+  },
+
+  _notifyBgmChange() {
+    if (typeof this.onBgmChange === 'function') {
+      try { this.onBgmChange(this.getCurrentTrack(), this.bgmIndex, this.bgmTracks.length); } catch (e) {}
+    }
+  },
+
+  _ensureBgmEl() {
+    if (!this.bgmAudio) {
+      const a = new Audio(this.getCurrentTrack().src);
+      a.loop = false;
+      a.preload = 'none';
+      a.volume = Math.max(0, Math.min(1, this.bgmVolume));
+      a.addEventListener('ended', () => {
+        if (this.bgmEnabled) this.nextTrack(true);
+      });
+      a.addEventListener('play', () => this._notifyBgmChange());
+      a.addEventListener('pause', () => this._notifyBgmChange());
+      a.addEventListener('timeupdate', () => {
+        if (typeof this.onBgmTime === 'function') {
+          try { this.onBgmTime(a.currentTime || 0, a.duration || 0); } catch (e) {}
+        }
+      });
+      this.bgmAudio = a;
+    }
+    return this.bgmAudio;
+  },
+
+  isBgmPlaying() {
+    return !!(this.bgmEnabled && this.bgmAudio && !this.bgmAudio.paused);
+  },
+
+  ensureBgmStarted() {
+    if (!this.bgmEnabled) return;
+    try {
+      const a = this._ensureBgmEl();
+      const targetSrc = this.getCurrentTrack().src;
+      if (a.error || a.networkState === 3) {
+        a.src = targetSrc;
+        a.load();
+      }
+      a.volume = Math.max(0, Math.min(1, this.bgmVolume));
+      if (a.paused) {
+        const p = a.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (e) {}
+  },
+
+  playTrack(idx, autoPlay = true) {
+    const len = this.bgmTracks.length;
+    if (!len) return;
+    this.bgmIndex = ((idx % len) + len) % len;
+    const track = this.getCurrentTrack();
+    try {
+      const a = this._ensureBgmEl();
+      a.src = track.src;
+      a.currentTime = 0;
+      a.volume = Math.max(0, Math.min(1, this.bgmVolume));
+      if (autoPlay && this.bgmEnabled) {
+        const p = a.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (e) {}
+    this._notifyBgmChange();
+  },
+
+  nextTrack(autoPlay = true) {
+    this.playTrack(this.bgmIndex + 1, autoPlay);
+  },
+
+  seekBgm(sec) {
+    try {
+      const a = this._ensureBgmEl();
+      if (Number.isFinite(sec)) a.currentTime = Math.max(0, sec);
+    } catch (e) {}
+  },
+
+  prevTrack(autoPlay = true) {
+    this.playTrack(this.bgmIndex - 1, autoPlay);
+  },
+
+  setBgmEnabled(on) {
+    this.bgmEnabled = !!on;
+    try {
+      if (this.bgmEnabled) {
+        this.ensureBgmStarted();
+      } else if (this.bgmAudio && !this.bgmAudio.paused) {
+        this.bgmAudio.pause();
+      }
+    } catch (e) {}
+    this._notifyBgmChange();
+  },
+
+  setBgmVolume(vol) {
+    const v = Math.max(0, Math.min(1, Number(vol) || 0));
+    this.bgmVolume = v;
+    if (this.bgmAudio) {
+      this.bgmAudio.volume = v;
+    }
   }
 };

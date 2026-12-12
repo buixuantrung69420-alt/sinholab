@@ -6,7 +6,7 @@
      spirit lamp, slender lab thermometer, watch glass + litmus, hot beaker
    ========================================================================== */
 
-const FONT = "'Samsung Sans', 'Be Vietnam Pro', -apple-system, sans-serif";
+const FONT = "'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif";
 
 // Framerate-independent smooth exponential damping (identical feel on 60Hz & 120Hz!)
 function damp(current, target, lambda, dt) {
@@ -338,34 +338,36 @@ function drawReagentBottle(ctx, b, opts, isDark) {
     ctx.beginPath(); ctx.moveTo(28, yy); ctx.lineTo(idx % 2 === 0 ? 35 : 33, yy); ctx.stroke();
   });
 
-  // Realistic wrapped lab paper label
-  const lblG = ctx.createLinearGradient(-32, 0, 32, 0);
+  // Realistic wrapped lab paper label (enlarged for crisp chemical formulas like CH₃COOH, C₂H₅OH)
+  const lblG = ctx.createLinearGradient(-35, 0, 35, 0);
   lblG.addColorStop(0, '#ebe8df');
   lblG.addColorStop(0.2, '#fcfbf7');
   lblG.addColorStop(0.8, '#faf8f2');
   lblG.addColorStop(1, '#e6e2d8');
   ctx.fillStyle = lblG;
-  roundRect(ctx, -32, -10, 64, 54, 4, true, false);
-  ctx.strokeStyle = 'rgba(100,116,139,0.26)';
-  ctx.lineWidth = 0.9;
-  roundRect(ctx, -32, -10, 64, 54, 4, false, true);
+  roundRect(ctx, -35, -15, 70, 62, 4.5, true, false);
+  ctx.strokeStyle = 'rgba(100,116,139,0.28)';
+  ctx.lineWidth = 0.95;
+  roundRect(ctx, -35, -15, 70, 62, 4.5, false, true);
 
   // Color-coded top stripe
   ctx.fillStyle = accent;
-  roundRect(ctx, -32, -10, 64, 6.5, 2.5, true, false);
-
-  ctx.fillStyle = '#0f172a';
-  ctx.font = `800 ${labelMain.length > 9 ? 9 : 10.5}px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(labelMain, 0, 12);
+  roundRect(ctx, -35, -15, 70, 6.5, 2.5, true, false);
 
   ctx.fillStyle = '#334155';
-  ctx.font = `700 ${formula.length > 10 ? 8 : 10.2}px ${FONT}`;
-  ctx.fillText(formula, 0, 26);
+  const mainSz = labelMain.length > 10 ? 9.5 : (labelMain.length > 8 ? 10.5 : 11.5);
+  ctx.font = `800 ${mainSz}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(labelMain, 0, 7);
 
-  ctx.fillStyle = '#64748b';
-  ctx.font = `600 8px ${FONT}`;
-  ctx.fillText(subNote, 0, 38);
+  ctx.fillStyle = '#0f172a';
+  const formSz = formula.length > 12 ? 9.5 : (formula.length > 8 ? 11.2 : 13);
+  ctx.font = `800 ${formSz}px ${FONT}`;
+  ctx.fillText(formula, 0, 25);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = `700 9.5px ${FONT}`;
+  ctx.fillText(subNote, 0, 40);
 
   // Rolled neck ring & screw threads (visible when open)
   ctx.fillStyle = amber ? 'rgba(217,119,6,0.62)' : (isDark ? 'rgba(226,232,240,0.38)' : 'rgba(255,255,255,0.88)');
@@ -414,6 +416,27 @@ function drawReagentBottle(ctx, b, opts, isDark) {
 function drawPorcelainDish(ctx, d, isDark) {
   ctx.save();
   ctx.translate(d.x, d.y);
+
+  // Spilled ethanol puddle on bench around the porcelain dish when overflowing!
+  if (d.spillMl > 0.02) {
+    const rx = 68 + d.spillMl * 42;
+    const ry = 13 + d.spillMl * 7;
+    const spG = ctx.createRadialGradient(0, 30, 18, 0, 30, rx);
+    if (d.burning) {
+      spG.addColorStop(0, 'rgba(251, 146, 60, 0.72)');
+      spG.addColorStop(0.65, 'rgba(239, 68, 68, 0.45)');
+      spG.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    } else {
+      spG.addColorStop(0, 'rgba(186, 230, 253, 0.76)');
+      spG.addColorStop(0.7, 'rgba(125, 211, 252, 0.44)');
+      spG.addColorStop(1, 'rgba(125, 211, 252, 0)');
+    }
+    ctx.fillStyle = spG;
+    ctx.beginPath();
+    ctx.ellipse(0, 30, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   drawContactShadow(ctx, 0, 31, 68, 12, false);
 
   // Subtle foot ring base
@@ -501,10 +524,36 @@ function drawPorcelainDish(ctx, d, isDark) {
     }
   }
 
-  // Clean pill readout below dish
-  if (d.ml > 0.05) {
-    const warn = d.ml > 1.8;
-    drawReadoutPill(ctx, 0, 50, d.ml.toFixed(1) + ' mL', warn ? 'danger' : 'normal', isDark);
+  // Overflowing streams dripping over the rim when dish is overfilled
+  if (d.overflowing) {
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-66, -10); ctx.quadraticCurveTo(-72, 12, -62, 30);
+    ctx.moveTo(65, -9); ctx.quadraticCurveTo(70, 12, 60, 30);
+    ctx.stroke();
+  }
+
+  // Clean pill readout below dish (always shows exact target mL when configured)
+  if (d.targetMl > 0 || d.ml > 0.05) {
+    if (d.spillMl > 0.05) {
+      const totalShown = d.ml + d.spillMl;
+      const lbl = d.targetMl > 0 ? `Tràn (${totalShown.toFixed(1)} / ${d.targetMl.toFixed(1)} mL)` : `Tràn (${totalShown.toFixed(1)} mL)`;
+      drawReadoutPill(ctx, 0, 50, lbl, 'danger', isDark, 134);
+    } else if (d.targetMl > 0) {
+      const t = d.targetMl;
+      const overDanger = d.ml > 1.8;
+      const inZone = !d.burning && d.ml >= t - 0.2 && d.ml <= t + 0.35;
+      const slightlyHigh = !d.burning && d.ml > t + 0.35 && d.ml <= 1.8;
+      const mode = overDanger ? 'danger' : (inZone ? 'success' : (slightlyHigh ? 'warn' : 'normal'));
+      const suffix = overDanger ? ' · Quá mức!' : (inZone ? ' ✓' : '');
+      const lbl = `${d.ml.toFixed(1)} / ${t.toFixed(1)} mL${suffix}`;
+      drawReadoutPill(ctx, 0, 50, lbl, mode, isDark, 108);
+    } else {
+      const warn = d.ml > 1.8;
+      drawReadoutPill(ctx, 0, 50, `${d.ml.toFixed(1)} mL`, warn ? 'danger' : 'normal', isDark, 72);
+    }
   }
   ctx.restore();
 }
@@ -1125,7 +1174,7 @@ function drawTestTubeContents(ctx, tu, isDark) {
     }
   }
 
-  // Silver Mirror metallic Ag coating (Bài 29!)
+    // Silver Mirror metallic Ag coating (Bài 29!)
   if (tu.silverMirror > 0.01) {
     const sm = Math.min(1, tu.silverMirror);
     const mirrorH = Math.min(120, Math.max(66, (tu.ml || 2.5) * (tu.pxPerMl || 28) + 14));
@@ -1144,6 +1193,27 @@ function drawTestTubeContents(ctx, tu, isDark) {
     const glintY = mTop + ((Math.sin(performance.now() * 0.002) * 0.5 + 0.5) * (mirrorH - 22));
     ctx.fillStyle = `rgba(255,255,255,${0.45 * sm})`;
     ctx.fillRect(-18, glintY, 36, 9);
+  }
+
+  // Separated Ethyl Acetate Ester Layer floating on top (Bài 27 - Phép thử 6!)
+  if (tu.esterLayer > 0.01 && tu.ml > 0.4) {
+    const el = Math.min(1, tu.esterLayer);
+    const liqH = Math.min(176, tu.ml * (tu.pxPerMl || 28));
+    const topY = 86 - liqH;
+    const layerH = Math.max(10, 22 * el);
+    const eg = ctx.createLinearGradient(0, topY, 0, topY + layerH);
+    eg.addColorStop(0, `rgba(254, 240, 138, ${0.84 * el})`);
+    eg.addColorStop(1, `rgba(245, 158, 11, ${0.58 * el})`);
+    ctx.fillStyle = eg;
+    ctx.fillRect(-19, topY, 38, layerH);
+
+    // Crisp phase-separation meniscus line between upper ester & lower aqueous layer
+    ctx.strokeStyle = `rgba(217, 119, 6, ${0.85 * el})`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-18, topY + layerH);
+    ctx.lineTo(18, topY + layerH);
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -1183,9 +1253,50 @@ function drawTestTubeContents(ctx, tu, isDark) {
   // Fine calibration ticks
   ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.34)' : 'rgba(71,85,105,0.28)';
   ctx.lineWidth = 0.9;
+  const pxPerMl = tu.pxPerMl || 28;
   for (let m = 1; m <= 5; m++) {
-    const my = 84 - m * 28;
+    const my = 84 - m * pxPerMl;
+    if (my < -90) break;
     ctx.beginPath(); ctx.moveTo(9, my); ctx.lineTo(15, my); ctx.stroke();
+  }
+
+  // Exact target volume dashed fill-line & label on tube wall
+  if (tu.targetMl > 0) {
+    const ty = Math.max(-88, 86 - tu.targetMl * pxPerMl);
+    const reached = tu.ml >= tu.targetMl - 0.22 && tu.ml <= tu.targetMl + 0.45;
+    const over = tu.ml > tu.targetMl + 0.45;
+    const lineCol = over ? '#f59e0b' : (reached ? '#10b981' : '#0284c7');
+    ctx.save();
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(-18, ty);
+    ctx.lineTo(22, ty);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const tagTxt = tu.targetTag || `${Number(tu.targetMl.toFixed(1))} mL`;
+    ctx.font = `800 9.5px ${FONT}`;
+    const tw = ctx.measureText(tagTxt).width + 10;
+    ctx.fillStyle = reached ? 'rgba(5,150,105,0.92)' : (over ? 'rgba(217,119,6,0.92)' : 'rgba(2,132,199,0.90)');
+    roundRect(ctx, 23, ty - 8, tw, 16, 5, true, false);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(tagTxt, 23 + tw * 0.5, ty + 3.2);
+    ctx.restore();
+  }
+
+  // Optional tube identification collar tag (e.g. "Ống 1", "Ống 2" in Bài 29 TN2)
+  if (tu.tagText) {
+    ctx.save();
+    ctx.fillStyle = tu.tagColor || '#0284c7';
+    roundRect(ctx, -19, -78, 38, 15, 4, true, false);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 8.5px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(tu.tagText, 0, -67.5);
+    ctx.restore();
   }
 }
 
@@ -1255,10 +1366,22 @@ function drawTestTubeInRack(ctx, tu, isDark, showVolume = true) {
     drawReadoutPill(ctx, 56, 56, Math.round(tu.temp) + '°C', tu.temp >= 62 ? 'hot' : 'normal', isDark, 56);
   }
 
-  // Volume readout pill
-  if (showVolume && tu.ml > 0.08) {
-    const full = tu.ml >= 6.2;
-    drawReadoutPill(ctx, 0, 136, full ? 'Tràn (>6 mL)' : (Math.min(6, tu.ml).toFixed(1) + ' mL'), full ? 'warn' : 'normal', isDark, full ? 96 : 74);
+  // Volume readout pill (supports exact target progress X.X / Y.Y mL or custom step readout)
+  if (showVolume) {
+    if (tu.volumeLabel) {
+      drawReadoutPill(ctx, 0, 136, tu.volumeLabel, tu.volumeMode || 'normal', isDark, 108);
+    } else if (tu.ml >= 6.2) {
+      drawReadoutPill(ctx, 0, 136, 'Tràn (>6 mL)', 'danger', isDark, 102);
+    } else if (tu.targetMl > 0) {
+      const t = tu.targetMl;
+      const inZone = tu.ml >= t - 0.25 && tu.ml <= t + 0.45;
+      const over = tu.ml > t + 0.45;
+      const mode = inZone ? 'success' : (over ? 'warn' : 'normal');
+      const lbl = `${Math.min(6, tu.ml).toFixed(1)} / ${t.toFixed(1)} mL${inZone ? ' ✓' : ''}`;
+      drawReadoutPill(ctx, 0, 136, lbl, mode, isDark, 106);
+    } else if (tu.ml > 0.08) {
+      drawReadoutPill(ctx, 0, 136, Math.min(6, tu.ml).toFixed(1) + ' mL', 'normal', isDark, 74);
+    }
   }
   ctx.restore();
 }
@@ -1699,6 +1822,14 @@ function drawParticlesFast(ctx, particles) {
       ctx.fillStyle = pt.color || '#34d399';
       ctx.fillRect(-pt.size * 0.65, -pt.size * 0.35, pt.size * 1.3, pt.size * 0.7);
       ctx.restore();
+    } else if (pt.type === 'aroma') {
+      ctx.save();
+      ctx.strokeStyle = pt.color || 'rgba(245, 158, 11, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else if (pt.type === 'glassShard') {
       ctx.save();
       ctx.translate(pt.x, pt.y);
@@ -1757,5 +1888,46 @@ function drawTooltip(ctx, tip, isDark, vw) {
   ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
   ctx.textAlign = 'center';
   ctx.fillText(tip.text, x + w * 0.5, y + 17.5);
+  ctx.restore();
+}
+
+// Glass rod with hanging limewater Ca(OH)2 droplet to detect CO2 gas (Bài 27 - Phép thử 5)
+function drawLimewaterRod(ctx, rod, isDark) {
+  ctx.save();
+  ctx.translate(rod.x, rod.y);
+  drawContactShadow(ctx, 0, 15, 52, 4.5, false);
+
+  const g = ctx.createLinearGradient(0, -3.5, 0, 3.5);
+  g.addColorStop(0, isDark ? 'rgba(241,245,249,0.68)' : 'rgba(255,255,255,0.95)');
+  g.addColorStop(0.5, isDark ? 'rgba(148,163,184,0.38)' : 'rgba(226,232,240,0.75)');
+  g.addColorStop(1, isDark ? 'rgba(100,116,139,0.52)' : 'rgba(148,163,184,0.58)');
+  ctx.fillStyle = g;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.58)' : 'rgba(100,116,139,0.45)';
+  ctx.lineWidth = 1.1;
+  roundRect(ctx, -56, -3, 112, 6, 3, true, true);
+
+  // Hanging Ca(OH)2 droplet at left tip (-53, 6): clear -> chalky white CaCO3 precipitate!
+  const tb = Math.max(0, Math.min(1, rod.turbidity || 0));
+  ctx.save();
+  ctx.translate(-53, 6.5);
+  ctx.fillStyle = tb > 0.1
+    ? `rgba(${Math.round(220 + tb * 35)}, ${Math.round(235 + tb * 20)}, 255, ${0.48 + tb * 0.48})`
+    : 'rgba(186, 230, 253, 0.62)';
+  ctx.strokeStyle = tb > 0.35 ? 'rgba(255,255,255,0.95)' : 'rgba(125,211,252,0.85)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(0, -4.5);
+  ctx.bezierCurveTo(5.5, 0, 5.5, 7.5, 0, 7.5);
+  ctx.bezierCurveTo(-5.5, 7.5, -5.5, 0, 0, -4.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  if (tb >= 0.65) {
+    drawReadoutPill(ctx, 0, 32, 'Ca(OH)₂ vẩn đục (CO₂)', 'success', isDark, 146);
+  } else {
+    drawReadoutPill(ctx, 0, 32, 'Đũa nhúng Ca(OH)₂', 'normal', isDark, 128);
+  }
   ctx.restore();
 }

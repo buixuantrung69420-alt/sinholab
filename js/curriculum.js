@@ -1,6 +1,6 @@
 /* ==========================================================================
-   SinHoLab v2.0 — Curriculum, Knowledge Base, Easter Eggs & Quiz Bank
-   Aligned with KHTN 9 Kết nối tri thức (Bài 26, Bài 27, Bài 29)
+   SinHoLab v2.3 — Dữ liệu Chương trình THCS (Lớp 6–9) & Kiến thức KHTN 9
+   Bám sát 100% tài liệu "Tổng hợp thí nghiệm hóa học KHTN 9 Kết nối tri thức"
    ========================================================================== */
 
 const SVG_ICONS = {
@@ -15,6 +15,7 @@ const SVG_ICONS = {
   info: `<svg width="18" height="18" style="color:var(--accent);flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>`,
   warn: `<svg width="18" height="18" style="color:var(--amber);flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
   shield: `<svg width="18" height="18" style="color:var(--accent);flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`,
+  bulb: `<svg width="18" height="18" style="color:var(--amber);flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"></path></svg>`,
   arrowRight: `<svg width="15" height="15" style="flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`
 };
 
@@ -26,135 +27,243 @@ function getCryingCharacterSketchSVG() {
 }
 
 // =========================================================================
-// EASTER EGGS / ACHIEVEMENTS (13 TOTAL ACROSS BÀI 26, BÀI 27, BÀI 29)
+// MẸO AN TOÀN & ĐIỀU THÚ VỊ (16 TÌNH HUỐNG TRONG BÀI 26, BÀI 27, BÀI 29)
 // =========================================================================
 const EASTER_EGGS = [
-  // Bài 26 (8)
+  // Bài 26 (9)
   {
-    id: 'lighter_in_fire', lesson: 'Bài 26',
-    title: 'Pháo hoa bất đắc dĩ',
-    hint: 'Bài 26 (TN1): Đưa bật lửa vào bát cồn đang cháy thì sao?',
-    desc: 'Bình gas nén gặp nhiệt độ cao sẽ tăng áp suất đột ngột và phát nổ rất nguy hiểm.'
+    id: 'lighter_in_fire', lesson: 'Bài 26', isHazard: true,
+    title: 'Nguy cơ nổ bật lửa gas',
+    hint: 'Bài 26 (TN 1): Đưa bật lửa vào bát cồn đang cháy thì sao?',
+    desc: 'Bật lửa gặp nhiệt độ cao sẽ làm khí gas bên trong nóng lên đột ngột và phát nổ rất nguy hiểm. Khi đốt cồn luôn dùng que đóm dài.'
   },
   {
-    id: 'pour_on_fire', lesson: 'Bài 26',
-    title: 'Đổ thêm dầu vào lửa',
-    hint: 'Bài 26 (TN1): Thử rót thêm cồn khi bát sứ đang bốc cháy...',
-    desc: 'Hơi cồn bốc lên gặp ngọn lửa sẽ cháy lan ngược thẳng vào miệng chai cồn!'
+    id: 'pour_on_fire', lesson: 'Bài 26', isHazard: true,
+    title: 'Cháy lan ngược vào chai cồn',
+    hint: 'Bài 26 (TN 1): Rót thêm cồn khi bát sứ đang bốc cháy...',
+    desc: 'Tuyệt đối không rót thêm cồn khi đang có lửa: hơi cồn bốc lên sẽ dẫn ngọn lửa cháy ngược thẳng vào chai cồn!'
   },
   {
-    id: 'crack_thermo', lesson: 'Bài 26',
-    title: 'Quá tải thủy tinh',
-    hint: 'Bài 26 (TN1): Nhiệt kế chỉ đo tối đa 100°C, nếu hơ trực tiếp lửa bật lửa?',
-    desc: 'Bầu nhiệt kế vượt ngưỡng 100°C làm chất lỏng giãn nở quá mức và nổ vỡ ống thủy tinh.'
+    id: 'crack_thermo', lesson: 'Bài 26', isHazard: true,
+    title: 'Vỡ nhiệt kế do quá nóng',
+    hint: 'Bài 26 (TN 1): Nhiệt kế chỉ đo tối đa 100°C, nếu hơ trực tiếp trên lửa?',
+    desc: 'Vượt quá 100°C làm chất lỏng bên trong nhiệt kế giãn nở quá mức và làm vỡ ống thủy tinh.'
   },
   {
-    id: 'alcohol_neck_flash', lesson: 'Bài 26',
-    title: 'Chớp xanh miệng chai',
-    hint: 'Bài 26: Chai cồn mở nắp mà đưa lửa lại sát miệng chai...',
-    desc: 'Hơi cồn thoát ra từ miệng chai đang mở bắt lửa chớp xanh ngay lập tức. Hãy luôn đậy nắp ngay sau khi rót.'
+    id: 'alcohol_neck_flash', lesson: 'Bài 26', isHazard: true,
+    title: 'Bắt lửa hơi cồn ở miệng chai',
+    hint: 'Bài 26: Chai cồn mở nắp mà đưa lửa lại gần miệng chai...',
+    desc: 'Ethylic alcohol dễ bay hơi; hơi cồn thoát ra ở miệng chai đang mở sẽ bắt lửa ngay lập tức. Hãy đậy nắp ngay sau khi rót xong.'
   },
   {
-    id: 'sodium_oil_flare', lesson: 'Bài 26',
-    title: 'Dầu hỏa bùng cháy',
-    hint: 'Bài 26 (TN2): Lọ Natri mở nắp chứa dầu hỏa — thử đưa lửa lại gần?',
-    desc: 'Dầu hỏa bảo quản Natri rất dễ bắt lửa khi tiếp xúc nguồn nhiệt hoặc que đóm cháy!'
+    id: 'sodium_oil_flare', lesson: 'Bài 26', isHazard: true,
+    title: 'Dầu hỏa ngâm natri bốc cháy',
+    hint: 'Bài 26 (TN 2): Lọ natri mở nắp có dầu hỏa — thử đưa lửa lại gần?',
+    desc: 'Kim loại natri (Na) được ngâm trong dầu hỏa để tránh hơi ẩm không khí; dầu hỏa rất dễ bốc cháy nếu gặp lửa!'
   },
   {
-    id: 'dry_tube_clink', lesson: 'Bài 26',
-    title: 'Tiếng keng chờ đợi',
-    hint: 'Bài 26 (TN2): Thả mẩu Natri vào ống nghiệm khi chưa có cồn...',
-    desc: 'Keng! Không có ethylic alcohol, mẩu Natri chỉ nằm im dưới đáy ống nghiệm khô.'
+    id: 'dry_tube_clink', lesson: 'Bài 26', isHazard: false,
+    title: 'Ống nghiệm khô chưa có cồn',
+    hint: 'Bài 26 (TN 2): Thả mẩu natri vào ống nghiệm khi chưa rót cồn...',
+    desc: 'Chưa có ethylic alcohol tuyệt đối bên trong nên mẩu natri (Na) chỉ nằm yên dưới đáy ống nghiệm khô.'
   },
   {
-    id: 'tube_alcohol_overflow', lesson: 'Bài 26',
-    title: 'Tràn ly cồn khan',
-    hint: 'Bài 26 (TN2): Thử dốc chai cồn khan quá lâu vào ống nghiệm?',
-    desc: 'Ống nghiệm chỉ chứa tối đa ~6 mL. Rót quá tay làm cồn khan tràn qua miệng ống ra mặt bàn!'
+    id: 'tube_alcohol_overflow', lesson: 'Bài 26', isHazard: true,
+    title: 'Rót quá đầy ống nghiệm',
+    hint: 'Bài 26 (TN 2): Dốc chai cồn tuyệt đối quá lâu vào ống nghiệm?',
+    desc: 'Chỉ nên lấy đúng khoảng 5 mL theo sách giáo khoa. Rót quá đầy sẽ làm cồn tràn ra mặt bàn rất dễ cháy.'
   },
   {
-    id: 'tube_heated_boil', lesson: 'Bài 26',
-    title: 'Đun nóng xúc tác',
-    hint: 'Bài 26 (TN2): Hơ bật lửa dưới đáy ống nghiệm chứa cồn khan...',
-    desc: 'Nhiệt độ gần 78°C làm cồn sôi sục, tăng tốc phản ứng với Natri và dễ cháy hơi cồn ở miệng ống.'
+    id: 'tube_heated_boil', lesson: 'Bài 26', isHazard: true,
+    title: 'Cồn sôi nhanh ở 78,3 °C',
+    hint: 'Bài 26 (TN 2): Hơ lửa dưới đáy ống nghiệm đang chứa cồn...',
+    desc: 'Ethylic alcohol sôi rất sớm (78,3 °C) nên bốc hơi mạnh ra miệng ống và dễ bắt lửa. Phản ứng với natri không cần đun nóng.'
   },
   {
-    id: 'bench_alcohol_spill', lesson: 'Bài 26',
-    title: 'Vũng cồn khan trên mặt bàn',
-    hint: 'Bài 26 (TN2): Mở nắp chai cồn khan rồi dốc đổ trực tiếp ra mặt bàn...',
-    desc: 'Cồn khan bay hơi rất nhanh và cực kỳ dễ bắt lửa lan rộng trên mặt bàn thí nghiệm!'
+    id: 'bench_alcohol_spill', lesson: 'Bài 26', isHazard: true,
+    title: 'Tràn cồn ra mặt bàn',
+    hint: 'Bài 26: Đổ cồn tràn bát sứ hoặc đổ lệch ra mặt bàn...',
+    desc: 'Vũng cồn đổ ra bàn bay hơi rất nhanh và sẽ bùng cháy lan rộng nếu gần nguồn lửa.'
   },
-  // Bài 27 (3)
+  // Bài 27 (4)
   {
-    id: 'cuo_no_heat', lesson: 'Bài 27',
-    title: 'Kiên nhẫn hay đun nhẹ?',
-    hint: 'Bài 27 (Phép thử 3): Cho CuO vào acetic acid mà quên đun nóng...',
-    desc: 'Ở nhiệt độ thường, bột CuO phản ứng với acetic acid rất chậm! Cần hơ nhẹ trên ngọn lửa đèn cồn để dung dịch chuyển xanh rõ rệt.'
-  },
-  {
-    id: 'phenolph_in_acid', lesson: 'Bài 27',
-    title: 'Vô hình trong acid',
-    hint: 'Bài 27 (Phép thử 4): Nhỏ phenolphthalein khi trong ống chưa có NaOH (hoặc chỉ có acid)...',
-    desc: 'Phenolphthalein chỉ chuyển hồng trong môi trường kiềm (base như NaOH), còn trong môi trường acid hoặc trung tính thì vẫn không màu!'
+    id: 'cuo_no_heat', lesson: 'Bài 27', isHazard: false,
+    title: 'Cần đun nhẹ để CuO tan nhanh',
+    hint: 'Bài 27 (Phép thử 3): Cho bột CuO vào acetic acid mà chưa đun nóng...',
+    desc: 'Ở nhiệt độ thường, bột CuO phản ứng rất chậm. Khi đun nhẹ trên đèn cồn, bột đen tan dần tạo dung dịch màu xanh lam.'
   },
   {
-    id: 'acid_excess_fizz', lesson: 'Bài 27',
-    title: 'Bí quyết tẩy cặn ấm nước',
-    hint: 'Bài 27 (Phép thử 5): Hòa tan hoàn toàn đá vôi CaCO₃ bằng acetic acid...',
-    desc: 'Giấm ăn (chứa acetic acid) phản ứng hòa tan lớp cặn CaCO₃ bám lâu ngày trong ấm đun nước thành muối tan và khí CO₂!'
-  },
-  // Bài 29 (2)
-  {
-    id: 'silver_no_nh3', lesson: 'Bài 29',
-    title: 'Thiếu thuốc thử Tollens',
-    hint: 'Bài 29: Thử cho glucose vào AgNO₃ khi chưa hòa tan kết tủa bằng NH₃...',
-    desc: 'Cần thêm từ từ NH₃ 5% để hòa tan hoàn toàn kết tủa nâu xám Ag₂O tạo phức [Ag(NH₃)₂]OH trước khi tráng bạc!'
+    id: 'phenolph_in_acid', lesson: 'Bài 27', isHazard: false,
+    title: 'Phenolphthalein cần gặp base NaOH mới hóa hồng',
+    hint: 'Bài 27 (Phép thử 4): Nhỏ phenolphthalein khi trong ống chưa có NaOH...',
+    desc: 'Phenolphthalein chỉ chuyển sang màu hồng khi gặp dung dịch base (như NaOH), còn khi chưa có NaOH sẽ không đổi màu.'
   },
   {
-    id: 'silver_mirror_master', lesson: 'Bài 29',
-    title: 'Nghệ nhân tráng gương',
-    hint: 'Bài 29: Đun cách thủy ống nghiệm trong cốc nước nóng 70–80°C đủ 5 phút...',
-    desc: 'Thành ống nghiệm đã phủ lớp bạc kim loại (Ag) sáng bóng như gương — đây chính là nguyên lý sản xuất gương soi và ruột phích!'
+    id: 'acid_excess_fizz', lesson: 'Bài 27', isHazard: false,
+    title: 'Cách dùng giấm ăn tẩy cặn ấm đun nước',
+    hint: 'Bài 27 (Phép thử 5): Hòa tan hết đá vôi CaCO₃ trong acetic acid...',
+    desc: 'Giấm ăn có chứa acetic acid nên hòa tan được lớp cặn đá vôi CaCO₃ bám ở đáy và thành ấm đun nước.'
+  },
+  {
+    id: 'ester_no_h2so4', lesson: 'Bài 27', isHazard: false,
+    title: 'Cần vài giọt H₂SO₄ đặc làm xúc tác',
+    hint: 'Bài 27 (Mục 6): Đun rượu với acetic acid khi chưa nhỏ H₂SO₄ đặc...',
+    desc: 'Phản ứng tạo mùi thơm ester cần vài giọt H₂SO₄ đặc làm xúc tác và đun nóng mới tạo ra mùi thơm rõ rệt.'
+  },
+  // Bài 29 (3)
+  {
+    id: 'silver_no_nh3', lesson: 'Bài 29', isHazard: false,
+    title: 'Chưa nhỏ đủ NH₃ để kết tủa tan hết',
+    hint: 'Bài 29 (TN 1): Cho glucose vào khi chưa nhỏ đủ NH₃ 5%...',
+    desc: 'Phải nhỏ từ từ NH₃ 5% và lắc đều đến khi kết tủa tan hoàn toàn thành dung dịch trong suốt rồi mới thêm glucose 10%.'
+  },
+  {
+    id: 'silver_shake_disturb', lesson: 'Bài 29', isHazard: false,
+    title: 'Phải để yên ống nghiệm trong nước nóng',
+    hint: 'Bài 29 (TN 1): Nhấc hoặc lắc ống nghiệm khi bạc đang bám lên thành ống...',
+    desc: 'Sách giáo khoa lưu ý đặt ống nghiệm vào cốc nước nóng (70–80 °C) và để yên khoảng 5 phút để bạc bám đều thành lớp gương sáng.'
+  },
+  {
+    id: 'silver_mirror_master', lesson: 'Bài 29', isHazard: false,
+    title: 'Tráng gương bạc thành công',
+    hint: 'Bài 29 (TN 1): Ngâm ống nghiệm trong nước nóng 70–80 °C cho đến khi phủ kín gương bạc...',
+    desc: 'Lớp bạc kim loại sáng bóng bám đều lên thành ống nghiệm — đây là cách ứng dụng glucose để tráng gương soi!'
   }
 ];
 
 // =========================================================================
-// CURRICULUM METADATA (BÀI 26, BÀI 27, BÀI 29 ALL READY!)
+// CHƯƠNG TRÌNH KHTN THCS (LỚP 6 – 9 · KẾT NỐI TRI THỨC)
+// Bám sát 100% file "Thí_Nghiệm_Hóa_Học_9.docx" (9 bài thực hành = 14 TN, 10 bài lý thuyết)
 // =========================================================================
 const CURRICULUM = {
+  grades: [
+    {
+      grade: 6,
+      label: 'Lớp 6',
+      status: 'wip',
+      title: 'Khoa học tự nhiên 6 (Đang phát triển)',
+      subtitle: 'Các thí nghiệm tách chất, hỗn hợp, dung dịch và oxygen trong không khí đang được xây dựng.',
+      topics: [
+        'Làm quen với dụng cụ đo và quy tắc an toàn phòng thực hành',
+        'Tách chất ra khỏi hỗn hợp (lọc, cô cạn, chiết)',
+        'Sự nóng chảy, sôi và bay hơi của các chất',
+        'Tính chất của oxygen và không khí'
+      ]
+    },
+    {
+      grade: 7,
+      label: 'Lớp 7',
+      status: 'wip',
+      title: 'Khoa học tự nhiên 7 (Đang phát triển)',
+      subtitle: 'Các bài thực hành về nguyên tử, phân tử, bảng tuần hoàn và liên kết hóa học đang được hoàn thiện.',
+      topics: [
+        'Mô hình nguyên tử và phân tử đơn chất, hợp chất',
+        'Khám phá Bảng tuần hoàn các nguyên tố hóa học',
+        'Liên kết ion và liên kết cộng hóa trị',
+        'Lập công thức hóa học và tính hóa trị'
+      ]
+    },
+    {
+      grade: 8,
+      label: 'Lớp 8',
+      status: 'wip',
+      title: 'Khoa học tự nhiên 8 (Đang phát triển)',
+      subtitle: 'Bộ thí nghiệm phản ứng hóa học, tốc độ phản ứng và Acid – Base – pH – Oxide – Muối đang được xây dựng.',
+      topics: [
+        'Biến đổi vật lí và biến đổi hóa học, định luật bảo toàn khối lượng',
+        'Các yếu tố ảnh hưởng đến tốc độ phản ứng',
+        'Thí nghiệm nhận biết Acid, Base, thang pH',
+        'Tính chất của Oxide, Muối và phân bón hóa học'
+      ]
+    },
+    {
+      grade: 9,
+      label: 'Lớp 9',
+      status: 'ready',
+      title: 'Khoa học tự nhiên 9 · Kết nối tri thức',
+      subtitle: 'Tổng hợp đầy đủ 9 bài thí nghiệm (14 thí nghiệm) và 10 bài lý thuyết Hóa học lớp 9.'
+    }
+  ],
+
   labLessons: [
-    { id: 'bai18', code: 'Bài 18', title: 'Tính chất chung của kim loại', expCount: '2 thí nghiệm', status: 'wip' },
-    { id: 'bai19', code: 'Bài 19', title: 'Dãy hoạt động hóa học', expCount: '3 thí nghiệm', status: 'wip' },
-    { id: 'bai23', code: 'Bài 23', title: 'Alkane', expCount: '1 thí nghiệm', status: 'wip' },
-    { id: 'bai24', code: 'Bài 24', title: 'Alkene', expCount: '1 thí nghiệm', status: 'wip' },
+    {
+      id: 'bai18', code: 'Bài 18', title: 'Tính chất chung của kim loại', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động trang 87, 89 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang xây dựng mô phỏng 2 thí nghiệm phản ứng của kim loại với khí chlorine cùng các hoạt động quan sát tính dẻo, dẫn điện, dẫn nhiệt, ánh kim.',
+      wipExperiments: [
+        'TN 1 (tr.89): Đun nóng chảy mẩu natri (Na) rồi đưa nhanh vào bình khí chlorine (màu vàng lục) → tạo tinh thể muối ăn NaCl màu trắng.',
+        'TN 2 (tr.89): Đốt đầu dây sắt uốn lò xo đến nóng đỏ rồi đưa nhanh vào bình khí chlorine → tạo muối iron(III) chloride (FeCl₃) màu nâu đỏ.'
+      ]
+    },
+    {
+      id: 'bai19', code: 'Bài 19', title: 'Dãy hoạt động hóa học', expCount: '3 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động trang 92–93 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang xây dựng 3 thí nghiệm đối chứng giúp học sinh tự rút ra dãy hoạt động hóa học: Na, Fe, H, Cu, Ag (mở rộng: K, Na, Ca, Mg, Al, Zn, Fe, Pb, H, Cu, Ag, Au).',
+      wipExperiments: [
+        'TN 1 (tr.92): Khảo sát phản ứng của Na, Fe, Cu với nước → Na phản ứng mạnh ở nhiệt độ thường, Fe và Cu không phản ứng.',
+        'TN 2 (tr.92): Cho đinh sắt và dây đồng vào 2 ống nghiệm đựng dung dịch HCl → Fe đẩy được khí H₂, Cu không phản ứng.',
+        'TN 3 (tr.93): Nhúng dây đồng lò xo vào ống nghiệm chứa dung dịch AgNO₃ 2% → bạc bám ngoài dây đồng, dung dịch chuyển sang màu xanh lam.'
+      ]
+    },
+    {
+      id: 'bai23', code: 'Bài 23', title: 'Alkane', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Đốt cháy Butane', fullLabel: 'Thí nghiệm · Đốt cháy khí butane từ bật lửa gas (tr.109)', quizKey: 'bai23_tn1', poeKey: 'bai23_tn1' }
+      ]
+    },
+    {
+      id: 'bai24', code: 'Bài 24', title: 'Alkene', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Điều chế & Đốt C₂H₄', fullLabel: 'Thí nghiệm 1 · Điều chế và đốt cháy khí ethylene (tr.112)', quizKey: 'bai24_tn1', poeKey: 'bai24_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: + Nước Bromine', fullLabel: 'Thí nghiệm 2 · Khí ethylene làm mất màu nước bromine (tr.112)', quizKey: 'bai24_tn2', poeKey: 'bai24_tn2' }
+      ]
+    },
     {
       id: 'bai26', code: 'Bài 26', title: 'Ethylic alcohol', expCount: '2 thí nghiệm', status: 'ready',
       experiments: [
-        { id: 'tn1', shortLabel: 'TN 1: Phản ứng cháy', fullLabel: 'Thí nghiệm 1 · Phản ứng cháy', quizKey: 'bai26_tn1' },
-        { id: 'tn2', shortLabel: 'TN 2: Tác dụng Na', fullLabel: 'Thí nghiệm 2 · Tác dụng Natri', quizKey: 'bai26_tn2' }
+        { id: 'tn1', shortLabel: 'TN 1: Đốt cháy cồn', fullLabel: 'Thí nghiệm 1 · Phản ứng cháy của ethylic alcohol (tr.119)', quizKey: 'bai26_tn1', poeKey: 'bai26_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: + Natri (Na)', fullLabel: 'Thí nghiệm 2 · Phản ứng giữa natri và ethylic alcohol (tr.120)', quizKey: 'bai26_tn2', poeKey: 'bai26_tn2' }
       ]
     },
     {
-      id: 'bai27', code: 'Bài 27', title: 'Acetic acid', expCount: '5 phép thử', status: 'ready',
+      id: 'bai27', code: 'Bài 27', title: 'Acetic acid', expCount: '5 phép thử + Ester', status: 'ready',
       experiments: [
-        { id: 't1', shortLabel: '1. Quỳ tím', fullLabel: 'Phép thử 1 · Giấy quỳ tím', quizKey: 'bai27' },
-        { id: 't2', shortLabel: '2. + Mg', fullLabel: 'Phép thử 2 · Tác dụng kim loại Mg', quizKey: 'bai27' },
-        { id: 't3', shortLabel: '3. + CuO', fullLabel: 'Phép thử 3 · Tác dụng bột CuO (đun nhẹ)', quizKey: 'bai27' },
-        { id: 't4', shortLabel: '4. + NaOH', fullLabel: 'Phép thử 4 · Trung hòa NaOH + Phenolphthalein', quizKey: 'bai27' },
-        { id: 't5', shortLabel: '5. + Đá vôi', fullLabel: 'Phép thử 5 · Tác dụng đá vôi CaCO₃', quizKey: 'bai27' }
+        { id: 't1', shortLabel: '1. Quỳ tím', fullLabel: 'Phép thử 1 · Nhỏ acetic acid lên giấy quỳ tím (tr.124)', quizKey: 'bai27', poeKey: 'bai27_t1' },
+        { id: 't2', shortLabel: '2. + Mg (2 mL)', fullLabel: 'Phép thử 2 · Cho 2 mL acetic acid 10% + mảnh Mg (tr.124)', quizKey: 'bai27', poeKey: 'bai27_t2' },
+        { id: 't3', shortLabel: '3. + CuO (2 mL)', fullLabel: 'Phép thử 3 · 1/3 thìa bột CuO + 2 mL acid đun nhẹ (tr.124)', quizKey: 'bai27', poeKey: 'bai27_t3' },
+        { id: 't4', shortLabel: '4. + NaOH (1 mL)', fullLabel: 'Phép thử 4 · 1 mL NaOH 10% + phenolphthalein + acid (tr.124)', quizKey: 'bai27', poeKey: 'bai27_t4' },
+        { id: 't5', shortLabel: '5. + Đá vôi CaCO₃', fullLabel: 'Phép thử 5 · Đá vôi đập nhỏ + acetic acid (tr.124)', quizKey: 'bai27', poeKey: 'bai27_t5' },
+        { id: 't6', shortLabel: '6. Tạo mùi Ester', fullLabel: 'Mở rộng tr.125–126 · Phản ứng tạo ester mùi thơm', quizKey: 'bai27', poeKey: 'bai27_t6' }
       ]
     },
     {
-      id: 'bai29', code: 'Bài 29', title: 'Carbohydrate · Glucose', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'bai29', code: 'Bài 29', title: 'Glucose & Saccharose', expCount: '1 TN + Đối chứng', status: 'ready',
       experiments: [
-        { id: 't1', shortLabel: 'Tráng bạc (AgNO₃ / NH₃)', fullLabel: 'Phản ứng tráng bạc của Glucose', quizKey: 'bai29' }
+        { id: 't1', shortLabel: 'TN 1: Tráng bạc Glucose', fullLabel: 'Thí nghiệm · Glucose với AgNO₃ trong NH₃ ở 70–80 °C (tr.132)', quizKey: 'bai29', poeKey: 'bai29_t1' },
+        { id: 't2', shortLabel: 'TN 2: So sánh Saccharose', fullLabel: 'Mở rộng · So sánh Glucose và Saccharose trong nước nóng', quizKey: 'bai29', poeKey: 'bai29_t2' }
       ]
     },
-    { id: 'bai30', code: 'Bài 30', title: 'Tinh bột và Cellulose', expCount: '2 thí nghiệm', status: 'wip' },
-    { id: 'bai31', code: 'Bài 31', title: 'Protein', expCount: '1 thí nghiệm', status: 'wip' }
+    {
+      id: 'bai30', code: 'Bài 30', title: 'Tinh bột và cellulose', expCount: '2 thí nghiệm', status: 'wip',
+      sgkRef: 'Hoạt động 1 & 2 trang 136 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang xây dựng 2 thí nghiệm nhận biết hồ tinh bột bằng iodine và thủy phân tinh bột trong môi trường acid.',
+      wipExperiments: [
+        'TN 1 (tr.136): Thêm 5 mL hồ tinh bột vào ống nghiệm, nhỏ vài giọt dung dịch iodine → xuất hiện màu xanh tím đặc trưng.',
+        'TN 2 (tr.136): Cho 3 mL hồ tinh bột vào 2 ống, thêm 1 mL HCl 2 M vào ống (1), đun cách thủy nước sôi 10 phút rồi để nguội, nhỏ iodine → ống (1) không đổi màu do tinh bột đã bị thủy phân, ống (2) có màu xanh tím.'
+      ]
+    },
+    {
+      id: 'bai31', code: 'Bài 31', title: 'Protein', expCount: '1 thí nghiệm (3 ống)', status: 'wip',
+      sgkRef: 'Hoạt động trang 139 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang xây dựng thí nghiệm khảo sát tính chất của lòng trắng trứng trong 3 ống nghiệm khác nhau.',
+      wipExperiments: [
+        'TN 1 (tr.139): Lấy 2 mL lòng trắng trứng vào mỗi ống nghiệm (3 ống): ống 1 thêm vài giọt HCl 1 M; ống 2 hơ nóng nhẹ trên đèn cồn khoảng 1 phút; ống 3 đun nóng đến khi thấy có mùi khét.'
+      ]
+    }
   ],
+
   theoryLessons: [
-    { id: 'bai1', code: 'Bài 1', title: 'Nhận biết dụng cụ, hóa chất & Quy tắc an toàn' },
+    { id: 'bai1',  code: 'Bài 1',  title: 'Nhận biết dụng cụ, hóa chất & Quy tắc an toàn (tr.9)' },
     { id: 'bai20', code: 'Bài 20', title: 'Tách kim loại và việc sử dụng hợp kim' },
     { id: 'bai21', code: 'Bài 21', title: 'Sự khác nhau cơ bản giữa phi kim và kim loại' },
     { id: 'bai22', code: 'Bài 22', title: 'Giới thiệu về hợp chất hữu cơ' },
@@ -168,181 +277,441 @@ const CURRICULUM = {
 };
 
 // =========================================================================
-// 4-OPTION MCQ QUIZ BANK (BÀI 26, BÀI 27, BÀI 29)
+// CÂU HỎI ĐOÁN TRƯỚC KẾT QUẢ CHO CÁC THÍ NGHIỆM (DỄ HIỂU, BÁM SÁT SGK)
+// =========================================================================
+const POE_BANK = {
+  bai26_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi lấy khoảng 1 mL ethylic alcohol (cồn 96°) vào bát sứ rồi dùng que đóm dài đốt cháy, em đoán điều gì sẽ xảy ra?',
+    options: [
+      'Cháy với ngọn lửa màu vàng sẫm, nhiều khói đen và làm lạnh xung quanh.',
+      'Cháy với ngọn lửa màu xanh lam, không khói đen và tỏa nhiều nhiệt.',
+      'Không thể cháy ở điều kiện thường.'
+    ],
+    correct: 1,
+    observation: 'Ethylic alcohol cháy với ngọn lửa màu xanh lam và tỏa nhiệt (nhiệt độ xung quanh tăng lên), tạo ra CO₂ và H₂O.'
+  },
+  bai26_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi thả mẩu natri (bằng hạt ngô) vào ống nghiệm đựng 5 mL ethylic alcohol tuyệt đối, hiện tượng gì sẽ xảy ra?',
+    options: [
+      'Mẩu natri không phản ứng, nằm yên và dung dịch đổi màu xanh.',
+      'Mẩu natri tan dần và xuất hiện bọt khí không màu (khí H₂) thoát ra.',
+      'Tạo kết tủa trắng đục và khí làm tắt lửa.'
+    ],
+    correct: 1,
+    observation: 'Mẩu natri tan dần và sủi bọt khí không màu (H₂) do nguyên tử H trong nhóm –OH được thay thế bởi nguyên tử natri.'
+  },
+  bai27_t1: {
+    title: 'Đoán trước kết quả',
+    question: 'Nhỏ vài giọt dung dịch acetic acid 10% lên mẩu giấy quỳ tím, màu giấy quỳ sẽ đổi như thế nào?',
+    options: [
+      'Giấy quỳ tím chuyển sang màu xanh.',
+      'Giấy quỳ tím chuyển sang màu đỏ.',
+      'Giấy quỳ tím không đổi màu.'
+    ],
+    correct: 1,
+    observation: 'Dung dịch acetic acid làm giấy quỳ tím chuyển sang màu đỏ, giống tính chất của các acid thông thường.'
+  },
+  bai27_t2: {
+    title: 'Đoán trước kết quả',
+    question: 'Cho 2 mL acetic acid 10% vào ống nghiệm rồi thả mảnh kim loại Mg vào, em đoán hiện tượng gì xảy ra?',
+    options: [
+      'Mảnh Mg tan dần và có bọt khí không màu (H₂) thoát ra.',
+      'Không có phản ứng gì xảy ra.',
+      'Xuất hiện lớp đồng màu đỏ bám ngoài mảnh Mg.'
+    ],
+    correct: 0,
+    observation: 'Mảnh Mg tan dần, sủi bọt khí không màu H₂ theo phương trình: 2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑.'
+  },
+  bai27_t3: {
+    title: 'Đoán trước kết quả',
+    question: 'Cho 1/3 thìa bột CuO màu đen cùng 2 mL acetic acid 10% vào ống nghiệm rồi đun nhẹ, hiện tượng nào xảy ra?',
+    options: [
+      'Bột CuO màu đen không tan và có khí bay ra mạnh.',
+      'Bột CuO màu đen tan dần và xuất hiện dung dịch màu xanh.',
+      'Dung dịch đổi sang màu hồng và tạo gương bạc.'
+    ],
+    correct: 1,
+    observation: 'Khi đun nhẹ, bột CuO màu đen tan dần tạo dung dịch muối (CH₃COO)₂Cu có màu xanh.'
+  },
+  bai27_t4: {
+    title: 'Đoán trước kết quả',
+    question: 'Cho 1 mL NaOH 10% cùng vài giọt phenolphthalein (có màu hồng), sau đó nhỏ từ từ acetic acid 10% vào thì thấy gì?',
+    options: [
+      'Màu hồng nhạt dần rồi mất màu hoàn toàn.',
+      'Màu hồng chuyển sang xanh lá và sủi bọt khí.',
+      'Xuất hiện kết tủa màu nâu đỏ dưới đáy ống.'
+    ],
+    correct: 0,
+    observation: 'Dung dịch mất màu hồng do xảy ra phản ứng giữa acetic acid và NaOH tạo muối CH₃COONa và nước.'
+  },
+  bai27_t5: {
+    title: 'Đoán trước kết quả',
+    question: 'Cho mẫu đá vôi đập nhỏ (CaCO₃) tác dụng với 2 mL dung dịch acetic acid 10%, hiện tượng gì xảy ra?',
+    options: [
+      'Đá vôi không tan, không có bọt khí.',
+      'Đá vôi tan ra và có bọt khí CO₂ thoát ra (làm đục giọt nước vôi trong).',
+      'Đá vôi bốc cháy với ngọn lửa xanh.'
+    ],
+    correct: 1,
+    observation: 'Đá vôi CaCO₃ tan dần và sủi bọt khí CO₂ — đây là lý do giấm ăn tẩy được lớp cặn đá vôi trong ấm đun nước.'
+  },
+  bai27_t6: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đun nóng hỗn hợp ethylic alcohol và acetic acid có vài giọt H₂SO₄ đặc làm xúc tác, sản phẩm tạo ra có đặc điểm gì?',
+    options: [
+      'Tạo khối rắn màu đen có mùi hắc.',
+      'Tạo ra chất lỏng mùi thơm (ester) nổi thành lớp nhẹ ở phía trên.',
+      'Tạo ra khí nổ lớn khi đưa đóm lại gần.'
+    ],
+    correct: 1,
+    observation: 'Đun nóng acetic acid với alcohol có H₂SO₄ đặc tạo ra ester có mùi thơm (như ethyl acetate hay propyl acetate mùi quả lê).'
+  },
+  bai29_t1: {
+    title: 'Đoán trước kết quả',
+    question: 'Cho 1 mL AgNO₃ 1%, thêm NH₃ 5% tới khi tan kết tủa, thêm 1 mL glucose 10% rồi ngâm nước nóng 70–80 °C khoảng 5 phút, thấy gì?',
+    options: [
+      'Tạo thành lớp bạc kim loại sáng bóng bám trên thành ống nghiệm.',
+      'Dung dịch sủi bọt khí CO₂ và đổi sang màu xanh lam.',
+      'Không có hiện tượng gì xảy ra.'
+    ],
+    correct: 0,
+    observation: 'Glucose phản ứng với silver nitrate (AgNO₃) trong dung dịch ammonia (NH₃) ở 70–80 °C tạo ra bạc kim loại sáng bóng.'
+  },
+  bai23_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đốt bật lửa gas (khí butane C₄H₁₀) dưới bình tam giác úp ngược, rồi quay xuôi bình rót nước vôi trong vào lắc đều, em đoán điều gì sẽ xảy ra?',
+    options: [
+      'Thành bình mờ đi do hơi nước (H₂O) và nước vôi trong bị vẩn đục trắng do khí CO₂.',
+      'Thành bình không thay đổi và nước vôi trong chuyển sang màu xanh lam.',
+      'Bình tam giác phát nổ ngay lập tức.'
+    ],
+    correct: 0,
+    observation: 'Đốt cháy hoàn toàn alkane (như C₄H₁₀) luôn sinh ra CO₂ (làm đục nước vôi trong) và hơi nước H₂O (làm mờ thành bình).'
+  },
+  bai24_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đun nóng hỗn hợp cồn 96° + H₂SO₄ đặc để điều chế khí ethylene (C₂H₄) rồi đốt ở đầu ống vuốt nhọn, ngọn lửa sẽ thế nào?',
+    options: [
+      'Không cháy vì ethylene là khí trơ.',
+      'Khí ethylene cháy với ngọn lửa sáng vàng, tỏa nhiệt, tạo ra CO₂ và H₂O.',
+      'Tạo kết tủa trắng ngay ở đầu ống thủy tinh.'
+    ],
+    correct: 1,
+    observation: 'Alkene (ethylene C₂H₄) dễ cháy với ngọn lửa sáng và tỏa nhiều nhiệt.'
+  },
+  bai24_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi dẫn khí ethylene (C₂H₄) sục qua ống nghiệm chứa 2 mL nước bromine (Br₂) màu da cam, hiện tượng gì xảy ra?',
+    options: [
+      'Màu da cam của nước bromine đậm hơn.',
+      'Nước bromine nhạt màu dần rồi mất màu hoàn toàn do phản ứng cộng vào liên kết đôi C=C.',
+      'Không có hiện tượng gì vì C₂H₄ không phản ứng với dung dịch Br₂.'
+    ],
+    correct: 1,
+    observation: 'Liên kết đôi C=C trong ethylene tham gia phản ứng cộng với Br₂ tạo C₂H₄Br₂ không màu.'
+  },
+  bai29_t2: {
+    title: 'Đoán trước kết quả',
+    question: 'Đặt cùng lúc Ống 1 (Glucose) và Ống 2 (Saccharose) đã có sẵn AgNO₃/NH₃ vào cốc nước nóng 70–80 °C thì kết quả ra sao?',
+    options: [
+      'Cả hai ống đều tráng bạc sáng bóng như nhau.',
+      'Ống 1 (Glucose) có lớp bạc sáng bóng, còn Ống 2 (Saccharose) vẫn trong suốt.',
+      'Chỉ có Ống 2 (Saccharose) tạo lớp bạc.'
+    ],
+    correct: 1,
+    observation: 'Chỉ Glucose tráng bạc trực tiếp; còn Saccharose không tráng bạc trực tiếp (chỉ tạo glucose khi thủy phân).'
+  }
+};
+
+// =========================================================================
+// CÂU HỎI TỔNG KẾT SAU THÍ NGHIỆM (BÁM SÁT NỘI DUNG FILE TÀI LIỆU KHTN 9)
 // =========================================================================
 const QUIZ_BANK = {
   bai26_tn1: {
-    subtitle: 'Bài 26 · Thí nghiệm 1: Phản ứng cháy của ethylic alcohol',
-    conclusion: 'Ethylic alcohol dễ cháy trong không khí với ngọn lửa màu xanh lam nhạt, tỏa nhiều nhiệt, tạo thành khí CO₂ và hơi nước H₂O.',
-    nextAction: { lesson: 'bai26', exp: 'tn2', label: 'Sang TN 2: Tác dụng với Natri' },
+    subtitle: 'Bài 26 · Thí nghiệm 1: Phản ứng cháy của ethylic alcohol (tr.119)',
+    conclusion: 'Đốt khoảng 1 mL ethylic alcohol trong bát sứ bằng que đóm dài cho ngọn lửa màu xanh lam và tỏa nhiệt, tạo ra CO₂ và H₂O. Không dùng bật lửa hoặc diêm đốt trực tiếp.',
+    nextAction: { lesson: 'bai26', exp: 'tn2', label: 'Sang TN 2: + Natri (Na)' },
     questions: [
       {
-        q: 'Khi đốt cháy khoảng 1 mL ethylic alcohol trong bát sứ, hiện tượng nào sau đây là chính xác?',
+        q: 'Khi lấy khoảng 1 mL ethylic alcohol vào bát sứ và đốt bằng que đóm dài, ngọn lửa có đặc điểm gì?',
         options: [
-          'Ngọn lửa màu vàng rực, có nhiều khói đen và làm lạnh không khí xung quanh.',
-          'Ngọn lửa màu xanh lam nhạt và tỏa nhiệt, làm nhiệt độ xung quanh tăng lên.',
-          'Không cháy được ở điều kiện thường, phải đun nóng mạnh mới bốc khói trắng.',
-          'Cháy với ngọn lửa màu tím và tạo kết tủa trắng đọng lại trong bát sứ.'
+          'Ngọn lửa màu vàng sẫm, nhiều khói đen và thu nhiệt.',
+          'Ngọn lửa màu xanh lam và tỏa nhiều nhiệt (nhiệt độ xung quanh tăng lên).',
+          'Không bắt lửa nếu không có chất xúc tác.',
+          'Ngọn lửa màu tím và để lại cặn trắng.'
         ],
         correct: 1,
-        explain: 'Ethylic alcohol (C₂H₅OH) cháy với ngọn lửa màu xanh lam nhạt, không khói đen và tỏa nhiều nhiệt (nhiệt kế tăng mạnh khi đưa lại gần).'
+        explain: 'Ethylic alcohol cháy với ngọn lửa màu xanh lam và tỏa nhiệt, sản phẩm là CO₂ và H₂O.'
       },
       {
-        q: 'Khi đốt cháy hoàn toàn trong không khí, ethylic alcohol phản ứng với oxygen theo PTHH nào?',
+        q: 'Phương trình hóa học đúng của phản ứng đốt cháy hoàn toàn ethylic alcohol là gì?',
         options: [
-          'C₂H₅OH + O₂ → 2CO + 3H₂',
-          'C₂H₅OH + O₂ → 2C + 3H₂O',
+          'C₂H₅OH + O₂ —(t°)→ 2CO + 3H₂',
+          'C₂H₅OH + O₂ —(t°)→ 2C + 3H₂O',
           'C₂H₅OH + 3O₂ —(t°)→ 2CO₂ + 3H₂O',
-          'C₂H₅OH + O₂ → CH₃COOH + H₂O'
+          'C₂H₅OH + O₂ —(t°)→ CH₃COOH + H₂O'
         ],
         correct: 2,
-        explain: 'Đốt cháy hoàn toàn ethylic alcohol tạo ra khí carbon dioxide (CO₂) và hơi nước (H₂O): C₂H₅OH + 3O₂ —(t°)→ 2CO₂ + 3H₂O.'
+        explain: 'Khi cháy, ethylic alcohol phản ứng với oxygen trong không khí tạo CO₂ và H₂O: C₂H₅OH + 3O₂ —(t°)→ 2CO₂ + 3H₂O.'
       },
       {
-        q: 'Vì sao chỉ nên lấy khoảng 1 mL ethylic alcohol và không dùng bật lửa đốt trực tiếp?',
+        q: 'Nhờ tính dễ cháy và khả năng hòa tan tốt, ethylic alcohol có ứng dụng nào và cần lưu ý gì về sức khỏe?',
         options: [
-          'Vì ethylic alcohol dễ bay hơi và dễ cháy, lấy nhiều hoặc đốt trực tiếp rất dễ gây bỏng và hỏa hoạn.',
-          'Vì nếu lấy nhiều hơn 1 mL thì ethylic alcohol sẽ không bắt lửa.',
-          'Vì ethylic alcohol ăn mòn bát sứ khi lấy lượng lớn.',
-          'Vì bật lửa làm đổi màu ngọn lửa cồn.'
+          'Dùng làm nhiên liệu sinh học, dung dịch sát khuẩn, dung môi (mĩ phẩm, dược phẩm, vecni, sơn); học sinh không uống rượu bia và không lái xe sau khi uống rượu bia.',
+          'Dùng để tẩy cặn ấm đun nước và uống trực tiếp để tăng sức khỏe.',
+          'Chỉ dùng để sản xuất muối ăn và không gây hại khi uống nhiều.',
+          'Có thể dùng diêm hoặc bật lửa đốt trực tiếp lượng cồn lớn.'
         ],
         correct: 0,
-        explain: 'Ethylic alcohol bay hơi nhanh và rất dễ bắt lửa; dùng lượng nhỏ (~1 mL) và châm bằng que đóm dài đảm bảo khoảng cách an toàn.'
+        explain: 'Lạm dụng rượu bia gây ung thư dạ dày, tăng men gan, ảnh hưởng thần kinh, mất kiểm soát hành vi; khi đốt cồn chỉ lấy ~1 mL và dùng que đóm dài.'
       }
     ]
   },
 
   bai26_tn2: {
-    subtitle: 'Bài 26 · Thí nghiệm 2: Phản ứng giữa natri và ethylic alcohol',
-    conclusion: 'Kim loại natri phản ứng với ethylic alcohol tuyệt đối, tan dần và giải phóng khí H₂ do nguyên tử H trong nhóm –OH bị thay thế bởi nguyên tử Na.',
+    subtitle: 'Bài 26 · Thí nghiệm 2: Phản ứng giữa natri và ethylic alcohol (tr.120)',
+    conclusion: 'Cho mẩu natri bằng hạt ngô vào 5 mL ethylic alcohol tuyệt đối: mẩu natri tan dần và xuất hiện bọt khí H₂ do nguyên tử H trong nhóm –OH được thay thế bằng nguyên tử natri.',
     nextAction: { lesson: 'bai27', exp: 't1', label: 'Sang Bài 27: Acetic acid' },
     questions: [
       {
-        q: 'Khi dùng panh thả mẩu natri (Na) vào ống nghiệm chứa 5 mL ethylic alcohol tuyệt đối, hiện tượng là gì?',
+        q: 'Khi dùng panh thả một mẩu natri bằng hạt ngô vào ống nghiệm chứa 5 mL ethylic alcohol tuyệt đối, hiện tượng quan sát được là gì?',
         options: [
-          'Mẩu natri không tan, chìm xuống đáy và không có hiện tượng gì.',
-          'Dung dịch chuyển sang màu xanh lam đậm và có kết tủa nâu đỏ.',
-          'Mẩu natri tan dần và xuất hiện bọt khí không màu H₂ thoát ra.',
-          'Ống nghiệm lập tức đóng băng và tạo lớp bạc sáng bám trên thành ống.'
+          'Mẩu natri không tan và không có hiện tượng gì.',
+          'Dung dịch đổi sang màu xanh lam và có kết tủa đỏ.',
+          'Mẩu natri tan dần và xuất hiện bọt khí không màu (H₂) trong ống nghiệm.',
+          'Tạo lớp bạc sáng bóng bám lên thành ống nghiệm.'
         ],
         correct: 2,
-        explain: 'Mẩu natri chìm xuống, tan dần và sủi bọt khí không màu H₂ liên tục (đưa que đóm cháy vào miệng ống nghe tiếng "PỐP!").'
+        explain: 'Mẩu natri tan dần trong ethylic alcohol tuyệt đối và giải phóng khí H₂ không màu.'
       },
       {
-        q: 'Nguyên nhân nào giúp ethylic alcohol phản ứng được với kim loại natri?',
+        q: 'Vì sao ethylic alcohol phản ứng được với kim loại natri?',
         options: [
-          'Do phân tử có liên kết đôi C=C kém bền.',
-          'Do nguyên tử hydrogen trong nhóm –OH của phân tử ethylic alcohol bị thay thế bởi nguyên tử natri.',
-          'Do tất cả nguyên tử H trong gốc –C₂H₅ đều phản ứng với Na.',
-          'Do dầu hỏa bám ngoài mẩu natri làm xúc tác.'
+          'Vì trong phân tử có liên kết đôi C=C.',
+          'Vì nguyên tử hydrogen (H) trong nhóm –OH được thay thế bằng nguyên tử natri (Na).',
+          'Vì cả 6 nguyên tử H trong phân tử đều bị thay thế bởi natri.',
+          'Vì dầu hỏa phản ứng với cồn tạo ra bọt khí.'
         ],
         correct: 1,
-        explain: 'Chỉ có nguyên tử H liên kết trực tiếp với nguyên tử O trong nhóm –OH linh động nên bị nguyên tử Na thay thế.'
+        explain: 'Phản ứng xảy ra do nguyên tử H trong nhóm –OH của ethylic alcohol bị thay thế bởi nguyên tử natri.'
       },
       {
         q: 'Phương trình hóa học nào biểu diễn đúng phản ứng giữa ethylic alcohol và natri?',
         options: [
           'C₂H₅OH + Na → C₂H₅Na + OH',
-          'C₂H₅OH + 2Na → C₂H₅ONa₂ + H₂',
-          'C₂H₅OH + Na → CH₃COONa + H₂',
-          'C₂H₅OH + Na → C₂H₅ONa + ½H₂↑'
+          'C₂H₅OH + 2Na → C₂H₅ONa₂ + H₂↑',
+          '2C₂H₅OH + 2Na → 2CH₃COONa + H₂↑',
+          '2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑ (hay C₂H₅OH + Na → C₂H₅ONa + ½H₂)'
         ],
         correct: 3,
-        explain: 'Phản ứng tạo thành sodium ethoxide (C₂H₅ONa) và giải phóng khí hydrogen: C₂H₅OH + Na → C₂H₅ONa + ½H₂↑.'
+        explain: 'Ethylic alcohol tác dụng với natri tạo ra C₂H₅ONa và giải phóng khí H₂.'
       }
     ]
   },
 
   bai27: {
-    subtitle: 'Bài 27 · Tính chất hóa học của Acetic acid (CH₃COOH)',
-    conclusion: 'Acetic acid có nhóm chức –COOH nên mang đầy đủ tính chất của một acid: làm quỳ tím hóa đỏ, tác dụng với kim loại (Mg), oxide kim loại (CuO), base (NaOH) và muối carbonate (CaCO₃).',
-    nextAction: { lesson: 'bai29', exp: 't1', label: 'Sang Bài 29: Glucose tráng bạc' },
+    subtitle: 'Bài 27 · Tính chất của acetic acid (tr.124–126)',
+    conclusion: 'Acetic acid (CTPT: C₂H₄O₂, CTCT: CH₃COOH) có nhóm –COOH gắn vào C nên mang đầy đủ 5 tính chất acid (quỳ tím hóa đỏ, tác dụng Mg, CuO, NaOH, CaCO₃) và tạo ester mùi thơm khi đun với alcohol có H₂SO₄ đặc.',
+    nextAction: { lesson: 'bai29', exp: 't1', label: 'Sang Bài 29: Glucose & Saccharose' },
     questions: [
       {
-        q: 'Nhóm chức nào trong phân tử acetic acid (CH₃COOH) quyết định tính chất acid của chất này?',
+        q: 'So với alkane cùng số carbon (C₂H₆), phân tử acetic acid (CH₃COOH) có điểm gì khác quyết định tính chất acid?',
         options: [
-          'Nhóm –OH gắn với gốc hydrocarbon no.',
-          'Nhóm carboxyl –COOH gắn trực tiếp với nguyên tử carbon.',
-          'Liên kết đôi C=C giữa hai nguyên tử carbon.',
-          'Gốc –CH₃ ở đầu mạch carbon.'
-        ],
-        correct: 1,
-        explain: 'So với ethane (C₂H₆), acetic acid có nhóm –COOH (carboxyl) — chính nhóm này quyết định tính chất acid đặc trưng.'
-      },
-      {
-        q: 'Khi đun nhẹ hỗn hợp bột CuO màu đen với dung dịch acetic acid 10%, hiện tượng quan sát được là gì?',
-        options: [
-          'Bột CuO không tan và không đổi màu.',
-          'Xuất hiện kết tủa trắng và khí mùi hắc bay ra.',
-          'Bột CuO màu đen tan dần, tạo thành dung dịch màu xanh lam.',
-          'Dung dịch chuyển màu hồng đậm và sủi bọt khí H₂.'
-        ],
-        correct: 2,
-        explain: '2CH₃COOH + CuO —(t°)→ (CH₃COO)₂Cu + H₂O. Muối copper(II) acetate tan trong nước tạo dung dịch màu xanh lam đặc trưng.'
-      },
-      {
-        q: 'Nhỏ từ từ dung dịch acetic acid 10% vào ống nghiệm chứa NaOH 10% có vài giọt phenolphthalein thì thấy hiện tượng nào?',
-        options: [
-          'Dung dịch mất màu hồng chuyển thành không màu do phản ứng trung hòa tạo muối và nước.',
-          'Dung dịch chuyển từ không màu sang màu đỏ thẫm.',
-          'Xuất hiện bọt khí CO₂ thoát ra mạnh.',
-          'Tạo lớp kim loại màu trắng bạc bám vào thành ống.'
+          'Có thêm nguyên tử O và có nhóm –COOH gắn trực tiếp vào nguyên tử C.',
+          'Chỉ có nguyên tử C và H, không có nguyên tử O.',
+          'Có liên kết đôi C=C ở giữa mạch carbon.',
+          'Có nhóm –NH₂ giống protein.'
         ],
         correct: 0,
-        explain: 'NaOH làm phenolphthalein có màu hồng; khi thêm CH₃COOH xảy ra phản ứng CH₃COOH + NaOH → CH₃COONa + H₂O nên màu hồng nhạt dần rồi mất hẳn.'
+        explain: 'Nhóm –COOH gắn trực tiếp vào nguyên tử C là đặc điểm quyết định tính chất acid của acetic acid.'
       },
       {
-        q: 'Vì sao giấm ăn (chứa acetic acid) được dùng để tẩy lớp cặn bám trong ấm đun nước lâu ngày?',
+        q: 'Khi cho 1/3 thìa bột CuO màu đen vào ống nghiệm, thêm 2 mL acetic acid 10% rồi đun nhẹ thì thấy hiện tượng gì?',
         options: [
-          'Vì giấm ăn làm đông tụ lớp cặn để dễ bóc ra.',
-          'Vì acetic acid phản ứng hòa tan CaCO₃ trong lớp cặn thành muối tan và khí CO₂ thoát ra.',
-          'Vì giấm ăn làm nóng chảy CaCO₃ ở nhiệt độ phòng.',
-          'Vì acetic acid phản ứng với nước tạo nhiệt lượng rất lớn.'
+          'Bột CuO không tan và không đổi màu.',
+          'Bột CuO màu đen tan dần và xuất hiện dung dịch màu xanh.',
+          'Dung dịch đổi sang màu hồng đậm.',
+          'Xuất hiện kết tủa trắng và mùi khét.'
         ],
         correct: 1,
-        explain: 'Lớp cặn ấm nước chứa CaCO₃: 2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca (tan) + CO₂↑ + H₂O.'
+        explain: '2CH₃COOH + CuO —(t°)→ (CH₃COO)₂Cu + H₂O. Dung dịch muối tạo thành có màu xanh.'
+      },
+      {
+        q: 'Cho 1 mL NaOH 10% có vài giọt phenolphthalein (màu hồng) rồi nhỏ từ từ acetic acid 10% vào thì hiện tượng là gì?',
+        options: [
+          'Dung dịch mất màu hồng do phản ứng tạo muối CH₃COONa và nước.',
+          'Dung dịch chuyển sang màu xanh lam.',
+          'Sủi bọt khí CO₂ rất mạnh.',
+          'Tạo lớp bạc sáng bóng trên thành ống.'
+        ],
+        correct: 0,
+        explain: 'CH₃COOH + NaOH → CH₃COONa + H₂O làm dung dịch mất màu hồng của phenolphthalein.'
+      },
+      {
+        q: 'Phản ứng giữa acetic acid với đá vôi (CaCO₃) được ứng dụng vào việc gì trong đời sống?',
+        options: [
+          'Làm nhiên liệu cho bật lửa gas.',
+          'Dùng giấm ăn để tẩy sạch lớp cặn CaCO₃ bám ở đáy và thành ấm đun nước.',
+          'Dùng để tráng gương soi.',
+          'Dùng để bảo quản kim loại natri.'
+        ],
+        correct: 1,
+        explain: '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O, giúp hòa tan cặn đá vôi trong ấm đun nước.'
+      },
+      {
+        q: 'Khi đun nóng acetic acid với alcohol có H₂SO₄ đặc làm xúc tác sẽ tạo ra chất gì (SGK tr.125–126)?',
+        options: [
+          'Tạo ra ester có mùi thơm (như ethyl acetate hay propyl acetate có mùi quả lê).',
+          'Tạo ra khí H₂ và đá vôi.',
+          'Tạo ra bột CuO màu đen.',
+          'Tạo ra hồ tinh bột.'
+        ],
+        correct: 0,
+        explain: 'Acetic acid tác dụng với alcohol khi đun nóng có H₂SO₄ đặc làm xúc tác tạo ester mùi thơm; giấm ăn còn được làm bằng cách lên men hoa quả chín hoặc rượu độ cồn thấp.'
       }
     ]
   },
 
   bai29: {
-    subtitle: 'Bài 29 · Carbohydrate: Phản ứng tráng bạc của Glucose',
-    conclusion: 'Glucose có phản ứng hóa học với dung dịch silver nitrate (AgNO₃) trong ammonia (NH₃) khi đun nóng nhẹ (70–80°C) tạo thành bạc kim loại (Ag) sáng bóng bám trên thành ống nghiệm — ứng dụng làm gương soi.',
+    subtitle: 'Bài 29 · Carbohydrate: Glucose và Saccharose (tr.132)',
+    conclusion: 'Glucose phản ứng với silver nitrate (AgNO₃) trong dung dịch ammonia (NH₃) ở 70–80 °C tạo ra bạc kim loại. Do saccharose thủy phân tạo glucose nên cả hai có các ứng dụng tương tự nhau.',
     nextAction: { lesson: 'bai26', exp: 'tn1', label: 'Quay lại Bài 26: Ethylic alcohol' },
     questions: [
       {
-        q: 'Trong thí nghiệm tráng bạc (SGK trang 132), vì sao phải nhỏ từ từ dung dịch NH₃ 5% vào ống nghiệm đựng AgNO₃ 1% và lắc đều?',
+        q: 'Trong thí nghiệm trang 132 SGK KHTN 9, thứ tự và lượng hóa chất đúng là gì?',
         options: [
-          'Để làm lạnh dung dịch AgNO₃ xuống 0°C.',
-          'Để hòa tan hoàn toàn kết tủa ban đầu, tạo dung dịch trong suốt chứa phức bạc–ammonia.',
-          'Để tạo ra lớp kết tủa đen dày đặc ở đáy ống nghiệm.',
-          'Để biến đổi dung dịch sang màu hồng tím dễ quan sát.'
-        ],
-        correct: 1,
-        explain: 'Khi nhỏ NH₃ vào AgNO₃ ban đầu xuất hiện kết tủa nâu xám, nhỏ tiếp NH₃ và lắc đều thì kết tủa tan hoàn toàn tạo dung dịch trong suốt (thuốc thử Tollens).'
-      },
-      {
-        q: 'Sau khi thêm dung dịch glucose 10% và đặt ống nghiệm vào cốc nước nóng (70–80°C) khoảng 5 phút, hiện tượng quan sát được là gì?',
-        options: [
-          'Xuất hiện lớp kim loại bạc (Ag) sáng bóng như gương bám trên thành ống nghiệm.',
-          'Dung dịch sôi bùng lên và chuyển thành màu xanh tím.',
-          'Có ngọn lửa xanh lam cháy trên miệng ống nghiệm.',
-          'Dung dịch mất màu hồng và sủi bọt khí CO₂.'
+          '1 mL AgNO₃ 1% → thêm từ từ NH₃ 5% và lắc đều đến khi kết tủa tan hết → thêm 1 mL glucose 10% → đặt vào cốc nước nóng 70–80 °C và để yên khoảng 5 phút.',
+          '5 mL cồn 96° → thả mẩu natri → đun sôi trên đèn cồn.',
+          '1 mL NaOH 10% → nhỏ phenolphthalein → nhỏ acetic acid.',
+          '5 mL hồ tinh bột → nhỏ vài giọt iodine.'
         ],
         correct: 0,
-        explain: 'Glucose phản ứng với AgNO₃ trong dung dịch NH₃ khi đun nóng nhẹ (70–80°C) tạo ra bạc kim loại (Ag) bám sáng bóng trên thành thủy tinh.'
+        explain: 'Đúng quy trình SGK trang 132: 1 mL AgNO₃ 1%, thêm từ từ NH₃ 5% cho tan hết kết tủa, thêm 1 mL glucose 10%, đặt vào cốc nước nóng 70–80 °C để yên khoảng 5 phút.'
       },
       {
-        q: 'Phản ứng của glucose với AgNO₃ trong dung dịch NH₃ được ứng dụng trực tiếp vào lĩnh vực nào sau đây?',
+        q: 'Hiện tượng thu được sau khi đặt yên ống nghiệm chứa hỗn hợp trên vào cốc nước nóng (70–80 °C) là gì?',
         options: [
-          'Tẩy lớp cặn đá vôi trong ấm đun nước.',
-          'Sản xuất nhiên liệu sinh học thay thế xăng.',
-          'Tráng gương soi, tráng ruột phích (ngoài ra glucose & saccharose dùng trong thực phẩm, bánh kẹo, dịch truyền).',
-          'Điều chế trực tiếp khí chlorine trong công nghiệp.'
+          'Xuất hiện lớp bạc kim loại sáng bóng bám trên thành ống nghiệm.',
+          'Dung dịch chuyển sang màu xanh tím.',
+          'Có mùi khét như tóc cháy.',
+          'Sủi bọt khí CO₂ làm đục nước vôi trong.'
         ],
-        correct: 2,
-        explain: 'Nhờ tạo lớp bạc kim loại sáng bóng bám đều lên thủy tinh, phản ứng tráng bạc của glucose được ứng dụng để tráng gương soi và ruột phích.'
+        correct: 0,
+        explain: 'SGK trang 132 rút ra kết luận định tính: glucose phản ứng với silver nitrate trong dung dịch ammonia tạo ra bạc kim loại.'
+      },
+      {
+        q: 'Khi so sánh cùng lúc trong nước nóng 70–80 °C với dung dịch AgNO₃/NH₃, Glucose và Saccharose khác nhau thế nào?',
+        options: [
+          'Cả hai đều tạo gương bạc giống hệt nhau.',
+          'Ống Glucose tạo lớp bạc kim loại sáng bóng, còn ống Saccharose không xảy ra phản ứng tráng bạc trực tiếp.',
+          'Chỉ ống Saccharose tạo gương bạc.',
+          'Cả hai đều sủi bọt khí H₂.'
+        ],
+        correct: 1,
+        explain: 'Glucose phản ứng trực tiếp tạo bạc kim loại; còn saccharose không tráng bạc trực tiếp mà cần thủy phân tạo glucose.'
+      },
+      {
+        q: 'Nhờ saccharose có phản ứng thủy phân tạo glucose, các ứng dụng chung của glucose và saccharose bao gồm những gì?',
+        options: [
+          'Làm gương soi, sản xuất rượu, nước trái cây, thực phẩm, bánh kẹo và pha chế dịch truyền.',
+          'Chỉ dùng làm nhiên liệu cho động cơ ô tô.',
+          'Dùng làm dây dẫn điện và hợp kim xây dựng.',
+          'Dùng để tẩy cặn ấm đun nước.'
+        ],
+        correct: 0,
+        explain: 'Theo SGK KHTN 9 KNTT, ứng dụng của glucose và saccharose tương tự nhau: làm gương soi, sản xuất rượu, nước trái cây, thực phẩm, bánh kẹo và pha chế dịch truyền.'
+      }
+    ]
+  },
+  bai23_tn1: {
+    subtitle: 'Bài 23 · Alkane: Đốt cháy khí butane từ bật lửa gas (tr.109)',
+    conclusion: 'Alkane là hydrocarbon mạch hở chỉ chứa liên kết đơn (CₙH₂ₙ₊₂). Khi đốt cháy khí butane (C₄H₁₀), thành bình tam giác mờ đi do sinh ra hơi nước (H₂O) và nước vôi trong bị vẩn đục trắng do khí CO₂ tạo kết tủa CaCO₃.',
+    nextAction: { lesson: 'bai24', exp: 'tn1', label: 'Sang Bài 24: Alkene' },
+    questions: [
+      {
+        q: 'Công thức chung của các alkane mạch hở (chỉ chứa liên kết đơn) là gì?',
+        options: [
+          'CₙH₂ₙ (n ≥ 2)',
+          'CₙH₂ₙ₊₂ (n ≥ 1)',
+          'CₙH₂ₙ₋₂ (n ≥ 2)',
+          'CₙH₂ₙO (n ≥ 1)'
+        ],
+        correct: 1,
+        explain: 'Alkane là các hydrocarbon no, mạch hở, phân tử chỉ có liên kết đơn với công thức chung CₙH₂ₙ₊₂ (n ≥ 1), ví dụ CH₄, C₂H₆, C₃H₈, C₄H₁₀.'
+      },
+      {
+        q: 'Trong thí nghiệm đốt khí butane (C₄H₁₀) ở trang 109, hiện tượng thành bình mờ đi và nước vôi trong vẩn đục chứng minh điều gì?',
+        options: [
+          'Sản phẩm cháy có H₂O và CO₂.',
+          'Sản phẩm cháy chỉ có khí H₂ và O₂.',
+          'Khí butane không cháy hoàn toàn nên tạo cặn CaCO₃ trong bật lửa.',
+          'Nước vôi trong tác dụng trực tiếp với bật lửa.'
+        ],
+        correct: 0,
+        explain: 'Hơi nước H₂O ngưng tụ làm mờ thành bình, còn CO₂ tác dụng với Ca(OH)₂ tạo kết tủa trắng CaCO₃: CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O.'
+      }
+    ]
+  },
+  bai24_tn1: {
+    subtitle: 'Bài 24 · Alkene TN 1: Điều chế và đốt cháy khí Ethylene (tr.112)',
+    conclusion: 'Ethylene (C₂H₄) là alkene đơn giản nhất có một liên kết đôi C=C. Đun nóng ethylic alcohol với H₂SO₄ đặc thu được C₂H₄; khí này cháy sáng tạo CO₂ và H₂O.',
+    nextAction: { lesson: 'bai24', exp: 'tn2', label: 'Sang TN 2: + Nước Bromine' },
+    questions: [
+      {
+        q: 'Đặc điểm cấu tạo nào đặc trưng cho phân tử alkene như ethylene (C₂H₄)?',
+        options: [
+          'Chỉ chứa toàn liên kết đơn C–C.',
+          'Có một liên kết đôi C=C trong phân tử.',
+          'Có nhóm chức –COOH.',
+          'Có vòng benzene 6 cạnh.'
+        ],
+        correct: 1,
+        explain: 'Alkene là hydrocarbon mạch hở có chứa một liên kết đôi C=C trong phân tử, công thức chung CₙH₂ₙ (n ≥ 2).'
+      }
+    ]
+  },
+  bai24_tn2: {
+    subtitle: 'Bài 24 · Alkene TN 2: Phản ứng làm mất màu nước Bromine (tr.112)',
+    conclusion: 'Nhờ có liên kết đôi C=C kém bền, ethylene (C₂H₄) dễ tham gia phản ứng cộng làm mất màu dung dịch nước bromine: C₂H₄ + Br₂ → C₂H₄Br₂. Đây là phản ứng dùng để nhận biết alkene.',
+    nextAction: { lesson: 'bai26', exp: 'tn1', label: 'Sang Bài 26: Ethylic alcohol' },
+    questions: [
+      {
+        q: 'Thuốc thử nào thường dùng để phân biệt khí ethylene (alkene) và khí methane/butane (alkane)?',
+        options: [
+          'Giấy quỳ tím ẩm.',
+          'Dung dịch nước bromine (Br₂) màu da cam.',
+          'Dung dịch NaCl bão hòa.',
+          'Nước cất.'
+        ],
+        correct: 1,
+        explain: 'Ethylene làm mất màu dung dịch nước bromine (phản ứng cộng: C₂H₄ + Br₂ → C₂H₄Br₂), còn alkane không phản ứng ở điều kiện thường.'
       }
     ]
   }
 };
+
+// =========================================================================
+// TRA CỨU NHANH 18 NGUYÊN TỐ HAY GẶP (THÊM TÊN TIẾNG VIỆT DỄ HIỂU)
+// =========================================================================
+const QUICK_PERIODIC_DATA = [
+  { sym: 'H',  Z: 1,  mass: '1',    name: 'Hydrogen (Hiđrô)',     valence: 'I',         group: 'Phi kim',  note: 'Khí nhẹ nhất, cháy nổ tiếng "PỐP!" khi thử bằng que đóm' },
+  { sym: 'C',  Z: 6,  mass: '12',   name: 'Carbon (Cacbon)',      valence: 'IV (II)',   group: 'Phi kim',  note: 'Có mặt trong mọi chất hữu cơ (cồn, giấm, đường, tinh bột)' },
+  { sym: 'N',  Z: 7,  mass: '14',   name: 'Nitrogen (Nitơ)',      valence: 'III, IV, V', group: 'Phi kim', note: 'Có trong dung dịch ammonia NH₃ (Bài 29) và protein' },
+  { sym: 'O',  Z: 8,  mass: '16',   name: 'Oxygen (Oxi)',         valence: 'II',        group: 'Phi kim',  note: 'Duy trì sự cháy; có trong nhóm –OH (cồn) và –COOH (giấm)' },
+  { sym: 'Na', Z: 11, mass: '23',   name: 'Sodium (Natri)',       valence: 'I',         group: 'Kim loại kiềm', note: 'Ngâm trong dầu hỏa; phản ứng với cồn tuyệt đối tạo khí H₂ (Bài 26)' },
+  { sym: 'Mg', Z: 12, mass: '24',   name: 'Magnesium (Magiê)',    valence: 'II',        group: 'Kim loại', note: 'Tan trong acetic acid 10% và sủi bọt khí H₂ (Bài 27)' },
+  { sym: 'Al', Z: 13, mass: '27',   name: 'Aluminium (Nhôm)',     valence: 'III',       group: 'Kim loại', note: 'Kim loại nhẹ, dẻo, dẫn điện và dẫn nhiệt tốt (Bài 18)' },
+  { sym: 'S',  Z: 16, mass: '32',   name: 'Sulfur (Lưu huỳnh)',   valence: 'II, IV, VI',group: 'Phi kim',  note: 'Có trong H₂SO₄ đặc làm xúc tác tạo mùi thơm ester (Bài 27)' },
+  { sym: 'Cl', Z: 17, mass: '35,5', name: 'Chlorine (Clo)',       valence: 'I',         group: 'Phi kim',  note: 'Khí màu vàng lục tác dụng với Na, Fe tạo muối (Bài 18)' },
+  { sym: 'K',  Z: 19, mass: '39',   name: 'Potassium (Kali)',     valence: 'I',         group: 'Kim loại kiềm', note: 'Kim loại rất mạnh, đứng đầu dãy hoạt động hóa học (Bài 19)' },
+  { sym: 'Ca', Z: 20, mass: '40',   name: 'Calcium (Canxi)',      valence: 'II',        group: 'Kim loại', note: 'Có trong đá vôi CaCO₃ và cặn ấm đun nước, tan trong giấm ăn (Bài 27)' },
+  { sym: 'Fe', Z: 26, mass: '56',   name: 'Iron (Sắt)',           valence: 'II, III',   group: 'Kim loại', note: 'Cháy trong khí chlorine tạo FeCl₃ nâu đỏ; đẩy H₂ khỏi HCl (Bài 18–19)' },
+  { sym: 'Cu', Z: 29, mass: '64',   name: 'Copper (Đồng)',        valence: 'II (I)',    group: 'Kim loại', note: 'Bột CuO đen tan trong acetic acid đun nhẹ tạo dung dịch xanh (Bài 27)' },
+  { sym: 'Zn', Z: 30, mass: '65',   name: 'Zinc (Kẽm)',           valence: 'II',        group: 'Kim loại', note: 'Tác dụng với dung dịch HCl để điều chế khí H₂ (Bài 18)' },
+  { sym: 'Br', Z: 35, mass: '80',   name: 'Bromine (Brôm)',       valence: 'I',         group: 'Phi kim',  note: 'Nước bromine mất màu khi dẫn khí ethylene qua (Bài 24)' },
+  { sym: 'Ag', Z: 47, mass: '108',  name: 'Silver (Bạc)',         valence: 'I',         group: 'Kim loại', note: 'AgNO₃ 1% + NH₃ 5% + Glucose ở 70–80 °C tạo lớp bạc gương (Bài 29)' },
+  { sym: 'I',  Z: 53, mass: '127',  name: 'Iodine (I-ốt)',        valence: 'I',         group: 'Phi kim',  note: 'Nhỏ vào hồ tinh bột tạo màu xanh tím đặc trưng (Bài 30)' },
+  { sym: 'Ba', Z: 56, mass: '137',  name: 'Barium (Bari)',        valence: 'II',        group: 'Kim loại', note: 'Thường dùng nhận biết gốc sulfate (tạo kết tủa trắng BaSO₄)' }
+];
