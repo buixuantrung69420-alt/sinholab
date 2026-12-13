@@ -7,7 +7,7 @@ const VW = 1000, VH = 580;
 let canvas, ctx;
 let view = { w: 1000, h: 580, left: 0, top: 0, scale: 1, ox: 0, oy: 0, dpr: 1, isMobile: false };
 
-const DEFAULT_LIQUID_CFG = { blur: 24, sat: 190, alpha: 36, spec: 55, radius: 30, refract: 0, jelly: true };
+const DEFAULT_LIQUID_CFG = { blur: 4, sat: 195, alpha: 36, spec: 0, radius: 38, refract: 10, jelly: true };
 
 function createDefaultUnlocked() {
   return {
@@ -35,9 +35,9 @@ function createDefaultTelemetry() {
 }
 
 const app = {
-  theme: 'light',
+  theme: 'dark',
   fontSize: 'md',
-  glassMode: 'on',
+  glassMode: 'liquid',
   minigameEnabled: true,
   strictGuidedMode: true,
   liquidCfg: { ...DEFAULT_LIQUID_CFG },
@@ -238,15 +238,17 @@ function loadSettings() {
     const raw = localStorage.getItem('sinholab_settings_v2') || localStorage.getItem('sinholab_settings_v1');
     if (raw) {
       const p = JSON.parse(raw);
-      if (p.theme === 'dark' || p.theme === 'light') app.theme = p.theme;
-      if (['sm', 'md', 'lg'].includes(p.fontSize)) app.fontSize = p.fontSize;
-      if (['off', 'on', 'liquid'].includes(p.glassMode)) app.glassMode = p.glassMode;
-      else if (typeof p.glassEnabled === 'boolean') app.glassMode = p.glassEnabled ? 'on' : 'off';
+      if (p.presetV4) {
+        if (p.theme === 'dark' || p.theme === 'light') app.theme = p.theme;
+        if (['sm', 'md', 'lg'].includes(p.fontSize)) app.fontSize = p.fontSize;
+        if (['off', 'on', 'liquid'].includes(p.glassMode)) app.glassMode = p.glassMode;
+        else if (typeof p.glassEnabled === 'boolean') app.glassMode = p.glassEnabled ? 'on' : 'off';
+        if (p.liquidCfg && typeof p.liquidCfg === 'object') {
+          app.liquidCfg = { ...DEFAULT_LIQUID_CFG, ...p.liquidCfg };
+        }
+      }
       if (typeof p.minigameEnabled === 'boolean') app.minigameEnabled = p.minigameEnabled;
       if (typeof p.strictGuidedMode === 'boolean') app.strictGuidedMode = p.strictGuidedMode;
-      if (p.liquidCfg && typeof p.liquidCfg === 'object') {
-        app.liquidCfg = { ...DEFAULT_LIQUID_CFG, ...p.liquidCfg };
-      }
       if (typeof p.soundEnabled === 'boolean') LabAudio.enabled = p.soundEnabled;
       if (typeof p.bgmEnabled === 'boolean') LabAudio.bgmEnabled = p.bgmEnabled;
       if (typeof p.bgmIndex === 'number' && p.bgmIndex >= 0) LabAudio.bgmIndex = p.bgmIndex % LabAudio.bgmTracks.length;
@@ -274,7 +276,8 @@ function saveSettings() {
       bgmEnabled: LabAudio.bgmEnabled,
       bgmIndex: LabAudio.bgmIndex,
       bgmVolume: LabAudio.bgmVolume,
-      bgmV3: true
+      bgmV3: true,
+      presetV4: true
     }));
   } catch (e) {}
 }
