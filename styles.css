@@ -1448,6 +1448,10 @@ html[data-theme="dark"] .locked-surface { background: rgba(2, 6, 23, 0.48); }
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.lesson-card.is-ready:hover {
+  border-color: rgba(0, 122, 255, 0.35);
 }
 .lesson-card.active-ring {
   border-color: var(--accent);
@@ -1456,20 +1460,65 @@ html[data-theme="dark"] .locked-surface { background: rgba(2, 6, 23, 0.48); }
 .lesson-sub-btn {
   width: 100%;
   text-align: left;
-  padding: 8px 11px;
+  padding: 8px 10px;
   border-radius: 12px;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 600;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  background: var(--seg-bg);
+  transition: all 0.18s ease;
 }
-.lesson-sub-btn:hover { background: var(--seg-bg); color: var(--text-primary); }
+.lesson-sub-btn:hover { background: rgba(0, 122, 255, 0.10); color: var(--text-primary); }
 .lesson-sub-btn.active {
   background: var(--accent);
   color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25);
+}
+.lesson-sub-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.lesson-wip-row {
+  width: 100%;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.84;
+  transition: opacity 0.18s ease, border-color 0.18s ease;
+}
+.lesson-wip-row:hover {
+  opacity: 1;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.lesson-wip-row.active-ring {
+  opacity: 1;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.grade-prog-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--seg-bg);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.grade-prog-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--accent), var(--emerald));
+  transition: width 0.35s var(--ease-smooth);
 }
 
 /* Scrollbars */

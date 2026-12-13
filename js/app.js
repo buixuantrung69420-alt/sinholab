@@ -1228,62 +1228,68 @@ function renderSidebar() {
   if (!list) return;
 
   const gradeLessons = CURRICULUM.labLessons.filter(l => (l.grade || 9) === app.activeGrade);
-  const prog = getCompletedExperimentsCount();
+  const readyLessons = gradeLessons.filter(l => l.status === 'ready');
+  const wipLessons = gradeLessons.filter(l => l.status !== 'ready');
+
+  let gradeDone = 0, gradeTotal = 0;
+  readyLessons.forEach(l => {
+    (l.experiments || []).forEach(e => {
+      gradeTotal++;
+      if (isExpDoneById(l.id, e.id)) gradeDone++;
+    });
+  });
+  const pct = gradeTotal > 0 ? Math.round((gradeDone / gradeTotal) * 100) : 0;
+
   let html = `
-    <div class="glass-card" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
-      <div>
-        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);">Tổng tiến độ (Lớp 6 – 9)</div>
-        <div style="font-size:1rem;font-weight:800;margin-top:2px;">${prog.done} / ${prog.total} thí nghiệm</div>
+    <div class="glass-card" style="padding:12px 14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--text-muted);">Tiến độ Lớp ${app.activeGrade}</div>
+          <div style="font-size:1rem;font-weight:800;margin-top:2px;">${gradeDone} / ${gradeTotal} thí nghiệm</div>
+        </div>
+        <button onclick="toggleSidebar(false); openReportModal();" class="badge-pill badge-indigo btn-press" style="padding:6px 11px;cursor:pointer;">
+          Phiếu bài làm
+        </button>
       </div>
-      <button onclick="toggleSidebar(false); openReportModal();" class="badge-pill badge-indigo btn-press" style="padding:6px 11px;cursor:pointer;">
-        Phiếu bài làm
-      </button>
+      <div class="grade-prog-track"><div class="grade-prog-fill" style="width:${pct}%"></div></div>
     </div>
 
     <div>
-      <p class="sidebar-section-label">${gradeLessons.length} Bài có thí nghiệm (KHTN ${app.activeGrade} · Kết nối tri thức)</p>
+      <p class="sidebar-section-label">Thí nghiệm sẵn sàng (${readyLessons.length} bài · KHTN ${app.activeGrade})</p>
       <div style="display:flex;flex-direction:column;gap:9px;">`;
 
-  gradeLessons.forEach(l => {
-    if (l.status !== 'ready') {
-      const isViewingWip = app.activeWipLessonId === l.id;
-      html += `
-        <button onclick="openWipLesson('${l.id}')" class="glass-card lesson-card ${isViewingWip ? 'active-ring' : ''}" style="text-align:left;cursor:pointer;opacity:0.88;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
-            <span style="font-size:0.76rem;font-weight:800;color:var(--text-muted);">${l.code} · ${l.expCount}</span>
-            <span class="badge-pill badge-dev">Đang hoàn thiện</span>
-          </div>
-          <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">${l.title}</div>
-        </button>`;
-      return;
-    }
-
+  readyLessons.forEach(l => {
     const active = !app.activeWipLessonId && app.activeLessonId === l.id;
     const doneInLesson = l.experiments.filter(e => isExpDoneById(l.id, e.id)).length;
+    const allDone = doneInLesson === l.experiments.length;
     const firstExpId = l.experiments[0].id;
     html += `
-      <div class="glass-card lesson-card ${active ? 'active-ring' : ''}">
+      <div class="glass-card lesson-card is-ready ${active ? 'active-ring' : ''}">
         <div onclick="switchExperiment('${l.id}','${firstExpId}'); toggleSidebar(false);" style="cursor:pointer;display:flex;flex-direction:column;gap:4px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-size:0.78rem;font-weight:800;color:var(--accent);">${l.code} · ${l.expCount}</span>
-            <span class="badge-pill ${doneInLesson === l.experiments.length ? 'badge-ready' : 'badge-sky'}">${doneInLesson}/${l.experiments.length} xong</span>
+            <span class="badge-pill badge-sky" style="font-size:0.71rem;">${l.code}</span>
+            <span class="badge-pill ${allDone ? 'badge-ready' : 'badge-dev'}">${allDone ? '✓ Hoàn thành' : `${doneInLesson}/${l.experiments.length} xong`}</span>
           </div>
-          <div style="font-size:0.95rem;font-weight:800;">${l.title}</div>
+          <div style="font-size:0.95rem;font-weight:800;margin-top:2px;">${l.title}</div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:5px;margin-top:2px;">
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:2px;">
           ${l.experiments.map(exp => {
             const isCur = active && app.activeExp === exp.id;
             const locked = !isExperimentUnlocked(l.id, exp.id);
             const isDone = isExpDoneById(l.id, exp.id);
             if (locked) {
               return `<button onclick="switchExperiment('${l.id}','${exp.id}',this)" class="lesson-sub-btn locked-surface">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.shortLabel}</span>
-                <span style="display:inline-flex;align-items:center;gap:3px;font-size:0.72rem;flex-shrink:0;">${SVG_ICONS.lockSm} Khóa</span>
+                <span class="lesson-sub-left">${SVG_ICONS.lockSm}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.shortLabel}</span></span>
+                <span style="font-size:0.72rem;flex-shrink:0;">Khóa</span>
               </button>`;
             }
+            const leadIcon = isCur ? SVG_ICONS.play : (isDone ? SVG_ICONS.check : SVG_ICONS.play);
             return `<button onclick="switchExperiment('${l.id}','${exp.id}',this); toggleSidebar(false);" class="lesson-sub-btn ${isCur ? 'active' : ''}">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.shortLabel}</span>
-              ${isDone ? `<span style="font-size:0.72rem;font-weight:800;color:${isCur ? '#ffffff' : 'var(--emerald)'};flex-shrink:0;">✓</span>` : ''}
+              <span class="lesson-sub-left">
+                <span style="display:inline-flex;align-items:center;color:${isCur ? '#ffffff' : (isDone ? 'var(--emerald)' : 'var(--accent)')};flex-shrink:0;">${leadIcon}</span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.shortLabel}</span>
+              </span>
+              <span style="font-size:0.71rem;font-weight:700;opacity:${isCur ? '0.95' : '0.75'};flex-shrink:0;">${isCur ? 'Đang mở' : (isDone ? 'Xong' : 'Mở')}</span>
             </button>`;
           }).join('')}
         </div>
@@ -1291,6 +1297,30 @@ function renderSidebar() {
   });
 
   html += `</div></div>`;
+
+  // Unfinished / WIP lessons grouped cleanly at the bottom
+  if (wipLessons.length > 0) {
+    html += `
+      <details class="glass-card" style="padding:12px 13px;">
+        <summary style="cursor:pointer;font-size:0.78rem;font-weight:800;color:var(--text-secondary);user-select:none;display:flex;align-items:center;justify-content:space-between;">
+          <span>Bài đang hoàn thiện (${wipLessons.length} bài)</span>
+          <span class="badge-pill badge-dev" style="font-size:0.68rem;">Xem</span>
+        </summary>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--divider);">
+          ${wipLessons.map(l => {
+            const isViewingWip = app.activeWipLessonId === l.id;
+            return `
+              <button onclick="openWipLesson('${l.id}')" class="glass-card lesson-wip-row ${isViewingWip ? 'active-ring' : ''}">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:0.7rem;font-weight:800;color:var(--text-muted);">${l.code} · ${l.expCount}</div>
+                  <div style="font-size:0.83rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.title}</div>
+                </div>
+                <span class="badge-pill badge-dev" style="flex-shrink:0;">Đang làm</span>
+              </button>`;
+          }).join('')}
+        </div>
+      </details>`;
+  }
 
   const gradeTheory = CURRICULUM.theoryLessons.filter(item => (item.grade || 9) === app.activeGrade);
   if (gradeTheory.length > 0) {
