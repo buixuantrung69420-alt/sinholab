@@ -274,19 +274,36 @@ function drawReagentBottle(ctx, b, opts, isDark) {
     ctx.fillRect(-42, -80, 84, 160);
   }
 
-  // Gravity-leveled liquid with curved meniscus
+  // Gravity-leveled liquid with curved meniscus + neck flow when tilted
   ctx.save();
-  ctx.rotate(-(b.angle || 0) * 0.78);
+  const ang = b.angle || 0;
+  ctx.rotate(-ang * 0.96);
   const liqG = ctx.createLinearGradient(0, -10, 0, 76);
   liqG.addColorStop(0, liquidColor);
   liqG.addColorStop(1, liquidDeep);
   ctx.fillStyle = liqG;
-  ctx.fillRect(-62, -6, 124, 108);
+  ctx.fillRect(-66, -4, 132, 112);
   ctx.fillStyle = 'rgba(255,255,255,0.42)';
   ctx.beginPath();
-  ctx.ellipse(0, -6, 48, 3.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -4, 52, 3.6, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+
+  // Liquid tongue reaching into the bottle neck while pouring
+  if (Math.abs(ang) > 0.35) {
+    const dir = ang >= 0 ? 1 : -1;
+    const t = Math.min(1, (Math.abs(ang) - 0.35) / 0.55);
+    ctx.save();
+    ctx.fillStyle = liquidColor;
+    ctx.beginPath();
+    ctx.moveTo(dir * 4, -8);
+    ctx.quadraticCurveTo(dir * 13, -40, dir * 10 * t, -74 * t);
+    ctx.lineTo(dir * -2, -74 * t);
+    ctx.quadraticCurveTo(dir * 2, -38, -dir * 10, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Thick refractive borosilicate glass bottom wall
   ctx.fillStyle = amber ? 'rgba(69,26,3,0.45)' : (isDark ? 'rgba(226,232,240,0.18)' : 'rgba(148,163,184,0.22)');
@@ -1929,5 +1946,39 @@ function drawLimewaterRod(ctx, rod, isDark) {
   } else {
     drawReadoutPill(ctx, 0, 32, 'Đũa nhúng Ca(OH)₂', 'normal', isDark, 128);
   }
+  ctx.restore();
+}
+
+// Smooth parabolic liquid stream from tilted bottle spout to target vessel
+function drawPouringStream(ctx, sx, sy, tx, ty, color = 'rgba(186,230,253,0.72)', width = 4.2, nowMs = 0) {
+  const dy = Math.max(12, ty - sy);
+  const cx = sx + (tx - sx) * 0.42;
+  const cy = sy + dy * 0.22;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  // Outer translucent liquid stream
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(cx, cy, tx, ty);
+  ctx.stroke();
+
+  // Inner specular highlight core
+  ctx.strokeStyle = 'rgba(255,255,255,0.58)';
+  ctx.lineWidth = Math.max(1.1, width * 0.34);
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.quadraticCurveTo(cx, cy, tx, ty);
+  ctx.stroke();
+
+  // Subtle splash ripple at contact point
+  const pulse = 0.5 + 0.5 * Math.sin((nowMs || 0) * 0.025);
+  ctx.strokeStyle = 'rgba(224,242,254,0.65)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(tx, ty, 5 + pulse * 4, 2 + pulse * 1.4, 0, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
 }

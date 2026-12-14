@@ -67,12 +67,12 @@
 
       <!-- Right: Compact Hand Camera Toggle -->
       <div class="top-right-group">
-        <button id="modeArBtn" onclick="toggleArMode()" class="glass-surface pill btn-press ar-pill-btn" title="Bật / Tắt điều khiển bằng tay qua Camera">
+        <button id="modeArBtn" onclick="toggleArMode()" class="glass-surface pill btn-press ar-pill-btn" title="Bật / Tắt AR Cam">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <path d="M23 7l-7 5 7 5V7z"></path>
             <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
           </svg>
-          <span class="ar-pill-label">Dùng tay</span>
+          <span class="ar-pill-label">AR Cam</span>
         </button>
       </div>
     </div>
@@ -187,19 +187,19 @@
     </div>
   </div>
 
-  <!-- ==================== COMPACT HAND CAMERA HUD ==================== -->
-  <div id="arHudBar" class="hidden glass-strong pill ar-hud-bar no-print" aria-label="Điều khiển bằng tay qua Camera">
+  <!-- ==================== COMPACT AR CAM HUD ==================== -->
+  <div id="arHudBar" class="hidden glass-strong pill ar-hud-bar no-print" aria-label="Điều khiển AR Cam">
     <div class="ar-hud-left">
       <span class="ar-live-dot"></span>
-      <span id="arHudEngine" class="badge-pill badge-ready" style="font-size:0.68rem;padding:2px 7px;">Camera tay</span>
+      <span id="arHudEngine" class="badge-pill badge-ready" style="font-size:0.68rem;padding:2px 7px;">AR Cam</span>
       <span id="arHudStatus" class="ar-hud-status">Đưa tay vào khung hình (chụm ngón để cầm đồ vật)</span>
     </div>
     <div class="ar-hud-actions">
-      <button onclick="openArGuideModal()" class="ar-hud-btn btn-press" title="Xem hướng dẫn cử chỉ tay">Hướng dẫn</button>
+      <button onclick="openArGuideModal()" class="ar-hud-btn btn-press" title="Xem hướng dẫn AR Cam">Hướng dẫn</button>
       <button onclick="LabARCamera.flipCamera()" class="ar-hud-btn btn-press" title="Đổi Camera trước / sau">Đổi Cam</button>
       <button onclick="LabARCamera.calibrate()" class="ar-hud-btn btn-press" title="Căn chỉnh lại nhận diện tay">Căn lại tay</button>
-      <button id="arPrecisionBtn" onclick="LabARCamera.togglePrecision()" class="ar-hud-btn btn-press" title="Chuyển độ nhạy nhận diện tay">Độ nhạy: Cao</button>
-      <button onclick="setInputMode('mouse')" class="ar-hud-btn ar-hud-exit btn-press" title="Quay về dùng chuột hoặc chạm màn hình">Dùng chuột</button>
+      <button id="arPrecisionBtn" onclick="LabARCamera.togglePrecision()" class="ar-hud-btn btn-press" title="Chuyển độ nhạy nhận diện tay">Độ nhạy: Nhẹ</button>
+      <button onclick="setInputMode('mouse')" class="ar-hud-btn ar-hud-exit btn-press" title="Tắt AR Cam, quay về chuột hoặc chạm màn hình">Tắt AR Cam</button>
     </div>
   </div>
 
@@ -511,9 +511,9 @@
     </div>
   </div>
 
-  <!-- ==================== VISUAL HAND CAMERA GUIDE MODAL ==================== -->
+  <!-- ==================== VISUAL AR CAM GUIDE MODAL ==================== -->
   <div id="arGuideBackdrop" onclick="closeArGuideModal()" class="backdrop hidden no-print"></div>
-  <div id="arGuideModal" class="hidden glass-strong squircle modal-box modal-wide no-print" role="dialog" aria-label="Hướng dẫn điều khiển bằng tay qua Camera">
+  <div id="arGuideModal" class="hidden glass-strong squircle modal-box modal-wide no-print" role="dialog" aria-label="Hướng dẫn AR Cam">
     <div class="modal-header">
       <div style="display:flex;align-items:center;gap:12px;min-width:0;">
         <span class="banner-icon" style="background:var(--accent-soft);color:var(--accent);">
@@ -523,7 +523,7 @@
           </svg>
         </span>
         <div>
-          <div style="font-size:1.04rem;font-weight:800;">Hướng dẫn điều khiển bằng tay qua Camera</div>
+          <div style="font-size:1.04rem;font-weight:800;">Hướng dẫn sử dụng AR Cam</div>
           <div style="font-size:0.78rem;color:var(--text-muted);">Chỉ cần 3 động tác đơn giản — không cần chạm chuột hay màn hình</div>
         </div>
       </div>
@@ -566,7 +566,7 @@
       <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
         <button onclick="closeArGuideModal()" class="secondary-cta btn-press" style="padding:10px 16px;font-size:0.86rem;">Để sau</button>
         <button id="arGuideStartBtn" onclick="confirmStartArMode()" class="primary-cta btn-press" style="padding:10px 20px;font-size:0.86rem;">
-          <span>Bật Camera ngay</span>
+          <span>Bật AR Cam ngay</span>
         </button>
       </div>
     </div>
@@ -604,7 +604,7 @@
         </div>
         <div class="seg-group seg-group-2">
           <button id="setModeMouse" onclick="setInputMode('mouse')" class="seg-choice btn-press active">Chuột / Chạm tay</button>
-          <button id="setModeAr" onclick="setInputMode('ar')" class="seg-choice btn-press">Vẫy tay qua Camera</button>
+          <button id="setModeAr" onclick="setInputMode('ar')" class="seg-choice btn-press">AR Cam</button>
         </div>
       </div>
 

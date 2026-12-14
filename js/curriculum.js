@@ -353,11 +353,17 @@ const CURRICULUM = {
     // ================= KHỐI 9 =================
     {
       id: 'bai18', grade: 9, code: 'Bài 18', title: 'Tính chất chung của kim loại', expCount: '2 thí nghiệm', status: 'wip',
-      sgkRef: 'Hoạt động trang 87, 89 · SGK KHTN 9 KNTT',
+      sgkRef: 'Hoạt động trang 87, 89 & SBT · SGK KHTN 9 KNTT',
       wipNote: 'Đang xây dựng mô phỏng 2 thí nghiệm phản ứng của kim loại với khí chlorine cùng các hoạt động quan sát tính dẻo, dẫn điện, dẫn nhiệt, ánh kim.',
       wipExperiments: [
-        'TN 1 (tr.89): Đun nóng chảy mẩu natri (Na) rồi đưa nhanh vào bình khí chlorine (màu vàng lục) → tạo tinh thể muối ăn NaCl màu trắng.',
-        'TN 2 (tr.89): Đốt đầu dây sắt uốn lò xo đến nóng đỏ rồi đưa nhanh vào bình khí chlorine → tạo muối iron(III) chloride (FeCl₃) màu nâu đỏ.'
+        'TN 1 (tr.89): Đun nóng chảy mẩu natri (Na) rồi đưa nhanh vào bình khí chlorine (màu vàng lục) → tạo tinh thể muối ăn NaCl màu trắng (2Na + Cl₂ —t°→ 2NaCl).',
+        'TN 2 (tr.89): Đốt đầu dây sắt uốn lò xo đến nóng đỏ rồi đưa nhanh vào bình khí chlorine → tạo muối iron(III) chloride FeCl₃ màu nâu đỏ (2Fe + 3Cl₂ —t°→ 2FeCl₃).',
+        'Quan sát tính chất vật lí (tr.87 & SBT): Uốn thanh thủy tinh/gỗ/nhôm/thép; dùng búa đập đồng/gỗ/vàng/nhôm/cao su/sứ; nhúng thìa nhôm vào nước sôi; lắp mạch điện thử dẫn điện (Hình 18.1); thử dẫn nhiệt các thìa kim loại/nhựa/gỗ/sứ trong nước nóng 90 °C hoặc nước đá 2–3 phút.'
+      ],
+      wipKnowledge: [
+        'Tính chất vật lí chung: Tính dẻo (dễ uốn, dát mỏng), dẫn điện tốt (đồng, nhôm dẫn điện tốt hơn sắt), dẫn nhiệt tốt và có ánh kim.',
+        'Tính chất hóa học chung: Tác dụng với phi kim tạo muối/oxide; kim loại hoạt động mạnh (K, Na, Ca...) tác dụng nước ở nhiệt độ thường (2Na + 2H₂O → 2NaOH + H₂); Zn, Fe tác dụng hơi nước ở nhiệt độ cao (Zn + H₂O —t°→ ZnO + H₂).',
+        'Tác dụng với acid & muối: Kẽm (Zn) tác dụng dung dịch HCl điều chế khí H₂; kim loại mạnh hơn (trừ K, Na, Ca...) đẩy kim loại yếu hơn ra khỏi dung dịch muối (Fe + CuSO₄ → FeSO₄ + Cu).'
       ]
     },
     {
@@ -366,8 +372,12 @@ const CURRICULUM = {
       wipNote: 'Đang xây dựng 3 thí nghiệm đối chứng giúp học sinh tự rút ra dãy hoạt động hóa học: Na, Fe, H, Cu, Ag (mở rộng: K, Na, Ca, Mg, Al, Zn, Fe, Pb, H, Cu, Ag, Au).',
       wipExperiments: [
         'TN 1 (tr.92): Khảo sát phản ứng của Na, Fe, Cu với nước → Na phản ứng mạnh ở nhiệt độ thường, Fe và Cu không phản ứng.',
-        'TN 2 (tr.92): Cho đinh sắt và dây đồng vào 2 ống nghiệm đựng dung dịch HCl → Fe đẩy được khí H₂, Cu không phản ứng.',
-        'TN 3 (tr.93): Nhúng dây đồng lò xo vào ống nghiệm chứa dung dịch AgNO₃ 2% → bạc bám ngoài dây đồng, dung dịch chuyển sang màu xanh lam.'
+        'TN 2 (tr.92): Cho đinh sắt và dây đồng vào 2 ống nghiệm đựng dung dịch HCl cùng nồng độ → Fe đẩy được khí H₂, Cu không phản ứng.',
+        'TN 3 (tr.93): Nhúng dây đồng lò xo vào ống nghiệm chứa dung dịch AgNO₃ 2% → bạc bám ngoài dây đồng, dung dịch chuyển màu xanh lam (Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag).'
+      ],
+      wipKnowledge: [
+        'Dãy hoạt động hóa học đầy đủ: K, Na, Ca, Mg, Al, Zn, Fe, Pb, H, Cu, Ag, Au (mức độ hoạt động giảm dần từ trái sang phải).',
+        '4 ý nghĩa cơ bản: (1) Kim loại hoạt động mạnh (K, Na, Ca...) tác dụng nước ở nhiệt độ thường tạo base + H₂; (2) Kim loại đứng trước H tác dụng acid loãng (HCl, H₂SO₄ loãng) giải phóng H₂; (3) Kim loại đứng trước (trừ K, Na, Ca...) đẩy được kim loại đứng sau ra khỏi dung dịch muối.'
       ]
     },
     {
@@ -414,7 +424,12 @@ const CURRICULUM = {
       wipNote: 'Đang xây dựng 2 thí nghiệm nhận biết hồ tinh bột bằng iodine và thủy phân tinh bột trong môi trường acid.',
       wipExperiments: [
         'TN 1 (tr.136): Thêm 5 mL hồ tinh bột vào ống nghiệm, nhỏ vài giọt dung dịch iodine → xuất hiện màu xanh tím đặc trưng.',
-        'TN 2 (tr.136): Cho 3 mL hồ tinh bột vào 2 ống, thêm 1 mL HCl 2 M vào ống (1), đun cách thủy nước sôi 10 phút rồi để nguội, nhỏ iodine → ống (1) không đổi màu do tinh bột đã bị thủy phân, ống (2) có màu xanh tím.'
+        'TN 2 (tr.136): Cho 3 mL hồ tinh bột vào 2 ống, thêm 1 mL HCl 2 M vào ống (1), đun cách thủy nước sôi 10 phút rồi để nguội, nhỏ iodine → ống (1) không đổi màu do tinh bột đã bị thủy phân hết, ống (2) xuất hiện màu xanh tím.'
+      ],
+      wipKnowledge: [
+        'Giải thích hiện tượng: Hồ tinh bột phản ứng với iodine tạo hợp chất màu xanh tím. Ở TN 2, acid HCl xúc tác thủy phân tinh bột thành đường nên ống (1) không còn tinh bột để tạo màu xanh tím.',
+        'Đặc điểm & Vai trò sinh học: Tinh bột có nhiều ở hạt, củ, quả; là chất rắn dạng bột trắng, không tan trong nước lạnh nhưng tan một phần trong nước nóng tạo hồ tinh bột; là nguồn dự trữ năng lượng chính của con người.',
+        'Enzyme tiêu hóa: Cơ thể người có enzyme thủy phân tinh bột (ở tuyến nước bọt và ruột non) tạo năng lượng, nhưng không có enzyme thủy phân cellulose.'
       ]
     },
     {
@@ -422,7 +437,11 @@ const CURRICULUM = {
       sgkRef: 'Hoạt động trang 139 · SGK KHTN 9 KNTT',
       wipNote: 'Đang xây dựng thí nghiệm khảo sát tính chất của lòng trắng trứng trong 3 ống nghiệm khác nhau.',
       wipExperiments: [
-        'TN 1 (tr.139): Lấy 2 mL lòng trắng trứng vào mỗi ống nghiệm (3 ống): ống 1 thêm vài giọt HCl 1 M; ống 2 hơ nóng nhẹ trên đèn cồn khoảng 1 phút; ống 3 đun nóng đến khi thấy có mùi khét.'
+        'TN 1 (tr.139): Lấy 2 mL lòng trắng trứng vào mỗi ống nghiệm (3 ống): ống (1) thêm vài giọt HCl 1 M; ống (2) hơ nóng nhẹ trên đèn cồn khoảng 1 phút; ống (3) đun nóng trên ngọn lửa đèn cồn đến khi thấy có mùi khét.'
+      ],
+      wipKnowledge: [
+        'Hiện tượng ghi nhận: Ống nghiệm (3) khi đun nóng cháy mạnh và xuất hiện mùi khét đặc trưng (dấu hiệu nhận biết protein).',
+        'Lưu ý đối chiếu SGK: Mô tả chi tiết hiện tượng ở ống (1) và ống (2) cùng phần lý thuyết đầy đủ của Bài 31 xem trực tiếp trong SGK KHTN 9 Kết nối tri thức trang 139.'
       ]
     }
   ],

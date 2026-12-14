@@ -141,6 +141,14 @@ html[data-glass="liquid"][data-lg-refract="on"] .lab-dock,
 html[data-glass="liquid"][data-lg-refract="on"] .exp-bar-wrap {
   backdrop-filter: url(#lgRefractFilter) blur(calc(var(--lg-blur) * 0.72)) saturate(var(--lg-sat)) brightness(1.06);
 }
+/* Performance guard: avoid expensive SVG refraction & heavy blur over live AR Cam video */
+body.ar-mode-active .glass-surface,
+body.ar-mode-active .glass-strong,
+body.ar-mode-active .lab-dock,
+body.ar-mode-active .exp-bar-wrap {
+  backdrop-filter: blur(6px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(135%) !important;
+}
 html[data-glass="liquid"] .squircle { border-radius: var(--lg-radius); }
 html[data-glass="liquid"] .glass-card { border-radius: max(14px, calc(var(--lg-radius) - 8px)); }
 html[data-glass="liquid"]:not([data-lg-jelly="off"]) .btn-press,
@@ -278,8 +286,25 @@ html[data-theme="dark"] .ambient-backdrop {
   position: relative;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+}
+#arWebcamVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+  transform: translateZ(0);
+  will-change: transform;
+}
+#arWebcamVideo.ar-mirror {
+  transform: scaleX(-1) translateZ(0);
 }
 canvas#labCanvas {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;

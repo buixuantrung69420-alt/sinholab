@@ -723,7 +723,7 @@ function openArGuideModal() {
   closeAllAuxiliaryOverlays();
   const startBtn = document.getElementById('arGuideStartBtn');
   if (startBtn) {
-    startBtn.textContent = app.inputMode === 'ar' ? 'Đã hiểu, tiếp tục' : 'Bật Camera ngay';
+    startBtn.textContent = app.inputMode === 'ar' ? 'Đã hiểu, tiếp tục' : 'Bật AR Cam ngay';
   }
   presentModal('arGuideBackdrop', 'arGuideModal');
 }
@@ -762,7 +762,7 @@ async function setInputMode(mode, silent = false) {
 
   if (next === 'ar') {
     if (typeof LabARCamera === 'undefined') {
-      showToast('Trình duyệt chưa hỗ trợ điều khiển bằng tay qua Camera.', 'warn');
+      showToast('Trình duyệt chưa hỗ trợ AR Cam.', 'warn');
       return;
     }
     const hud = document.getElementById('arHudBar');
@@ -1034,6 +1034,13 @@ function renderBlueprintView() {
           <div style="font-size:0.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;">${wipLab.sgkRef || `Thí nghiệm theo SGK KHTN ${gNum} KNTT`}:</div>
           <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:0.84rem;line-height:1.48;color:var(--text-secondary);">
             ${wipLab.wipExperiments.map(e => `<li>${e}</li>`).join('')}
+          </ul>
+        </div>` : ''}
+      ${wipLab && wipLab.wipKnowledge ? `
+        <div class="glass-card" style="width:100%;padding:14px 16px;text-align:left;">
+          <div style="font-size:0.78rem;font-weight:800;color:var(--emerald);margin-bottom:8px;">Kiến thức &amp; Phương trình trọng tâm (SGK KHTN ${gNum} KNTT):</div>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:0.84rem;line-height:1.48;color:var(--text-secondary);">
+            ${wipLab.wipKnowledge.map(k => `<li>${k}</li>`).join('')}
           </ul>
         </div>` : ''}
       <button onclick="returnToReadyLab()" class="primary-cta btn-press" style="padding:11px 20px;font-size:0.88rem;">
@@ -1579,15 +1586,16 @@ function renderKnowledgeSheet(viewLessonId) {
       ],
       reactions: [
         u.b23_waterMist
-          ? rxCard('1. Tạo hơi nước (H₂O) khi đốt cháy', 'Khi đốt khí butane dưới bình tam giác úp ngược, thành bình mờ đi do hơi nước ngưng tụ.')
+          ? rxCard('1. Tạo hơi nước (H₂O) khi đốt cháy', 'Khi đốt khí butane dưới bình tam giác úp ngược, thành bình mờ đi do hơi nước ngưng tụ (theo Vở thực hành có xuất hiện khói trắng trong bình).', '2C₄H₁₀ + 13O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 8CO₂ + 10H₂O')
           : lockedItem('1. Đốt cháy butane thu hơi nước', 'Đưa bật lửa đang cháy vào dưới miệng bình tam giác úp ngược.'),
         u.b23_co2Turbid
-          ? rxCard('2. Tạo khí CO₂ làm đục nước vôi trong', 'Quay xuôi bình, rót 5 mL nước vôi trong Ca(OH)₂ lắc đều thấy xuất hiện vẩn đục trắng CaCO₃.', '2C₄H₁₀ + 13O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 8CO₂ + 10H₂O')
+          ? rxCard('2. Tạo khí CO₂ làm đục nước vôi trong', 'Quay xuôi bình, rót 5 mL nước vôi trong Ca(OH)₂ đậy nút và lắc đều thấy xuất hiện vẩn đục trắng CaCO₃.', 'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O')
           : lockedItem('2. Nhận biết khí CO₂ bằng nước vôi trong', 'Quay xuôi bình, rót 5 mL Ca(OH)₂ rồi lắc nhẹ bình.')
       ],
       notes: [
-        '<strong>Khái niệm:</strong> Alkane là hydrocarbon mạch hở phân tử chỉ chứa liên kết đơn (CₙH₂ₙ₊₂, n ≥ 1), ví dụ CH₄, C₂H₆, C₃H₈, C₄H₁₀.',
-        '<strong>Ứng dụng:</strong> Dùng làm nhiên liệu (khí gas đun nấu, xăng dầu) và nguyên liệu tổng hợp hữu cơ.'
+        '<strong>Khái niệm:</strong> Alkane là hydrocarbon mạch hở phân tử chỉ chứa liên kết đơn (CₙH₂ₙ₊₂, n ≥ 1): methane (CH₄), ethane (C₂H₆), propane (C₃H₈), butane (C₄H₁₀) — tăng thêm 1 C thì tăng thêm 2 H, tên gọi đều có đuôi "-ane".',
+        '<strong>Nhiệt lượng tỏa ra:</strong> Đốt cháy 1 mol propane tỏa <strong>2220 kJ</strong>, 1 mol butane tỏa <strong>2878 kJ</strong>; xét trên 1 g chất đốt thì <strong>CH₄ tỏa nhiều nhiệt nhất</strong> trong nhóm C1–C4.',
+        '<strong>Ứng dụng:</strong> Dùng làm nhiên liệu (gas bật lửa, bếp gas, xăng, dầu) bên cạnh làm nến và dung môi hữu cơ.'
       ]
     },
     bai24: {
@@ -1596,19 +1604,20 @@ function renderKnowledgeSheet(viewLessonId) {
       count: [u.b24_burn, u.b24_bromine].filter(Boolean).length,
       total: 2,
       prep: [
-        '<strong>TN 1 &amp; TN 2 (tr.112):</strong> Bình cầu điều chế C₂H₄ từ cồn 96° và H₂SO₄ đặc, đèn cồn, que đóm cháy, ống dẫn khí vuốt nhọn, 2 mL nước bromine (Br₂) màu da cam.'
+        '<strong>TN 1 &amp; TN 2 (tr.112 — Hình 24.1):</strong> Bình cầu có nhánh 250 mL đựng dung dịch cồn 96° và dung dịch H₂SO₄ đặc, ống dẫn thủy tinh đầu vuốt nhọn, ống dẫn hình chữ L, que đóm, ống nghiệm đựng 2 mL nước bromine (Br₂) màu da cam.'
       ],
       reactions: [
         u.b24_burn
           ? rxCard('1. Phản ứng cháy của Ethylene', 'Đun nóng cồn 96° + H₂SO₄ đặc sinh khí C₂H₄; đốt ở đầu ống vuốt nhọn cho ngọn lửa sáng vàng, tỏa nhiệt.', 'C₂H₄ + 3O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2CO₂ + 2H₂O')
           : lockedItem('1. Đốt cháy khí Ethylene (C₂H₄)', 'Đun nóng bình cầu và đưa que đóm cháy lại đầu ống vuốt nhọn ở TN 1.'),
         u.b24_bromine
-          ? rxCard('2. Phản ứng cộng làm mất màu nước Bromine', 'Dẫn khí ethylene sục qua 2 mL nước Br₂ màu da cam thấy nhạt màu dần rồi mất màu hoàn toàn.', 'C₂H₄ + Br₂ → C₂H₄Br₂')
+          ? rxCard('2. Phản ứng cộng làm mất màu nước Bromine', 'Dẫn khí ethylene sục qua 2 mL nước Br₂ màu da cam thấy nhạt màu dần rồi mất màu hoàn toàn.', 'CH₂=CH₂ + Br₂ → CH₂Br–CH₂Br')
           : lockedItem('2. Làm mất màu nước Bromine (Br₂)', 'Rót 2 mL nước Br₂ và đun bình cầu sục khí C₂H₄ ở TN 2.')
       ],
       notes: [
-        '<strong>Cấu tạo:</strong> Alkene là hydrocarbon mạch hở có một liên kết đôi C=C trong phân tử (CₙH₂ₙ, n ≥ 2).',
-        '<strong>Nhận biết:</strong> Phản ứng làm mất màu nước bromine dùng để phân biệt alkene với alkane.'
+        '<strong>Cấu tạo &amp; Nhận biết:</strong> Alkene là hydrocarbon có một liên kết đôi C=C trong phân tử (CₙH₂ₙ, n ≥ 2). Phản ứng làm mất màu nước bromine dùng để nhận biết alkene.',
+        '<strong>Phản ứng đặc trưng khác:</strong> Cộng nước có xúc tác acid tổng hợp ethylic alcohol (<code>C₂H₄ + H₂O —(H⁺, t°)→ C₂H₅OH</code>) và phản ứng trùng hợp tạo chất dẻo polyethylene (PE).',
+        '<strong>Ứng dụng thực tiễn:</strong> Sản xuất dung môi (ethylic alcohol, ethylene glycol), tổng hợp polymer (nhựa PE, PVC) và đóng vai trò <strong>hormone thực vật dạng khí kích thích quả xanh mau chín</strong>.'
       ]
     },
     bai26: {
@@ -1637,7 +1646,7 @@ function renderKnowledgeSheet(viewLessonId) {
       notes: [
         '<strong>Ứng dụng thực tiễn:</strong> Dùng làm nhiên liệu sinh học (nhờ dễ cháy), sản xuất dung dịch sát khuẩn (nhờ hòa tan trong nước), làm dung môi trong mĩ phẩm, dược phẩm, vecni, sơn.',
         '<strong>Tác hại lạm dụng rượu, bia:</strong> Gây ung thư dạ dày, tăng men gan, ảnh hưởng thần kinh, mất kiểm soát hành vi. Học sinh không sử dụng đồ uống có cồn và không tham gia giao thông sau khi đã uống rượu, bia.',
-        '<strong>An toàn thực hành (Bài 1 &amp; Bài 26):</strong> Đọc kĩ nhãn mác, đậy nắp chai ngay sau khi lấy, không dùng bật lửa đốt trực tiếp vào bát cồn.'
+        '<strong>An toàn thực hành (Bài 1 &amp; Bài 26):</strong> Đọc kĩ nhãn mác, không dùng hóa chất không có hoặc bị mờ nhãn, đậy nắp chai ngay sau khi lấy và không dùng diêm/bật lửa đốt trực tiếp vào bát cồn.'
       ]
     },
     bai27: {

@@ -1,38 +1,54 @@
-# SinHoLab — Phòng Thí Nghiệm Hóa Học Ảo Tương Tác KHTN 9
+# AR LAB — Phòng Thí Nghiệm Khoa Học Tự Nhiên & Hóa Học Ảo THCS
 
-**SinHoLab** là nền tảng mô phỏng thí nghiệm Hóa học hữu cơ trực quan dành cho học sinh và giáo viên THCS, bám sát chương trình **Khoa học tự nhiên 9 – Bộ sách Kết nối tri thức với cuộc sống** (Chương trình GDPT 2018).
+**AR LAB** là nền tảng mô phỏng thí nghiệm Khoa học tự nhiên & Hóa học trực quan dành cho học sinh và giáo viên THCS (Lớp 6–9), bám sát bộ sách **Kết nối tri thức với cuộc sống** (Chương trình GDPT 2018).
 
 - **Website triển khai:** https://sinholab.netlify.app
 
 ---
 
-## 1. Mục tiêu & Điểm mới Khoa học Kỹ thuật
+## 1. Tính năng nổi bật
 
-1. **Thực hành an toàn – Học từ sai lầm thực tế:** Mô phỏng không chỉ quy trình chuẩn mà còn tái hiện trực quan các tình huống mất an toàn phòng thí nghiệm (lấy quá lượng cồn gây bùng lửa, châm lửa trực tiếp, rót thêm cồn khi đang cháy, quên mở nắp, đun quá giới hạn nhiệt kế, vũng cồn tràn bắt lửa...) mà ngoài đời thực không thể cho học sinh thử.
-2. **Mô hình sư phạm POE (Predict – Observe – Explain):** Học sinh đưa ra dự đoán trước thí nghiệm, trực tiếp thao tác quan sát hiện tượng – âm thanh – nhiệt độ, đối chiếu dự đoán ban đầu và trả lời câu hỏi trắc nghiệm rút ra kiến thức cốt lõi.
-3. **Tương tác Kép (Chuột / Cảm ứng & Camera AR Cử chỉ tay 3D):** Hỗ trợ cả thao tác kéo thả truyền thống trên điện thoại/máy tính bảng/bảng tương tác thông minh và điều khiển không chạm bằng cử chỉ bàn tay qua Webcam (MediaPipe Hands 3D kết hợp bộ lọc chống rung One-Euro Filter + chế độ thị giác máy tính Offline dự phòng).
-4. **Phiếu báo cáo thực hành A4 & Xuất dữ liệu thực nghiệm CSV:** Hỗ trợ học sinh xuất/in phiếu báo cáo thí nghiệm nộp giáo viên và hỗ trợ thu thập số liệu thực nghiệm sư phạm (thời gian hoàn thành, tỷ lệ dự đoán POE, điểm đánh giá, số cảnh báo an toàn).
-5. **Hiệu năng cao 60/120 FPS thuần Web:** Viết bằng HTML5 Canvas + Vanilla JavaScript tối ưu bộ nhớ đệm Sprite, không phụ thuộc framework nặng, chạy mượt trên cả điện thoại cấu hình phổ thông và máy chiếu lớp học.
+1. **22 thí nghiệm tương tác trực quan (Lớp 6–9):** Bao phủ các thí nghiệm trọng tâm Hóa học – KHTN THCS cùng danh mục các bài đang hoàn thiện và bài lý thuyết theo từng khối lớp.
+2. **Thực hành an toàn – Học từ sai lầm thực tế:** Tái hiện trực quan các tình huống mất an toàn phòng thí nghiệm (lấy quá lượng cồn gây bùng lửa, châm lửa trực tiếp bằng bật lửa, rót thêm cồn khi đang cháy, quên mở nắp, đun quá giới hạn nhiệt kế, vũng cồn tràn bắt lửa...) giúp học sinh ghi nhớ quy tắc an toàn.
+3. **Mô hình sư phạm POE (Predict – Observe – Explain) & Sổ kiến thức:** Học sinh dự đoán kết quả trước khi làm, thao tác trực tiếp quan sát hiện tượng – âm thanh – nhiệt độ, trả lời câu hỏi trắc nghiệm rút ra kiến thức và ôn tập trong Sổ kiến thức.
+4. **Điều khiển kép (Chuột / Cảm ứng & AR Cam):** Hỗ trợ kéo thả trực tiếp trên điện thoại, máy tính bảng, bảng tương tác và điều khiển không chạm bằng cử chỉ tay qua **AR Cam** (MediaPipe Hands 3D kết hợp bộ lọc chống rung One-Euro Filter + chế độ Offline CV dự phòng).
+5. **Phiếu bài làm A4 & Xuất dữ liệu CSV:** Hỗ trợ in phiếu kết quả thực hành chuẩn A4 và xuất bảng điểm/số liệu thực nghiệm CSV phục vụ giảng dạy và nghiên cứu khoa học kỹ thuật.
+6. **Giao diện hiện đại & Hiệu năng mượt mà:** Viết thuần HTML5 Canvas 2D + Vanilla JavaScript, mặc định chế độ nền tối kết hợp Liquid Glass, hỗ trợ tùy chỉnh cỡ chữ, âm thanh thí nghiệm thực tế (CC0) và trình phát nhạc nền dịu nhẹ.
 
 ---
 
-## 2. Danh mục Thí nghiệm Mô phỏng (KHTN 9)
+## 2. Danh mục Thí nghiệm Mô phỏng (KHTN 6–9 KNTT)
 
-### Bài 26: Ethylic alcohol (`C₂H₅OH`)
-- **Thí nghiệm 1:** Phản ứng đốt cháy ethylic alcohol (ngọn lửa xanh lam nhạt, kiểm chứng tỏa nhiệt bằng nhiệt kế, quy tắc dùng que đóm dài an toàn).
-- **Thí nghiệm 2:** Phản ứng của sodium (`Na`) với ethylic alcohol tuyệt đối và thử khí hydrogen (`H₂`) thoát ra bằng tiếng nổ `"PỐP!"`.
+### Khối 6 (3 thí nghiệm tương tác)
+- **Bài 11 – Oxygen và không khí:** Thử tính chất duy trì sự cháy của khí `O₂` với que đóm còn tàn đỏ.
+- **Bài 16 – Hỗn hợp các chất & Dung dịch:** Hòa tan tinh thể thuốc tím `KMnO₄` trong nước tạo dung dịch đồng nhất.
+- **Bài 17 – Tách chất khỏi hỗn hợp:** Cô cạn dung dịch muối ăn `NaCl` thu muối kết tinh.
 
-### Bài 27: Acetic acid (`CH₃COOH`)
-- **Phép thử 1:** Tác dụng với chất chỉ thị giấy quỳ tím.
-- **Phép thử 2:** Tác dụng với kim loại magnesium (`Mg`).
-- **Phép thử 3:** Tác dụng với copper(II) oxide (`CuO`) khi đun nóng nhẹ.
-- **Phép thử 4:** Phản ứng trung hòa dung dịch `NaOH` có chỉ thị phenolphthalein.
-- **Phép thử 5:** Tác dụng với đá vôi (`CaCO₃`) và nhận biết khí `CO₂` bằng nước vôi trong `Ca(OH)₂`.
-- **Phép thử 6:** Phản ứng ester hóa giữa acetic acid và ethylic alcohol (xúc tác `H₂SO₄` đặc, đun nóng) tạo ethyl acetate mùi thơm tách lớp.
+### Khối 7 (3 thí nghiệm tương tác)
+- **Bài 6 – Liên kết Ion & Cộng hóa trị:** So sánh tính dẫn điện của dung dịch nước đường và nước muối `NaCl` bằng đầu đo đèn LED.
+- **Bài 18 – Nam châm & Từ tính kim loại:** Dùng nam châm tách bột sắt (`Fe`) ra khỏi hỗn hợp với bột lưu huỳnh (`S`).
+- **Bài 25 – Hô hấp tế bào:** Chứng minh hạt nảy mầm hô hấp thải khí `CO₂` làm đục nước vôi trong `Ca(OH)₂`.
 
-### Bài 29: Carbohydrate — Glucose & Saccharose
-- **Thí nghiệm 1:** Phản ứng tráng bạc của Glucose với dung dịch `AgNO₃` trong `NH₃` (thuốc thử Tollens) đun cách thủy ở `70–80 °C`.
-- **Thí nghiệm 2:** Thí nghiệm đối chứng phân biệt dung dịch Glucose và dung dịch Saccharose bằng phản ứng tráng bạc.
+### Khối 8 (3 thí nghiệm tương tác)
+- **Bài 2 – Phản ứng hóa học:** Đun nóng hỗn hợp `Fe + S` tạo chất mới `FeS` và kiểm chứng bằng nam châm.
+- **Bài 6 – Tốc độ phản ứng & Chất xúc tác:** Khảo sát vai trò xúc tác của bột `MnO₂` trong phản ứng phân hủy `H₂O₂`.
+- **Bài 8–9 – Acid – Base & Chất chỉ thị:** Nhận biết dung dịch `HCl` và `NaOH` bằng giấy quỳ tím và phenolphthalein.
+
+### Khối 9 (13 thí nghiệm tương tác + 4 bài đang hoàn thiện)
+- **Bài 23 – Alkane:** Đốt cháy khí butane (`C₄H₁₀`) từ bật lửa gas, quan sát hơi nước ngưng tụ và nhận biết khí `CO₂` bằng nước vôi trong `Ca(OH)₂`.
+- **Bài 24 – Alkene:**
+  - *TN 1:* Điều chế và đốt cháy khí ethylene (`C₂H₄`).
+  - *TN 2:* Dẫn khí ethylene làm mất màu nước bromine (`Br₂`).
+- **Bài 26 – Ethylic alcohol (`C₂H₅OH`):**
+  - *TN 1:* Phản ứng đốt cháy ethylic alcohol (ngọn lửa xanh lam, kiểm chứng tỏa nhiệt bằng nhiệt kế, quy tắc an toàn với que đóm dài).
+  - *TN 2:* Phản ứng của sodium (`Na`) với ethylic alcohol tuyệt đối và thử khí `H₂` bằng tiếng nổ `"PỐP!"`.
+- **Bài 27 – Acetic acid (`CH₃COOH`):**
+  - *5 phép thử chuẩn SGK:* Tác dụng với giấy quỳ tím, kim loại `Mg`, bột `CuO` (đun nhẹ), trung hòa `NaOH` có phenolphthalein, tác dụng với đá vôi `CaCO₃` (nhận biết khí `CO₂`).
+  - *Mở rộng:* Phản ứng ester hóa với ethylic alcohol (xúc tác `H₂SO₄` đặc, đun nóng) tạo ethyl acetate mùi thơm.
+- **Bài 29 – Carbohydrate (Glucose & Saccharose):**
+  - *TN 1:* Phản ứng tráng bạc của Glucose với `AgNO₃` trong `NH₃` đun cách thủy `70–80 °C`.
+  - *TN 2:* Thí nghiệm đối chứng phân biệt Glucose và Saccharose.
+- **Đang hoàn thiện (có tóm tắt thí nghiệm & kiến thức SGK):** Bài 18 (Tính chất chung của kim loại), Bài 19 (Dãy hoạt động hóa học), Bài 30 (Tinh bột và cellulose), Bài 31 (Protein).
 
 ---
 
@@ -40,30 +56,48 @@
 
 ```text
 sinholab/
-├── index.html          # Giao diện chính, hệ thống Modal POE, Báo cáo A4, Bảng tuần hoàn
-├── styles.css          # Hệ thống thiết kế Responsive, Dark/Light mode & CSS in ấn A4
-├── netlify.toml        # Cấu hình triển khai, Cache tĩnh & HTTP Security Headers trên Netlify
+├── index.html          # Giao diện chính, Modal POE, Quiz, Sổ kiến thức, Phiếu A4, Cài đặt
+├── styles.css          # Hệ thống thiết kế Responsive, Dark/Light, Liquid Glass & CSS in A4
+├── netlify.toml        # Cấu hình triển khai, Cache tĩnh & Security Headers trên Netlify
+├── gumi falling.gif    # Biểu tượng nút Credits trong Cài đặt
 ├── assets/
 │   ├── favicon.svg     # Biểu tượng ứng dụng
-│   └── sfx/            # Hiệu ứng âm thanh thí nghiệm thực tế (CC0 Public Domain - Freesound)
+│   ├── ryo-sketch.png  # Minh họa màn hình bài học đang hoàn thiện
+│   ├── bgm/            # Danh sách 8 bản nhạc nền êm dịu
+│   └── sfx/            # 12 hiệu ứng âm thanh thí nghiệm thực tế (CC0 - Freesound)
 └── js/
-    ├── audio.js        # Bộ giải mã Web Audio API độ trễ thấp + âm thanh tổng hợp dự phòng
-    ├── curriculum.js   # Ngân hàng kiến thức chuẩn CT GDPT 2018, POE, Quiz, Bảng tuần hoàn
-    ├── draw-props.js   # Bộ dựng đồ họa dụng cụ thủy tinh, chất lỏng, hạt & bộ đệm Offscreen
-    ├── minigame.js     # Chế độ thao tác cận cảnh chính xác (có thể bật/tắt linh hoạt)
-    ├── labs-bai26.js   # Mô phỏng vật lý - hóa học Bài 26 (Ethylic alcohol)
-    ├── labs-bai27.js   # Mô phỏng vật lý - hóa học Bài 27 (Acetic acid & Ester hóa)
-    ├── labs-bai29.js   # Mô phỏng vật lý - hóa học Bài 29 (Tráng bạc & Đối chứng Saccharose)
-    ├── ar-camera.js    # Điều khiển cử chỉ tay 3D qua Camera AR (MediaPipe + Offline CV)
-    └── app.js          # Điều phối ứng dụng, Responsive Canvas, POE, Báo cáo & Xuất CSV
+    ├── audio.js        # Web Audio API cho SFX độ trễ thấp & trình phát nhạc nền
+    ├── curriculum.js   # Dữ liệu chương trình KHTN 6–9 KNTT, POE, Quiz, Bảng chất
+    ├── draw-props.js   # Đồ họa dụng cụ thủy tinh, chất lỏng, dòng rót, ngọn lửa & hạt
+    ├── minigame.js     # Chế độ phóng to thao tác nhỏ giọt / gắp chính xác
+    ├── labs-k6.js      # Mô phỏng 3 thí nghiệm KHTN 6 (Bài 11, 16, 17)
+    ├── labs-k7.js      # Mô phỏng 3 thí nghiệm KHTN 7 (Bài 6, 18, 25)
+    ├── labs-k8.js      # Mô phỏng 3 thí nghiệm KHTN 8 (Bài 2, 6, 8–9)
+    ├── labs-bai23.js   # Mô phỏng Bài 23 (Alkane — Đốt cháy Butane)
+    ├── labs-bai24.js   # Mô phỏng Bài 24 (Alkene — Ethylene & Nước Bromine)
+    ├── labs-bai26.js   # Mô phỏng Bài 26 (Ethylic alcohol)
+    ├── labs-bai27.js   # Mô phỏng Bài 27 (Acetic acid & Ester hóa)
+    ├── labs-bai29.js   # Mô phỏng Bài 29 (Glucose & Saccharose)
+    ├── ar-camera.js    # Điều khiển AR Cam (MediaPipe Hands 3D + Offline CV)
+    └── app.js          # Điều phối ứng dụng, Canvas Responsive, Sổ kiến thức, Báo cáo A4 & CSV
 ```
+
+---
 
 ## 4. Chạy thử cục bộ
 
-Dự án là ứng dụng web tĩnh không cần bước biên dịch. Chỉ cần mở bằng một HTTP server bất kỳ:
+Dự án là ứng dụng web tĩnh, không cần bước biên dịch. Mở bằng một HTTP server bất kỳ:
 
 ```bash
 npx serve .
 ```
 
-*(Lưu ý: Tính năng Camera AR yêu cầu chạy trên `https://` hoặc `http://localhost` để trình duyệt cấp quyền Webcam).*
+*(Lưu ý: Tính năng **AR Cam** yêu cầu chạy trên `https://` hoặc `http://localhost` / `http://127.0.0.1` để trình duyệt cấp quyền Camera).*
+
+---
+
+## 5. Thông tin Dự án
+
+- **Đơn vị:** Trường TH&THCS Sìn Hồ · Năm học 2026–2027
+- **Giáo viên hướng dẫn:** Thầy Nguyễn Ngọc Hiếu
+- **Học sinh thực hiện:** Phạm Gia Bảo (Lớp 9A1), Bùi Xuân Trung (Lớp 9A1)

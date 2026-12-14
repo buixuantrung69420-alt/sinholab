@@ -61,27 +61,50 @@ class AROneEuroFilter {
   }
 }
 
+const AR_HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
+];
+const AR_TIP_INDICES = new Set([4, 8, 12, 16, 20]);
+
 const LabARCamera = {
   active: false,
   starting: false,
   facingMode: 'user',       // 'user' | 'environment'
   engineMode: 'off',        // 'off' | 'mediapipe' | 'cv_fallback'
-  modelComplexity: 1,       // 1 (high) | 0 (lite)
+  modelComplexity: 0,       // 0 (lite - smooth default) | 1 (high)
   stream: null,
   videoEl: null,
   mpHands: null,
   mpReady: false,
   isSendingFrame: false,
+  pumpToken: 0,
   lastVideoTime: -1,
+  lastInferenceAt: 0,
+  targetIntervalMs: 38,     // ~26 Hz inference leaves 60 FPS free for canvas rendering
   slowFrameCount: 0,
-  cvFrameThrottle: 0,
+  lastCvRunAt: 0,
   calibratingUntil: 0,
   skinProfile: { crMin: 133, crMax: 173, cbMin: 77, cbMax: 127 },
-  videoTransform: { drawW: 640, drawH: 360, offsetX: 0, offsetY: 0, canvasW: 640, canvasH: 360 },
+  videoTransform: { drawW: 640, drawH: 360, offsetX: 0, offsetY: 0, canvasW: 640, canvasH: 360, vw: 0, vh: 0 },
 
-  // Offscreen CV analysis buffer
+  // Reusable downscaled buffers (zero per-frame reallocation)
+  mpCanvas: null,
+  mpCtx: null,
   offCanvas: null,
   offCtx: null,
+  skinGrid: new Uint16Array(16 * 12),
+
+  // Cached HUD DOM refs & strings (zero redundant DOM writes)
+  _hudEls: null,
+  _lastHudEngine: '',
+  _lastHudPrec: '',
+  _lastHudStatus: '',
+  _lastHoverLabel: '',
+  _lastHoverWidth: 0,
 
   // Primary hand tracking slot
   hand: {
@@ -131,7 +154,22 @@ const LabARCamera = {
   ensureOffscreen() {
     if (!this.offCanvas) {
       this.offCanvas = document.createElement('canvas');
+      this.offCanvas.width = 96;
+      this.offCanvas.height = 72;
       this.offCtx = this.offCanvas.getContext('2d', { willReadFrequently: true });
+    }
+  },
+
+  ensureMpCanvas(vw, vh) {
+    if (!this.mpCanvas) {
+      this.mpCanvas = document.createElement('canvas');
+      this.mpCtx = this.mpCanvas.getContext('2d', { alpha: false, desynchronized: true });
+    }
+    const targetW = this.modelComplexity === 1 ? 384 : 320;
+    const targetH = Math.max(120, Math.round((targetW * Math.max(1, vh)) / Math.max(1, vw)));
+    if (this.mpCanvas.width !== targetW || this.mpCanvas.height !== targetH) {
+      this.mpCanvas.width = targetW;
+      this.mpCanvas.height = targetH;
     }
   },
 
@@ -257,15 +295,15 @@ const LabARCamera = {
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       this.starting = false;
-      showToast('Trình duyệt không hỗ trợ điều khiển bằng tay qua Camera. Hãy dùng chuột hoặc chạm tay.', 'warn');
+      showToast('Trình duyệt không hỗ trợ AR Cam. Hãy dùng chuột hoặc chạm tay.', 'warn');
       return false;
     }
 
-    this.updateHUD('Đang kết nối Camera AR...', 'connecting');
+    this.updateHUD('Đang kết nối AR Cam...', 'connecting');
 
     const constraintsList = [
-      { video: { facingMode: this.facingMode, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false },
-      { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 360 } }, audio: false },
+      { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30, max: 30 } }, audio: false },
+      { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
       { video: { facingMode: this.facingMode }, audio: false },
       { video: true, audio: false }
     ];
@@ -285,7 +323,7 @@ const LabARCamera = {
       this.starting = false;
       const errName = lastErr && lastErr.name ? lastErr.name : '';
       if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-        showToast('Chưa được cấp quyền mở Camera. Hãy cho phép Camera trên trình duyệt để dùng tay.', 'warn');
+        showToast('Chưa được cấp quyền mở Camera. Hãy cho phép Camera trên trình duyệt để bật AR Cam.', 'warn');
       } else {
         showToast('Không tìm thấy Camera hoặc Camera đang bận. Đã giữ chế độ Chuột.', 'warn');
       }
@@ -299,6 +337,8 @@ const LabARCamera = {
       v.setAttribute('autoplay', 'true');
       v.muted = true;
       v.srcObject = stream;
+      v.classList.remove('hidden');
+      v.classList.toggle('ar-mirror', this.facingMode === 'user');
 
       await new Promise((resolve) => {
         if (v.videoWidth > 0) resolve();
@@ -313,6 +353,9 @@ const LabARCamera = {
       this.active = true;
       this.starting = false;
       this.lastVideoTime = -1;
+      this.lastInferenceAt = 0;
+      this.lastCvRunAt = 0;
+      this.targetIntervalMs = 38;
       this.slowFrameCount = 0;
       this.resetHand();
       this.engineMode = 'cv_fallback';
@@ -331,13 +374,14 @@ const LabARCamera = {
           this.mpHands.setOptions({
             maxNumHands: 1,
             modelComplexity: this.modelComplexity,
-            minDetectionConfidence: 0.70,
-            minTrackingConfidence: 0.65
+            minDetectionConfidence: 0.68,
+            minTrackingConfidence: 0.62
           });
           this.mpReady = true;
           this.engineMode = 'mediapipe';
           this.updateHUD();
-          this.runMediaPipePump();
+          this.pumpToken++;
+          this.runMediaPipePump(this.pumpToken);
         } catch (e) {
           this.mpReady = false;
           this.engineMode = 'cv_fallback';
@@ -347,15 +391,15 @@ const LabARCamera = {
 
       showToast(
         this.engineMode === 'mediapipe'
-          ? 'AR Camera sẵn sàng! Chụm ngón (👌) để gắp/mở nắp · Nắm tay (✊) để bật lửa.'
-          : 'AR Camera sẵn sàng (Chế độ Thị giác cục bộ Offline)!',
+          ? 'AR Cam sẵn sàng! Chụm ngón (👌) để gắp/mở nắp · Nắm tay (✊) để bật lửa.'
+          : 'AR Cam sẵn sàng (Chế độ Offline)!',
         'check'
       );
       return true;
     } catch (e) {
       this.starting = false;
       this.stop();
-      showToast('Không thể khởi chạy luồng hình ảnh Camera AR.', 'warn');
+      showToast('Không thể khởi chạy luồng hình ảnh AR Cam.', 'warn');
       return false;
     }
   },
@@ -367,6 +411,8 @@ const LabARCamera = {
     this.active = false;
     this.starting = false;
     this.mpReady = false;
+    this.isSendingFrame = false;
+    this.pumpToken++;
     this.engineMode = 'off';
     this.resetHand();
 
@@ -378,6 +424,8 @@ const LabARCamera = {
       try {
         this.videoEl.pause();
         this.videoEl.srcObject = null;
+        this.videoEl.classList.add('hidden');
+        this.videoEl.classList.remove('ar-mirror');
       } catch (e) {}
     }
     this.updateHUD();
@@ -421,41 +469,51 @@ const LabARCamera = {
     showToast(this.modelComplexity === 1 ? 'Độ nhạy nhận diện tay: Cao' : 'Độ nhạy nhận diện tay: Nhẹ (mượt cho máy yếu)', 'info');
   },
 
-  async runMediaPipePump() {
+  async runMediaPipePump(token) {
     const v = this.videoEl;
-    while (this.active && this.mpReady && this.mpHands) {
-      if (!this.isSendingFrame && v && v.readyState >= 2 && v.videoWidth > 0 && v.currentTime !== this.lastVideoTime) {
+    while (this.active && this.mpReady && this.mpHands && token === this.pumpToken) {
+      const now = performance.now();
+      const due = (now - this.lastInferenceAt) >= this.targetIntervalMs;
+      if (due && !this.isSendingFrame && v && v.readyState >= 2 && v.videoWidth > 0 && v.currentTime !== this.lastVideoTime) {
         this.lastVideoTime = v.currentTime;
+        this.lastInferenceAt = now;
         this.isSendingFrame = true;
         const t0 = performance.now();
         try {
-          await this.mpHands.send({ image: v });
+          // Downscale video into a small reusable canvas so MediaPipe uploads 4-16x fewer pixels
+          this.ensureMpCanvas(v.videoWidth, v.videoHeight);
+          this.mpCtx.drawImage(v, 0, 0, this.mpCanvas.width, this.mpCanvas.height);
+          await this.mpHands.send({ image: this.mpCanvas });
           const elapsed = performance.now() - t0;
-          if (elapsed > 90) {
+          if (elapsed > 55) {
             this.slowFrameCount++;
-            if (this.slowFrameCount === 14 && this.modelComplexity === 1) {
+            this.targetIntervalMs = Math.min(72, Math.max(46, Math.round(elapsed * 1.15)));
+            if (this.slowFrameCount >= 8 && this.modelComplexity === 1) {
               this.modelComplexity = 0;
               this.mpHands.setOptions({
                 maxNumHands: 1,
                 modelComplexity: 0,
-                minDetectionConfidence: 0.70,
-                minTrackingConfidence: 0.65
+                minDetectionConfidence: 0.68,
+                minTrackingConfidence: 0.62
               });
               this.updateHUD();
-              showToast('Tự động chuyển sang chế độ nhẹ để giữ độ mượt.', 'info');
+              showToast('AR Cam tự động chuyển sang chế độ nhẹ để giữ độ mượt.', 'info');
             }
           } else {
             this.slowFrameCount = Math.max(0, this.slowFrameCount - 1);
+            this.targetIntervalMs = elapsed < 24 ? 34 : 42;
           }
         } catch (e) {
           this.mpReady = false;
+          this.isSendingFrame = false;
           this.engineMode = 'cv_fallback';
           this.updateHUD();
           break;
         }
         this.isSendingFrame = false;
       }
-      await new Promise(r => requestAnimationFrame(r));
+      // Yield cleanly with setTimeout so mainLoop 60fps canvas rendering is never starved
+      await new Promise(r => setTimeout(r, 16));
     }
   },
 
@@ -659,9 +717,11 @@ const LabARCamera = {
   runOfflineCVFrame() {
     if (this.engineMode !== 'cv_fallback' || !this.videoEl || this.videoEl.readyState < 2 || this.videoEl.videoWidth === 0) return;
     this.ensureOffscreen();
-    const w = 160, h = 120;
-    this.offCanvas.width = w;
-    this.offCanvas.height = h;
+    const w = 96, h = 72;
+    if (this.offCanvas.width !== w || this.offCanvas.height !== h) {
+      this.offCanvas.width = w;
+      this.offCanvas.height = h;
+    }
 
     this.offCtx.save();
     if (this.facingMode === 'user') {
@@ -675,42 +735,44 @@ const LabARCamera = {
     const now = performance.now();
 
     if (now < this.calibratingUntil) {
-      const crVals = [], cbVals = [];
-      for (let y = 38; y < 82; y += 2) {
-        for (let x = 58; x < 102; x += 2) {
+      let sumCr = 0, sumCb = 0, cnt = 0;
+      for (let y = 22; y < 50; y += 2) {
+        for (let x = 34; x < 62; x += 2) {
           const i = (y * w + x) * 4;
           const r = imgData[i], g = imgData[i + 1], b = imgData[i + 2];
-          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
-          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
-          crVals.push(cr); cbVals.push(cb);
+          sumCb += 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+          sumCr += 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+          cnt++;
         }
       }
-      if (crVals.length > 20) {
-        const avgCr = crVals.reduce((a, b) => a + b, 0) / crVals.length;
-        const avgCb = cbVals.reduce((a, b) => a + b, 0) / cbVals.length;
+      if (cnt > 20) {
+        const avgCr = sumCr / cnt;
+        const avgCb = sumCb / cnt;
         this.skinProfile = { crMin: avgCr - 16, crMax: avgCr + 16, cbMin: avgCb - 16, cbMax: avgCb + 16 };
       }
     }
 
     const sp = this.skinProfile;
     const gridW = 16, gridH = 12;
-    const skinGrid = new Uint16Array(gridW * gridH);
+    const skinGrid = this.skinGrid;
+    skinGrid.fill(0);
 
     for (let y = 0; y < h; y += 2) {
-      const gy = Math.min(gridH - 1, Math.floor(y / 10));
+      const gy = Math.min(gridH - 1, (y * gridH) / h | 0);
       for (let x = 0; x < w; x += 2) {
         const i = (y * w + x) * 4;
         const r = imgData[i], g = imgData[i + 1], b = imgData[i + 2];
+        if (r <= 70 || g <= 38) continue;
         const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
         const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
-        if (cr >= sp.crMin && cr <= sp.crMax && cb >= sp.cbMin && cb <= sp.cbMax && r > 70 && g > 38) {
-          const gx = Math.min(gridW - 1, Math.floor(x / 10));
+        if (cr >= sp.crMin && cr <= sp.crMax && cb >= sp.cbMin && cb <= sp.cbMax) {
+          const gx = Math.min(gridW - 1, (x * gridW) / w | 0);
           skinGrid[gy * gridW + gx]++;
         }
       }
     }
 
-    let bestCluster = 14, bestGx = 8, bestGy = 6, maxCell = 0;
+    let bestCluster = 8, bestGx = 8, bestGy = 6, maxCell = 0;
     for (let gy = 0; gy < gridH; gy++) {
       for (let gx = 0; gx < gridW; gx++) {
         let sum = 0;
@@ -727,7 +789,7 @@ const LabARCamera = {
     }
 
     const hand = this.hand;
-    if (bestCluster > 14) {
+    if (bestCluster > 8) {
       const mapped = this.mapVideoNormToCanvasNorm((bestGx + 0.5) / gridW, (bestGy + 0.5) / gridH);
       const sx = hand.cursorFilterX.filter(mapped.x, now);
       const sy = hand.cursorFilterY.filter(mapped.y, now);
@@ -769,7 +831,7 @@ const LabARCamera = {
   },
 
   applyHandInteraction(prevGesture, fistFired, now) {
-    if (app.activeGrade !== 9 || app.quiz.open || app.incidentLocked) return;
+    if (app.activeWipLessonId || app.quiz.open || app.incidentLocked) return;
     // Let active mouse/touch drag take priority if user touches screen directly
     if (app.drag.target && app.drag.target !== this.hand.grabTarget) return;
 
@@ -864,19 +926,18 @@ const LabARCamera = {
     }
   },
 
-  // Draws full-bleed live webcam feed behind the lab canvas
+  // Video renders on hardware-accelerated <video> behind canvas (zero drawImage copy!).
+  // Here we only cache the cover transform + draw lightweight scrim & viewfinder corners.
   drawCameraBackdrop(ctx, w, h) {
     if (!this.active || !this.videoEl || this.videoEl.readyState < 2 || this.videoEl.videoWidth === 0) return false;
-    const vt = this.computeCoverTransform(this.videoEl.videoWidth, this.videoEl.videoHeight, w, h);
-    this.videoTransform = vt;
-
-    ctx.save();
-    if (this.facingMode === 'user') {
-      ctx.translate(w, 0);
-      ctx.scale(-1, 1);
+    const vw = this.videoEl.videoWidth, vh = this.videoEl.videoHeight;
+    const vt = this.videoTransform;
+    if (vt.vw !== vw || vt.vh !== vh || vt.canvasW !== w || vt.canvasH !== h) {
+      const nextVt = this.computeCoverTransform(vw, vh, w, h);
+      nextVt.vw = vw;
+      nextVt.vh = vh;
+      this.videoTransform = nextVt;
     }
-    ctx.drawImage(this.videoEl, vt.offsetX, vt.offsetY, vt.drawW, vt.drawH);
-    ctx.restore();
 
     // Subtle scrim for glassware contrast over real classroom lighting
     ctx.fillStyle = app.theme === 'dark' ? 'rgba(2, 6, 23, 0.34)' : 'rgba(15, 23, 42, 0.16)';
@@ -896,10 +957,13 @@ const LabARCamera = {
     ctx.stroke();
     ctx.restore();
 
-    // Throttle offline CV fallback to every 3rd frame
+    // Time-based throttle for offline CV fallback (~15 Hz, consistent on 60Hz & 120Hz)
     if (this.engineMode === 'cv_fallback') {
-      this.cvFrameThrottle = (this.cvFrameThrottle + 1) % 3;
-      if (this.cvFrameThrottle === 0) this.runOfflineCVFrame();
+      const now = performance.now();
+      if (now - this.lastCvRunAt >= 66) {
+        this.lastCvRunAt = now;
+        this.runOfflineCVFrame();
+      }
     }
     return true;
   },
@@ -930,34 +994,50 @@ const LabARCamera = {
     ctx.save();
     const lm = hand.landmarks;
     if (lm && lm.length === 21) {
-      const connections = [
-        [0,1],[1,2],[2,3],[3,4],
-        [0,5],[5,6],[6,7],[7,8],
-        [5,9],[9,10],[10,11],[11,12],
-        [9,13],[13,14],[14,15],[15,16],
-        [13,17],[17,18],[18,19],[19,20],[0,17]
-      ];
+      // Single batched path for all 21 skeleton bones
       ctx.strokeStyle = hand.gesture === 'PINCH'
         ? '#fbbf24'
         : hand.gesture === 'FIST'
         ? '#fb7185'
         : 'rgba(52, 211, 153, 0.88)';
       ctx.lineWidth = 2.4;
-      connections.forEach(([a, b]) => {
-        ctx.beginPath();
-        ctx.moveTo(lm[a].x * w, lm[a].y * h);
-        ctx.lineTo(lm[b].x * w, lm[b].y * h);
-        ctx.stroke();
-      });
+      ctx.beginPath();
+      for (let i = 0; i < AR_HAND_CONNECTIONS.length; i++) {
+        const a = lm[AR_HAND_CONNECTIONS[i][0]];
+        const b = lm[AR_HAND_CONNECTIONS[i][1]];
+        ctx.moveTo(a.x * w, a.y * h);
+        ctx.lineTo(b.x * w, b.y * h);
+      }
+      ctx.stroke();
 
-      lm.forEach((pt, idx) => {
-        const isPinch = idx === 4 || idx === 8;
-        const isTip = [4, 8, 12, 16, 20].includes(idx);
-        ctx.fillStyle = isPinch ? '#f59e0b' : isTip ? '#38bdf8' : '#ffffff';
-        ctx.beginPath();
-        ctx.arc(pt.x * w, pt.y * h, isPinch ? 5.8 : isTip ? 4 : 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      // 3 batched fill passes instead of 21 individual beginPath/fill calls
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      for (let idx = 0; idx < 21; idx++) {
+        if (AR_TIP_INDICES.has(idx)) continue;
+        const px = lm[idx].x * w, py = lm[idx].y * h;
+        ctx.moveTo(px + 2.6, py);
+        ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      for (const idx of [12, 16, 20]) {
+        const px = lm[idx].x * w, py = lm[idx].y * h;
+        ctx.moveTo(px + 4, py);
+        ctx.arc(px, py, 4, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      for (const idx of [4, 8]) {
+        const px = lm[idx].x * w, py = lm[idx].y * h;
+        ctx.moveTo(px + 5.8, py);
+        ctx.arc(px, py, 5.8, 0, Math.PI * 2);
+      }
+      ctx.fill();
 
       ctx.strokeStyle = hand.gesture === 'PINCH' ? '#f59e0b' : 'rgba(255,255,255,0.45)';
       ctx.lineWidth = hand.gesture === 'PINCH' ? 3.2 : 1.6;
@@ -997,10 +1077,14 @@ const LabARCamera = {
       ctx.stroke();
     }
 
-    // Hover / Grab pill near reticle
+    // Hover / Grab pill near reticle (cached text width)
     if (hand.hoverLabel) {
       ctx.font = `600 12px ${FONT}`;
-      const tw = ctx.measureText(hand.hoverLabel).width + 20;
+      if (this._lastHoverLabel !== hand.hoverLabel) {
+        this._lastHoverLabel = hand.hoverLabel;
+        this._lastHoverWidth = ctx.measureText(hand.hoverLabel).width + 20;
+      }
+      const tw = this._lastHoverWidth;
       const px = Math.max(12, Math.min(w - tw - 12, hx - tw * 0.5));
       const py = Math.max(76, hy - baseR - 36);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
@@ -1017,38 +1101,56 @@ const LabARCamera = {
   },
 
   updateHUD(customStatus) {
-    const statusEl = document.getElementById('arHudStatus');
-    const engineEl = document.getElementById('arHudEngine');
-    const precBtn = document.getElementById('arPrecisionBtn');
-    if (engineEl) {
-      engineEl.textContent = this.engineMode === 'mediapipe'
-        ? (this.modelComplexity === 1 ? 'Độ nhạy cao' : 'Chế độ nhẹ')
-        : (this.engineMode === 'cv_fallback' ? 'Tự nhận diện' : 'Camera tay');
+    if (!this._hudEls) {
+      this._hudEls = {
+        statusEl: document.getElementById('arHudStatus'),
+        engineEl: document.getElementById('arHudEngine'),
+        precBtn: document.getElementById('arPrecisionBtn')
+      };
     }
-    if (precBtn) {
-      precBtn.textContent = this.modelComplexity === 1 ? 'Độ nhạy: Cao' : 'Độ nhạy: Nhẹ';
+    const { statusEl, engineEl, precBtn } = this._hudEls;
+
+    const nextEngine = this.engineMode === 'mediapipe'
+      ? (this.modelComplexity === 1 ? 'AR Cam · Cao' : 'AR Cam · Nhẹ')
+      : (this.engineMode === 'cv_fallback' ? 'AR Cam · Offline' : 'AR Cam');
+    if (engineEl && this._lastHudEngine !== nextEngine) {
+      this._lastHudEngine = nextEngine;
+      engineEl.textContent = nextEngine;
     }
+
+    const nextPrec = this.modelComplexity === 1 ? 'Độ nhạy: Cao' : 'Độ nhạy: Nhẹ';
+    if (precBtn && this._lastHudPrec !== nextPrec) {
+      this._lastHudPrec = nextPrec;
+      precBtn.textContent = nextPrec;
+    }
+
     if (!statusEl) return;
-    if (customStatus) {
-      statusEl.textContent = customStatus;
-      return;
+    let nextStatus = customStatus;
+    if (!nextStatus) {
+      const h = this.hand;
+      if (!this.active) {
+        nextStatus = 'AR Cam đang tắt';
+      } else if (!h.active) {
+        nextStatus = 'Đưa bàn tay vào khung hình (👌 chụm để gắp)';
+      } else if (h.gesture === 'PINCH') {
+        nextStatus = h.grabTarget ? '👌 Đang giữ dụng cụ · Xòe để thả' : '👌 Chụm ngón (Chọn / Gắp)';
+      } else if (h.gesture === 'FIST') {
+        nextStatus = h.fistProgress > 0 && !h.fistTriggered
+          ? `✊ Giữ bật/tắt lửa ${Math.round(h.fistProgress * 100)}%`
+          : '✊ Nắm tay';
+      } else if (h.gesture === 'OPEN') {
+        nextStatus = `🖐️ Xòe bàn tay (${h.openFingers}/5)`;
+      } else if (h.gesture === 'POINT') {
+        nextStatus = '☝️ Chỉ ngón trỏ';
+      } else if (h.gesture === 'NEUTRAL') {
+        nextStatus = `✋ Đang di chuyển (${h.openFingers}/5)`;
+      } else {
+        nextStatus = 'Đang theo dõi tay...';
+      }
     }
-    const h = this.hand;
-    if (!this.active) {
-      statusEl.textContent = 'Camera tay đang tắt';
-      return;
+    if (this._lastHudStatus !== nextStatus) {
+      this._lastHudStatus = nextStatus;
+      statusEl.textContent = nextStatus;
     }
-    if (!h.active) {
-      statusEl.textContent = 'Đưa bàn tay vào khung hình (👌 chụm để gắp)';
-      return;
-    }
-    const map = {
-      PINCH: h.grabTarget ? '👌 Đang giữ dụng cụ · Xòe để thả' : '👌 Chụm ngón (Chọn / Gắp)',
-      FIST: h.fistProgress > 0 && !h.fistTriggered ? `✊ Giữ bật/tắt lửa ${Math.round(h.fistProgress * 100)}%` : '✊ Nắm tay',
-      OPEN: `🖐️ Xòe bàn tay (${h.openFingers}/5)`,
-      POINT: '☝️ Chỉ ngón trỏ',
-      NEUTRAL: `✋ Đang di chuyển (${h.openFingers}/5)`
-    };
-    statusEl.textContent = map[h.gesture] || 'Đang theo dõi tay...';
   }
 };

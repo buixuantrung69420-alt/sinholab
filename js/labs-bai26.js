@@ -269,13 +269,17 @@ const LabBai26 = {
       }
       if (b.flare > 0) b.flare = Math.max(0, b.flare - dt * 1.4);
 
-      const overDish = b.x > d.x - 135 && b.x < d.x + 115 && b.y < d.y - 42;
+      const overDish = b.x > d.x - 135 && b.x < d.x + 135 && b.y < d.y - 42;
       if (overDish && b.capOpen) {
-        b.angle = damp(b.angle, 0.92, 5.2, dt);
-        b.pouring = b.angle > 0.56;
+        if (!b.pourDir) b.pourDir = 1;
+        if (b.x < d.x - 18) b.pourDir = 1;
+        else if (b.x > d.x + 18) b.pourDir = -1;
+        b.angle = damp(b.angle, b.pourDir * 0.92, 5.2, dt);
+        b.pouring = Math.abs(b.angle) > 0.56;
       } else {
         b.angle = damp(b.angle, 0, 5.8, dt);
         b.pouring = false;
+        if (Math.abs(b.angle) < 0.08) b.pourDir = b.x <= d.x ? 1 : -1;
         if (overDish && !b.capOpen && dragTarget === 'b26_1_bottle' && helpers.canEaster()) {
           helpers.setEasterCooldown(1.8);
           helpers.showToast('Chai cồn đang đóng nắp! Chạm nắp xanh để mở.', 'warn');
@@ -323,12 +327,13 @@ const LabBai26 = {
             }
           }
           if (d.ml >= 0.8) s.run.poured = true;
-          const spoutX = b.x + Math.sin(b.angle) * 82, spoutY = b.y - Math.cos(b.angle) * 82;
-          if (Math.random() < 0.72) {
+          const spoutX = b.x + Math.sin(b.angle) * 76, spoutY = b.y - Math.cos(b.angle) * 76;
+          const targetX = d.x + Math.max(-18, Math.min(18, (spoutX - d.x) * 0.35));
+          if (Math.random() < 0.45) {
             helpers.spawn({
-              type: 'drop', x: spoutX + (Math.random() - 0.5) * 2.5, y: spoutY + 4,
-              vx: (d.x - spoutX) * 1.9 + (Math.random() - 0.5) * 6, vy: 135 + Math.random() * 40,
-              size: 3.1, life: 0.85, decay: 1.15, targetY: d.overflowing ? d.y + 28 : d.y - 8
+              type: 'drop', x: targetX + (Math.random() - 0.5) * 4, y: d.y - 10,
+              vx: (Math.random() - 0.5) * 24, vy: -18 - Math.random() * 20,
+              size: 2.3, life: 0.38, decay: 2.4, targetY: d.overflowing ? d.y + 28 : d.y - 6
             });
           }
           if (d.ml > 1.8 && !d.warned) {
@@ -501,15 +506,23 @@ const LabBai26 = {
       b.x = damp(b.x, b.hx, 4.2, dt); b.y = damp(b.y, b.hy, 4.2, dt);
     }
 
-    const overTube = b.x > tu.x - 125 && b.x < tu.x + 90 && b.y < tu.y - 78;
+    const overTube = b.x > tu.x - 125 && b.x < tu.x + 125 && b.y < tu.y - 78;
     const overBenchSpill = !overTube && dragTarget === 'b26_2_bottle' && b.capOpen && (b.y > 395 || (Math.hypot(b.x - b.hx, b.y - b.hy) > 95 && b.y > 260));
 
     if ((overTube || overBenchSpill) && b.capOpen) {
-      b.angle = damp(b.angle, 0.92, 5.2, dt);
-      b.pouring = b.angle > 0.56;
+      if (overTube) {
+        if (!b.pourDir) b.pourDir = 1;
+        if (b.x < tu.x - 18) b.pourDir = 1;
+        else if (b.x > tu.x + 18) b.pourDir = -1;
+      } else {
+        b.pourDir = b.pourDir || 1;
+      }
+      b.angle = damp(b.angle, b.pourDir * 0.92, 5.2, dt);
+      b.pouring = Math.abs(b.angle) > 0.56;
     } else {
       b.angle = damp(b.angle, 0, 5.8, dt);
       b.pouring = false;
+      if (Math.abs(b.angle) < 0.08) b.pourDir = b.x <= tu.x ? 1 : -1;
       if (overTube && !b.capOpen && dragTarget === 'b26_2_bottle' && helpers.canEaster()) {
         helpers.setEasterCooldown(1.8);
         helpers.showToast('Chai cồn tuyệt đối đang đóng nắp! Chạm nắp xanh để mở trước.', 'warn');
@@ -526,12 +539,12 @@ const LabBai26 = {
     tu.overflowing = false;
 
     if (b.pouring && overBenchSpill) {
-      const spoutX = b.x + Math.sin(b.angle) * 82, spoutY = b.y - Math.cos(b.angle) * 82;
+      const spoutX = b.x + Math.sin(b.angle) * 76, spoutY = b.y - Math.cos(b.angle) * 76;
       bs.active = true;
       bs.x = damp(bs.x, Math.max(120, Math.min(860, spoutX)), 5.0, dt);
       bs.ml = Math.min(1.0, bs.ml + dt * 0.45);
-      if (Math.random() < 0.72) {
-        helpers.spawn({ type: 'drop', x: spoutX, y: spoutY + 4, vx: (Math.random() - 0.5) * 14, vy: 150, size: 3.1, life: 0.78, decay: 1.25, targetY: bs.y });
+      if (Math.random() < 0.45) {
+        helpers.spawn({ type: 'drop', x: spoutX, y: spoutY + 4, vx: (Math.random() - 0.5) * 14, vy: 150, size: 2.8, life: 0.72, decay: 1.35, targetY: bs.y });
       }
       if (!bs.warned && bs.ml > 0.28) {
         bs.warned = true;
@@ -539,13 +552,15 @@ const LabBai26 = {
         helpers.unlockEasterEgg('bench_alcohol_spill');
       }
     } else if (b.pouring && overTube) {
-      const spoutX = b.x + Math.sin(b.angle) * 82, spoutY = b.y - Math.cos(b.angle) * 82;
-      if (Math.random() < 0.72) {
+      const spoutX = b.x + Math.sin(b.angle) * 76;
+      const targetX = tu.x + Math.max(-7, Math.min(7, (spoutX - tu.x) * 0.2));
+      const targetY = Math.max(tu.y - 92, tu.y + 84 - tu.ml * 28);
+      if (Math.random() < 0.42) {
         helpers.spawn({
-          type: 'drop', x: spoutX + (Math.random() - 0.5) * 2.2, y: spoutY + 4,
-          vx: (tu.x - spoutX) * 2.0, vy: 145 + Math.random() * 35,
-          size: 3.0, life: 0.78, decay: 1.25,
-          targetY: Math.max(tu.y - 92, tu.y + 84 - tu.ml * 28)
+          type: 'drop', x: targetX + (Math.random() - 0.5) * 3, y: targetY,
+          vx: (Math.random() - 0.5) * 16, vy: -14 - Math.random() * 14,
+          size: 2.2, life: 0.34, decay: 2.6,
+          targetY
         });
       }
       if (tu.ml < 6.3) {
@@ -726,6 +741,12 @@ const LabBai26 = {
       const s = this.tn1;
       const bOpts = { labelMain: 'CỒN 96°', formula: 'C₂H₅OH', subNote: '100 mL', accent: '#0284c7' };
       drawPorcelainDish(ctx, s.dish, isDark);
+      if (s.bottle.pouring && !s.dish.burning) {
+        const sx = s.bottle.x + Math.sin(s.bottle.angle) * 76;
+        const sy = s.bottle.y - Math.cos(s.bottle.angle) * 76;
+        const tx = s.dish.x + Math.max(-18, Math.min(18, (sx - s.dish.x) * 0.35));
+        drawPouringStream(ctx, sx, sy, tx, s.dish.y - 8, 'rgba(186,230,253,0.74)', 4.2, nowMs);
+      }
       if (dragTarget !== 'b26_1_bottle') drawReagentBottle(ctx, s.bottle, bOpts, isDark);
       if (dragTarget !== 'b26_1_lighter') drawUtilityLighter(ctx, s.lighter.x, s.lighter.y, s.lighter.on, s.lighter.spark, 1.0, s.lighter.angle, s.lighter.scorched, nowMs);
       if (dragTarget !== 'b26_1_splint') drawWoodenSplint(ctx, s.splint.x, s.splint.y, s.splint.lit, 140, s.splint.fuel, s.splint.burntOut, nowMs);
@@ -754,6 +775,18 @@ const LabBai26 = {
     const bOpts = { labelMain: 'CỒN KHAN', formula: 'C₂H₅OH', subNote: '99,9%', accent: '#0ea5e9' };
     drawAmberSodiumJar(ctx, s.jar);
     drawTestTubeInRack(ctx, s.tube, isDark, true);
+    if (s.bottle.pouring) {
+      const sx = s.bottle.x + Math.sin(s.bottle.angle) * 76;
+      const sy = s.bottle.y - Math.cos(s.bottle.angle) * 76;
+      const overTube = s.bottle.x > s.tube.x - 125 && s.bottle.x < s.tube.x + 125 && s.bottle.y < s.tube.y - 78;
+      if (overTube) {
+        const tx = s.tube.x + Math.max(-7, Math.min(7, (sx - s.tube.x) * 0.2));
+        const ty = Math.max(s.tube.y - 92, s.tube.y + 84 - s.tube.ml * 28);
+        drawPouringStream(ctx, sx, sy, tx, ty, 'rgba(186,230,253,0.74)', 3.8, nowMs);
+      } else if (bs.active) {
+        drawPouringStream(ctx, sx, sy, bs.x, bs.y, 'rgba(186,230,253,0.68)', 3.8, nowMs);
+      }
+    }
     if (dragTarget !== 'b26_2_bottle') drawReagentBottle(ctx, s.bottle, bOpts, isDark);
     if (dragTarget !== 'b26_2_lighter') drawUtilityLighter(ctx, s.lighter.x, s.lighter.y, s.lighter.on, s.lighter.spark, 0.88, s.lighter.angle, s.lighter.scorched, nowMs);
     if (dragTarget !== 'b26_2_forceps') drawStainlessForceps(ctx, s.forceps.x, s.forceps.y, s.forceps.holdingNa ? 'na' : null);
