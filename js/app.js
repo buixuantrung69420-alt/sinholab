@@ -251,7 +251,9 @@ function loadSettings() {
       if (typeof p.strictGuidedMode === 'boolean') app.strictGuidedMode = p.strictGuidedMode;
       if (typeof p.soundEnabled === 'boolean') LabAudio.enabled = p.soundEnabled;
       if (typeof p.bgmEnabled === 'boolean') LabAudio.bgmEnabled = p.bgmEnabled;
-      if (typeof p.bgmIndex === 'number' && p.bgmIndex >= 0) LabAudio.bgmIndex = p.bgmIndex % LabAudio.bgmTracks.length;
+      if (typeof p.bgmIndex === 'number' && p.bgmIndex >= 0 && p.bgmDefaultV2) {
+        LabAudio.bgmIndex = p.bgmIndex % LabAudio.bgmTracks.length;
+      }
       if (typeof p.bgmVolume === 'number' && !Number.isNaN(p.bgmVolume) && p.bgmV3) {
         LabAudio.bgmVolume = Math.max(0, Math.min(1, p.bgmVolume));
       }
@@ -275,6 +277,7 @@ function saveSettings() {
       soundEnabled: LabAudio.enabled,
       bgmEnabled: LabAudio.bgmEnabled,
       bgmIndex: LabAudio.bgmIndex,
+      bgmDefaultV2: true,
       bgmVolume: LabAudio.bgmVolume,
       bgmV3: true,
       presetV4: true

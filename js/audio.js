@@ -10,7 +10,7 @@ const LabAudio = {
   bgmEnabled: true,
   bgmVolume: 0.03,
   bgmAudio: null,
-  bgmIndex: 0,
+  bgmIndex: 1,
   bgmTracks: [
     { title: 'música noturna', artist: 'ShibayanRecords', src: 'assets/bgm/musica_noturna.mp3' },
     { title: 'ふじやま、登るけぇのぉ', artist: 'ShibayanRecords', src: 'assets/bgm/fujiyama.mp3' },
