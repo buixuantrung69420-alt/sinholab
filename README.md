@@ -2,7 +2,7 @@
 
 **AR LAB** là nền tảng mô phỏng thí nghiệm Khoa học tự nhiên & Hóa học trực quan dành cho học sinh và giáo viên THCS (Lớp 6–9), bám sát bộ sách **Kết nối tri thức với cuộc sống** (Chương trình GDPT 2018).
 
-- **Website triển khai:** https://sinholab.netlify.app
+- **Website triển khai:** https://buixuantrung69420-alt.github.io/sinholab/
 
 ---
 
