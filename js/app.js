@@ -2677,8 +2677,13 @@ const labHelpers = {
     const dt = cfg.dt || 0.016;
     const sp = cfg.spill;
     const spoutLen = cfg.spoutLen || 74;
-    const movedAway = Math.hypot(b.x - b.hx, b.y - b.hy) > 95;
-    const overBench = !cfg.overTarget && cfg.isDragging && b.capOpen && movedAway && b.y > 272;
+    const movedAway = Math.hypot(b.x - b.hx, b.y - b.hy) > 105;
+    if (!cfg.overTarget && cfg.isDragging && b.capOpen && movedAway && b.y > 280) {
+      b._offTargetDwell = (b._offTargetDwell || 0) + dt;
+    } else {
+      b._offTargetDwell = 0;
+    }
+    const overBench = !cfg.overTarget && cfg.isDragging && b.capOpen && movedAway && (b.y > 386 || b._offTargetDwell >= 0.26);
 
     if ((cfg.overTarget || overBench) && b.capOpen) {
       if (cfg.overTarget) {

@@ -270,9 +270,16 @@ const LabBai26 = {
       }
       if (b.flare > 0) b.flare = Math.max(0, b.flare - dt * 1.4);
 
-      const overDish = Math.abs(b.x - d.x) < 96 && b.y < d.y - 44 && b.y > 70;
-      const movedAway = Math.hypot(b.x - b.hx, b.y - b.hy) > 95;
-      const overBenchSpill = !overDish && dragTarget === 'b26_1_bottle' && b.capOpen && movedAway && b.y > 272;
+      const overDish = Math.abs(b.x - d.x) < (d.burning ? 124 : 96) && b.y < d.y - 38 && b.y > 70;
+      const movedAway = Math.hypot(b.x - b.hx, b.y - b.hy) > 105;
+      const knockbackSafe = (b._knockbackT || 0) > 0;
+      if (b._knockbackT > 0) b._knockbackT = Math.max(0, b._knockbackT - dt);
+      if (!overDish && !d.burning && !knockbackSafe && dragTarget === 'b26_1_bottle' && b.capOpen && movedAway && b.y > 280) {
+        b._offTargetDwell = (b._offTargetDwell || 0) + dt;
+      } else {
+        b._offTargetDwell = 0;
+      }
+      const overBenchSpill = !overDish && !d.burning && !knockbackSafe && dragTarget === 'b26_1_bottle' && b.capOpen && movedAway && (b.y > 386 || b._offTargetDwell >= 0.26);
 
       if ((overDish || overBenchSpill) && b.capOpen) {
         if (overDish) {
@@ -320,6 +327,10 @@ const LabBai26 = {
         }
       } else if (b.pouring && overDish) {
         if (d.burning) {
+          b.pouring = false;
+          b.angle = 0;
+          b._offTargetDwell = 0;
+          b._knockbackT = 0.85;
           if (helpers.canEaster()) {
             helpers.setEasterCooldown(2.6);
             b.flare = 1.0; d.overburn = true; d.ml = Math.min(2.6, d.ml + 0.65);
@@ -547,8 +558,13 @@ const LabBai26 = {
     }
 
     const overTube = Math.abs(b.x - tu.x) < 92 && b.y < tu.y - 78 && b.y > 70;
-    const movedAway2 = Math.hypot(b.x - b.hx, b.y - b.hy) > 95;
-    const overBenchSpill = !overTube && dragTarget === 'b26_2_bottle' && b.capOpen && movedAway2 && (b.y > 272);
+    const movedAway2 = Math.hypot(b.x - b.hx, b.y - b.hy) > 105;
+    if (!overTube && dragTarget === 'b26_2_bottle' && b.capOpen && movedAway2 && b.y > 280) {
+      b._offTargetDwell = (b._offTargetDwell || 0) + dt;
+    } else {
+      b._offTargetDwell = 0;
+    }
+    const overBenchSpill = !overTube && dragTarget === 'b26_2_bottle' && b.capOpen && movedAway2 && (b.y > 386 || b._offTargetDwell >= 0.26);
 
     if ((overTube || overBenchSpill) && b.capOpen) {
       if (overTube) {
@@ -783,14 +799,14 @@ const LabBai26 = {
       const bOpts = { labelMain: 'CỒN 96°', formula: 'C₂H₅OH', subNote: '100 mL', accent: '#0284c7' };
       drawBenchSpill(ctx, bs);
       drawPorcelainDish(ctx, s.dish, isDark);
-      if (s.bottle.pouring) {
+      if (s.bottle.pouring && s.dish.burning === false) {
         const sx = s.bottle.x + Math.sin(s.bottle.angle) * 76;
         const sy = s.bottle.y - Math.cos(s.bottle.angle) * 76;
-        const overDish = Math.abs(s.bottle.x - s.dish.x) < 96 && s.bottle.y < s.dish.y - 44 && s.bottle.y > 70;
-        if (overDish && !s.dish.burning) {
+        const overDish = Math.abs(s.bottle.x - s.dish.x) < 96 && s.bottle.y < s.dish.y - 38 && s.bottle.y > 70;
+        if (overDish) {
           const tx = s.dish.x + Math.max(-18, Math.min(18, (sx - s.dish.x) * 0.35));
           drawPouringStream(ctx, sx, sy, tx, s.dish.y - 8, 'rgba(186,230,253,0.74)', 4.2, nowMs);
-        } else if (!overDish && bs.active) {
+        } else if (bs.active && Math.hypot(s.bottle.x - s.bottle.hx, s.bottle.y - s.bottle.hy) > 105) {
           drawPouringStream(ctx, sx, sy, bs.x, bs.y, 'rgba(186,230,253,0.68)', 3.8, nowMs);
         }
       }
