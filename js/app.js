@@ -2672,6 +2672,84 @@ const labHelpers = {
   recordSafetyWarn,
   triggerCriticalIncident,
   stopAutoDemo,
+  updateBottlePour(cfg) {
+    const b = cfg.bottle;
+    const dt = cfg.dt || 0.016;
+    const sp = cfg.spill;
+    const spoutLen = cfg.spoutLen || 74;
+    const movedAway = Math.hypot(b.x - b.hx, b.y - b.hy) > 95;
+    const overBench = !cfg.overTarget && cfg.isDragging && b.capOpen && movedAway && b.y > 272;
+
+    if ((cfg.overTarget || overBench) && b.capOpen) {
+      if (cfg.overTarget) {
+        if (!b.pourDir) b.pourDir = b.x <= cfg.targetX ? 1 : -1;
+        if (b.x < cfg.targetX - 16) b.pourDir = 1;
+        else if (b.x > cfg.targetX + 16) b.pourDir = -1;
+      } else {
+        b.pourDir = b.pourDir || (b.x <= cfg.targetX ? 1 : -1);
+      }
+      b.angle = damp(b.angle || 0, b.pourDir * 0.92, 5.4, dt);
+      b.pouring = Math.abs(b.angle) > 0.56;
+    } else {
+      b.angle = damp(b.angle || 0, 0, 5.8, dt);
+      b.pouring = false;
+      if (Math.abs(b.angle) < 0.08) b.pourDir = b.x <= cfg.targetX ? 1 : -1;
+    }
+
+    b._pourStream = null;
+    if (!b.pouring) return false;
+
+    const sx = b.x + Math.sin(b.angle) * spoutLen;
+    const sy = b.y - Math.cos(b.angle) * spoutLen;
+
+    if (cfg.overTarget && !cfg.isFull) {
+      if (cfg.onPour) cfg.onPour(sx, sy);
+      const tx = cfg.streamTx !== undefined ? cfg.streamTx : (cfg.targetX + Math.max(-8, Math.min(8, (sx - cfg.targetX) * 0.2)));
+      const ty = cfg.streamTy !== undefined ? cfg.streamTy : cfg.targetY;
+      b._pourStream = { sx, sy, tx, ty, color: cfg.streamColor || 'rgba(186,230,253,0.74)', width: cfg.streamWidth || 3.8 };
+      if (Math.random() < 0.42) {
+        this.spawn({
+          type: 'drop', x: tx + (Math.random() - 0.5) * 3, y: ty,
+          vx: (Math.random() - 0.5) * 16, vy: -14 - Math.random() * 14,
+          size: 2.2, color: cfg.dropColor || 'rgba(186,230,253,0.9)',
+          life: 0.34, decay: 2.6, targetY: ty + 4
+        });
+      }
+      return true;
+    }
+
+    if (sp && (overBench || (cfg.overTarget && cfg.isFull))) {
+      const targetSpillX = overBench
+        ? Math.max(105, Math.min(895, sx))
+        : Math.max(105, Math.min(895, cfg.targetX + (b.pourDir || 1) * 26));
+      sp.active = true;
+      sp.y = sp.y || 486;
+      sp.x = sp.x ? damp(sp.x, targetSpillX, 5.8, dt) : targetSpillX;
+      sp.ml = Math.min(1.5, (sp.ml || 0) + dt * (overBench ? 0.46 : 0.34));
+      if (cfg.spillColor) sp.color = cfg.spillColor;
+      if (cfg.spillEdgeColor) sp.edgeColor = cfg.spillEdgeColor;
+      b._pourStream = { sx, sy, tx: sp.x, ty: sp.y, color: cfg.streamColor || 'rgba(186,230,253,0.68)', width: cfg.streamWidth || 3.6 };
+      if (Math.random() < 0.45) {
+        this.spawn({
+          type: 'drop', x: sp.x + (Math.random() - 0.5) * 6, y: sp.y - 6,
+          vx: (Math.random() - 0.5) * 20, vy: -14 - Math.random() * 12,
+          size: 2.3, color: cfg.dropColor || 'rgba(186,230,253,0.9)',
+          life: 0.32, decay: 2.6, targetY: sp.y + 2
+        });
+      }
+      if (!sp.warned && sp.ml >= 0.22) {
+        sp.warned = true;
+        this.recordSafetyWarn();
+        this.showEasterBanner(
+          cfg.spillTitle || 'Đổ hóa chất ra mặt bàn!',
+          cfg.spillDesc || 'Hãy nhấc chai lên cao qua miệng dụng cụ rồi mới đưa vào rót để không làm vương hóa chất ra bàn thí nghiệm!'
+        );
+        if (cfg.easterEgg) this.unlockEasterEgg(cfg.easterEgg);
+      }
+      return true;
+    }
+    return false;
+  },
   get unlocked() { return app.unlocked; },
   get minigameEnabled() { return app.minigameEnabled; }
 };

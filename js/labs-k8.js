@@ -22,6 +22,7 @@ const LabK8 = {
     // 2. Bài 6: Tốc độ phản ứng & Chất xúc tác — H₂O₂ + MnO₂ + Que đóm tàn đỏ
     if (!only || only === 'k8_xuctac') this.s.k8_xuctac = {
       h2o2: { x: 160, y: 362, hx: 160, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 160, capY: 280 },
+      spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
       tube: {
         x: 475, y: 342, hx: 475, hy: 342,
         ml: 0, targetMl: 3.0, targetTag: '3 mL', pxPerMl: 30,
@@ -274,25 +275,25 @@ const LabK8 = {
       if (h.capOpen) { h.capX = damp(h.capX, h.hx + 52, 8, dt); h.capY = damp(h.capY, 412, 8, dt); }
       else { h.capX = damp(h.capX, h.x, 10, dt); h.capY = damp(h.capY, h.y - 82, 10, dt); }
 
-      const canPour = h.capOpen && Math.hypot(h.x - (tu.x - 42), h.y - (tu.y - 135)) < 82;
-      h.pouring = canPour && tu.ml < 3.1;
-      h.angle = damp(h.angle, canPour ? -0.95 : 0, 8, dt);
       if (dragTarget !== 'k8_h2o2' && !isAutoDemo) { h.x = damp(h.x, h.hx, 5.5, dt); h.y = damp(h.y, h.hy, 5.5, dt); }
       if (dragTarget !== 'k8_spatula' && !isAutoDemo) { sp.x = damp(sp.x, sp.hx, 5.5, dt); sp.y = damp(sp.y, sp.hy, 5.5, dt); }
 
-      if (h.pouring) {
-        LabAudio.setPour(true);
-        tu.ml = Math.min(3.1, tu.ml + dt * 1.8);
-        if (Math.random() < 0.5) {
-          helpers.spawn({ type: 'drop', x: h.x - 16, y: h.y - 8, vx: (tu.x - (h.x - 16)) * 2.2, vy: 80, targetY: tu.y + 40, size: 2.5, color: 'rgba(186,230,253,0.9)', life: 0.7, decay: 1.1 });
+      const overTube = Math.abs(h.x - tu.x) < 92 && h.y < tu.y - 76 && h.y > 70;
+      const pouring = helpers.updateBottlePour({
+        bottle: h, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 30),
+        overTarget: overTube, isDragging: dragTarget === 'k8_h2o2', isFull: tu.ml >= 3.4,
+        spill: d.spill, dt,
+        spillTitle: 'Tràn dung dịch H₂O₂ ra bàn!',
+        spillDesc: 'Oxy già H₂O₂ dễ gây kích ứng da khi tràn — hãy nhấc chai lên cao qua miệng ống nghiệm rồi mới đưa vào rót!',
+        onPour: () => {
+          tu.ml = Math.min(3.4, tu.ml + dt * 1.65);
+          if (tu.ml >= 2.6 && !r.poured) {
+            r.poured = true;
+            helpers.showToast('Đã rót 3 mL H₂O₂! Hiện tại bọt khí thoát ra rất chậm.', 'info');
+          }
         }
-        if (tu.ml >= 2.6 && !r.poured) {
-          r.poured = true;
-          helpers.showToast('Đã rót 3 mL H₂O₂! Hiện tại bọt khí thoát ra rất chậm.', 'info');
-        }
-      } else {
-        LabAudio.setPour(false);
-      }
+      });
+      LabAudio.setPour(pouring);
 
       if (tu.hasMno2) {
         tu.o2Rate = Math.min(1, tu.o2Rate + dt * 1.5);
@@ -427,8 +428,10 @@ const LabK8 = {
       }
       drawReadoutPill(ctx, tu.x, 448, tu.hasMno2 ? 'Sủi bọt khí O₂ mạnh!' : `Ống H₂O₂ (${tu.ml.toFixed(1)} / 3 mL)`, tu.hasMno2 ? 'ok' : 'normal', isDark, 145);
 
+      drawBenchSpill(ctx, d.spill);
       drawContactShadow(ctx, h.x, 422, 34, 7, dragTarget === 'k8_h2o2');
       if (dragTarget === 'k8_h2o2') drawActiveHalo(ctx, h.x, h.y, 50);
+      drawBottlePourEffects(ctx, h, nowMs);
       drawReagentBottle(ctx, h, { label: 'H₂O₂ 5%', sub: 'Oxy già', liquid: 'rgba(224,242,254,0.75)', capColor: '#0284c7', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff' }, isDark);
 
       // MnO2 dish & spatula

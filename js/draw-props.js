@@ -1982,3 +1982,33 @@ function drawPouringStream(ctx, sx, sy, tx, ty, color = 'rgba(186,230,253,0.72)'
   ctx.stroke();
   ctx.restore();
 }
+
+function drawBottlePourEffects(ctx, bottle, nowMs = 0) {
+  if (!bottle || !bottle._pourStream) return;
+  const s = bottle._pourStream;
+  drawPouringStream(ctx, s.sx, s.sy, s.tx, s.ty, s.color, s.width || 3.8, nowMs);
+}
+
+function drawBenchSpill(ctx, spill) {
+  if (!spill || !spill.active || !(spill.ml > 0.02)) return;
+  const x = spill.x || 300;
+  const y = spill.y || 486;
+  const rx = 24 + spill.ml * 50;
+  const ry = 7 + spill.ml * 9;
+  const c0 = spill.burning ? 'rgba(251,146,60,0.68)' : (spill.color || 'rgba(186,230,253,0.72)');
+  const c1 = spill.burning ? 'rgba(239,68,68,0.42)' : (spill.edgeColor || 'rgba(125,211,252,0.38)');
+  ctx.save();
+  const pg = ctx.createRadialGradient(x, y, 4, x, y, rx);
+  pg.addColorStop(0, c0);
+  pg.addColorStop(0.72, c1);
+  pg.addColorStop(1, 'rgba(125,211,252,0)');
+  ctx.fillStyle = pg;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.32)';
+  ctx.beginPath();
+  ctx.ellipse(x - rx * 0.2, y - ry * 0.18, rx * 0.34, ry * 0.25, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}

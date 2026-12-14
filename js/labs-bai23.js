@@ -19,6 +19,7 @@ const LabBai23 = {
           turbid: 0, shakeTimer: 0, done: false
         },
         lime: { x: 785, y: 362, hx: 785, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 785, capY: 280 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         run: { litUnder: false, waterMist: false, limeAdded: false, co2Turbid: false }
       };
     }
@@ -209,34 +210,29 @@ const LabBai23 = {
       li.capY = damp(li.capY, li.y - 82, 10, dt);
     }
 
-    const canPour = !fl.inverted && li.capOpen && Math.hypot(li.x - (fl.x - 42), li.y - (fl.y - 108)) < 82;
-    li.pouring = canPour && fl.ml < 5.1;
-    li.angle = damp(li.angle, canPour ? -0.95 : 0, 8, dt);
     if (dragTarget !== 'b23_lime' && !isAutoDemo) {
       li.x = damp(li.x, li.hx, 5.5, dt);
       li.y = damp(li.y, li.hy, 5.5, dt);
     }
 
-    if (li.pouring) {
-      LabAudio.setPour(true);
-      fl.ml = Math.max(0, Math.min(5.1, fl.ml + dt * 2.2));
-      if (Math.random() < 0.5) {
-        helpers.spawn({
-          type: 'drop',
-          x: li.x - 18, y: li.y - 10,
-          vx: (fl.x - (li.x - 18)) * 2.2, vy: 80,
-          targetY: fl.y + 40,
-          size: 3, color: 'rgba(186,230,253,0.9)',
-          life: 0.7, decay: 1.1
-        });
+    const overFlask = !fl.inverted && Math.abs(li.x - fl.x) < 92 && li.y < fl.y - 52 && li.y > 70;
+    const pouring = helpers.updateBottlePour({
+      bottle: li, targetX: fl.x, targetY: fl.y - 45,
+      overTarget: overFlask, isDragging: dragTarget === 'b23_lime', isFull: fl.ml >= 5.5,
+      spill: d.spill, dt,
+      spillTitle: 'Đổ nước vôi trong ra mặt bàn!',
+      spillDesc: fl.inverted
+        ? 'Bình tam giác đang úp ngược! Hãy chạm quay xuôi bình và nhấc chai lên cao qua miệng bình trước khi rót.'
+        : 'Hãy nhấc chai nước vôi trong lên cao qua miệng bình tam giác rồi mới rót để tránh đổ ra bàn!',
+      onPour: () => {
+        fl.ml = Math.max(0, Math.min(5.5, fl.ml + dt * 2.1));
+        if (fl.ml >= 4.2 && !r.limeAdded) {
+          r.limeAdded = true;
+          helpers.showToast('Đã rót đủ 5 mL nước vôi trong!', 'info');
+        }
       }
-      if (fl.ml >= 4.2 && !r.limeAdded) {
-        r.limeAdded = true;
-        helpers.showToast('Đã rót đủ 5 mL nước vôi trong!', 'info');
-      }
-    } else {
-      LabAudio.setPour(false);
-    }
+    });
+    LabAudio.setPour(pouring);
 
     if (!fl.inverted && fl.ml >= 4.2 && !r.co2Turbid) {
       if (fl.shakeTimer > 0.12) {
@@ -270,6 +266,7 @@ const LabBai23 = {
       ctx.restore();
     }
 
+    drawBenchSpill(ctx, d.spill);
     this._drawErlenmeyerFlask(ctx, fl, isDark, nowMs, dragTarget === 'b23_flask');
 
     drawContactShadow(ctx, lt.x, 422, 26, 6, dragTarget === 'b23_lighter');
@@ -279,6 +276,7 @@ const LabBai23 = {
 
     drawContactShadow(ctx, li.x, 422, 34, 7, dragTarget === 'b23_lime');
     if (dragTarget === 'b23_lime') drawActiveHalo(ctx, li.x, li.y, 50);
+    drawBottlePourEffects(ctx, li, nowMs);
     drawReagentBottle(ctx, li, {
       label: 'Ca(OH)₂', sub: 'Nước vôi trong',
       liquid: 'rgba(224,242,254,0.72)', capColor: '#0284c7',

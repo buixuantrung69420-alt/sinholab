@@ -23,6 +23,7 @@ const LabBai27 = {
     if (!expId || expId === 't2') {
       this.s.t2 = {
         bottle: { x: 195, y: 360, hx: 195, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 195, capY: 274 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         tube: { x: 475, y: 334, ml: 0, targetMl: 2.0, solid: null, mgIn: false, reacting: false, done: false, popFlash: 0, temp: 25 },
         mgDish: { x: 670, y: 418, kind: 'mg', label: 'Mảnh Mg' },
         forceps: { x: 825, y: 418, hx: 825, hy: 418, holding: null },
@@ -32,6 +33,7 @@ const LabBai27 = {
     if (!expId || expId === 't3') {
       this.s.t3 = {
         bottle: { x: 170, y: 360, hx: 170, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 170, capY: 274 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         cuoDish: { x: 325, y: 420, kind: 'cuo', label: 'Bột CuO đen' },
         tube: { x: 515, y: 334, ml: 0, targetMl: 2.0, solid: null, cuoIn: false, temp: 25, blueProgress: 0, noHeatTimer: 0, noHeatEgg: false, reacting: false, done: false },
         spatula: { x: 695, y: 422, hx: 695, hy: 422, hasCuO: false },
@@ -42,6 +44,7 @@ const LabBai27 = {
     if (!expId || expId === 't4') {
       this.s.t4 = {
         naoh: { x: 165, y: 360, hx: 165, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 165, capY: 274 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         pheno: { x: 315, y: 374, hx: 315, hy: 374, angle: 0, capOpen: false, capX: 315, capY: 298, dropCooldown: 0 },
         tube: { x: 505, y: 334, ml: 0, targetMl: 1.0, targetTag: '1 mL NaOH', naohMl: 0, acidMl: 0, hasPheno: false, pinkLevel: 0, neutralized: false, temp: 25 },
         acid: { x: 705, y: 360, hx: 705, hy: 360, angle: 0, capOpen: false, capX: 705, capY: 274 },
@@ -52,6 +55,7 @@ const LabBai27 = {
     if (!expId || expId === 't5') {
       this.s.t5 = {
         bottle: { x: 165, y: 360, hx: 165, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 165, capY: 274 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         tube: { x: 425, y: 334, ml: 0, targetMl: 2.0, solid: null, stoneIn: false, reacting: false, done: false, temp: 25 },
         stoneDish: { x: 610, y: 418, kind: 'caco3', label: 'Đá vôi CaCO₃' },
         forceps: { x: 748, y: 426, hx: 748, hy: 426, holding: null },
@@ -63,6 +67,7 @@ const LabBai27 = {
       this.s.t6 = {
         alcohol: { x: 145, y: 362, hx: 145, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 145, capY: 280 },
         acid: { x: 268, y: 362, hx: 268, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 268, capY: 280 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         h2so4: { x: 390, y: 374, hx: 390, hy: 374, angle: 0, capOpen: false, capX: 390, capY: 298, dropCooldown: 0 },
         tube: {
           x: 575, y: 334, ml: 0, targetMl: 1.5, targetTag: '1,5 mL', alcMl: 0, acidMl: 0, h2so4Drops: 0,
@@ -568,19 +573,19 @@ const LabBai27 = {
       if (dragTarget !== 'b27_2_forceps' && !autoActive) { f.x = damp(f.x, f.hx, 4.2, dt); f.y = damp(f.y, f.hy, 4.2, dt); }
       updateCap(b);
 
-      const overTube = b.x > tu.x - 125 && b.x < tu.x + 90 && b.y < tu.y - 76;
-      if (overTube && b.capOpen) { b.angle = damp(b.angle, 0.9, 5.2, dt); b.pouring = b.angle > 0.56; }
-      else { b.angle = damp(b.angle, 0, 5.8, dt); b.pouring = false; }
-
-      LabAudio.setPour(b.pouring);
-      if (b.pouring && tu.ml < 4.5) {
-        tu.ml = Math.min(4.5, tu.ml + dt * 1.05);
-        if (tu.ml >= 1.75) d.run.poured = true;
-        const sx = b.x + Math.sin(b.angle) * 82, sy = b.y - Math.cos(b.angle) * 82;
-        if (Math.random() < 0.7) {
-          helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 140, size: 3, life: 0.8, decay: 1.25, targetY: tu.y + 84 - tu.ml * 28 });
+      const overTube = Math.abs(b.x - tu.x) < 92 && b.y < tu.y - 76 && b.y > 70;
+      const pouring = helpers.updateBottlePour({
+        bottle: b, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 28),
+        overTarget: overTube, isDragging: dragTarget === 'b27_2_bottle', isFull: tu.ml >= 4.5,
+        spill: d.spill, dt,
+        spillTitle: 'Tràn Acetic acid ra mặt bàn!',
+        spillDesc: 'Đừng hạ thấp chai acid khi đang mở nắp — hãy nhấc chai lên cao qua miệng ống nghiệm rồi mới rót!',
+        onPour: () => {
+          tu.ml = Math.min(4.5, tu.ml + dt * 1.05);
+          if (tu.ml >= 1.75) d.run.poured = true;
         }
-      }
+      });
+      LabAudio.setPour(pouring);
 
       if (!f.holding && !tu.mgIn && helpers.hitBox(f.x - 52, f.y, d.mgDish.x, d.mgDish.y, 76, 48)) {
         if (useMg && dragTarget === 'b27_2_forceps' && !LabMinigame.active) {
@@ -645,22 +650,21 @@ const LabBai27 = {
       if (dragTarget !== 'b27_3_lamp' && !autoActive) { lamp.x = damp(lamp.x, lamp.hx, 4.0, dt); lamp.y = damp(lamp.y, lamp.hy, 4.0, dt); }
       updateCap(b);
 
-      const overTube = b.x > tu.x - 125 && b.x < tu.x + 90 && b.y < tu.y - 76;
-      if (overTube && b.capOpen) { b.angle = damp(b.angle, 0.9, 5.2, dt); b.pouring = b.angle > 0.56; }
-      else { b.angle = damp(b.angle, 0, 5.8, dt); b.pouring = false; }
-
-      LabAudio.setPour(b.pouring);
+      const overTube = Math.abs(b.x - tu.x) < 92 && b.y < tu.y - 76 && b.y > 70;
+      const pouring = helpers.updateBottlePour({
+        bottle: b, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 28),
+        overTarget: overTube, isDragging: dragTarget === 'b27_3_bottle', isFull: tu.ml >= 4.5,
+        spill: d.spill, dt,
+        spillTitle: 'Tràn Acetic acid ra mặt bàn!',
+        spillDesc: 'Hãy nhấc chai acid lên cao qua miệng ống nghiệm rồi mới đưa vào rót để không đổ hóa chất ra bàn!',
+        onPour: () => {
+          tu.ml = Math.min(4.5, tu.ml + dt * 1.05);
+          if (tu.ml >= 1.75) d.run.poured = true;
+        }
+      });
+      LabAudio.setPour(pouring);
       LabAudio.setFlame(lamp.on, false);
       LabAudio.setFizz(false);
-
-      if (b.pouring && tu.ml < 4.5) {
-        tu.ml = Math.min(4.5, tu.ml + dt * 1.05);
-        if (tu.ml >= 1.75) d.run.poured = true;
-        const sx = b.x + Math.sin(b.angle) * 82, sy = b.y - Math.cos(b.angle) * 82;
-        if (Math.random() < 0.7) {
-          helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 140, size: 3, life: 0.8, decay: 1.25, targetY: tu.y + 84 - tu.ml * 28 });
-        }
-      }
 
       if (!sp.hasCuO && !tu.cuoIn && helpers.hitBox(sp.x - 48, sp.y, d.cuoDish.x, d.cuoDish.y, 76, 48)) {
         if (useMg && dragTarget === 'b27_3_spatula' && !LabMinigame.active) {
@@ -730,18 +734,20 @@ const LabBai27 = {
       updateCap(acid, 52);
       updateCap(pheno, -44, 54, 68);
 
-      const overNaOH = naoh.x > tu.x - 125 && naoh.x < tu.x + 85 && naoh.y < tu.y - 76;
-      if (overNaOH && naoh.capOpen) { naoh.angle = damp(naoh.angle, 0.9, 5.2, dt); naoh.pouring = naoh.angle > 0.56; }
-      else { naoh.angle = damp(naoh.angle, 0, 5.8, dt); naoh.pouring = false; }
-
-      LabAudio.setPour(naoh.pouring);
-      if (naoh.pouring && tu.naohMl < 2.2) {
-        tu.naohMl = Math.min(2.2, tu.naohMl + dt * 0.95);
-        tu.ml = tu.naohMl + tu.acidMl;
-        if (tu.naohMl >= 0.85) d.run.naohPoured = true;
-        const sx = naoh.x + Math.sin(naoh.angle) * 82, sy = naoh.y - Math.cos(naoh.angle) * 82;
-        if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 140, size: 2.9, life: 0.75, decay: 1.3, targetY: tu.y + 84 - tu.ml * 28 });
-      }
+      const overNaOH = Math.abs(naoh.x - tu.x) < 90 && naoh.y < tu.y - 76 && naoh.y > 70;
+      const pouringNaOH = helpers.updateBottlePour({
+        bottle: naoh, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 28),
+        overTarget: overNaOH, isDragging: dragTarget === 'b27_4_naoh', isFull: tu.naohMl >= 2.2,
+        spill: d.spill, dt,
+        spillTitle: 'CẢNH BÁO: Tràn dung dịch kiềm NaOH!',
+        spillDesc: 'Dung dịch NaOH 10% có tính ăn mòn da — hãy nhấc chai lên cao qua miệng ống nghiệm trước khi rót!',
+        onPour: () => {
+          tu.naohMl = Math.min(2.2, tu.naohMl + dt * 0.95);
+          tu.ml = tu.naohMl + tu.acidMl;
+          if (tu.naohMl >= 0.85) d.run.naohPoured = true;
+        }
+      });
+      LabAudio.setPour(pouringNaOH);
 
       pheno.dropCooldown = Math.max(0, pheno.dropCooldown - dt);
       const overPheno = pheno.x > tu.x - 115 && pheno.x < tu.x + 85 && pheno.y < tu.y - 76;
@@ -849,17 +855,19 @@ const LabBai27 = {
       if (dragTarget !== 'b27_5_limerod' && !autoActive) { rod.x = damp(rod.x, rod.hx, 4.2, dt); rod.y = damp(rod.y, rod.hy, 4.2, dt); }
       updateCap(b);
 
-      const overTube = b.x > tu.x - 125 && b.x < tu.x + 90 && b.y < tu.y - 76;
-      if (overTube && b.capOpen) { b.angle = damp(b.angle, 0.9, 5.2, dt); b.pouring = b.angle > 0.56; }
-      else { b.angle = damp(b.angle, 0, 5.8, dt); b.pouring = false; }
-
-      LabAudio.setPour(b.pouring);
-      if (b.pouring && tu.ml < 4.5) {
-        tu.ml = Math.min(4.5, tu.ml + dt * 1.05);
-        if (tu.ml >= 1.75) d.run.poured = true;
-        const sx = b.x + Math.sin(b.angle) * 82, sy = b.y - Math.cos(b.angle) * 82;
-        if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 140, size: 3, life: 0.8, decay: 1.25, targetY: tu.y + 84 - tu.ml * 28 });
-      }
+      const overTube = Math.abs(b.x - tu.x) < 90 && b.y < tu.y - 76 && b.y > 70;
+      const pouring = helpers.updateBottlePour({
+        bottle: b, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 28),
+        overTarget: overTube, isDragging: dragTarget === 'b27_5_bottle', isFull: tu.ml >= 4.5,
+        spill: d.spill, dt,
+        spillTitle: 'Tràn Acetic acid ra mặt bàn!',
+        spillDesc: 'Hãy nhấc chai acid lên cao qua miệng ống nghiệm rồi mới đưa vào rót để tránh đổ ra bàn!',
+        onPour: () => {
+          tu.ml = Math.min(4.5, tu.ml + dt * 1.05);
+          if (tu.ml >= 1.75) d.run.poured = true;
+        }
+      });
+      LabAudio.setPour(pouring);
 
       if (!f.holding && !tu.stoneIn && helpers.hitBox(f.x - 52, f.y, d.stoneDish.x, d.stoneDish.y, 76, 48)) {
         if (useMg && dragTarget === 'b27_5_forceps' && !LabMinigame.active) {
@@ -940,27 +948,31 @@ const LabBai27 = {
     updateCap(ac, -42, 58, 74);
     updateCap(h2, -40, 52, 66);
 
-    const overAlc = alc.x > tu.x - 118 && alc.x < tu.x + 82 && alc.y < tu.y - 74;
-    if (overAlc && alc.capOpen) { alc.angle = damp(alc.angle, 0.9, 5.2, dt); alc.pouring = alc.angle > 0.56; }
-    else { alc.angle = damp(alc.angle, 0, 5.8, dt); alc.pouring = false; }
+    const overAlc = Math.abs(alc.x - tu.x) < 88 && alc.y < tu.y - 74 && alc.y > 70;
+    helpers.updateBottlePour({
+      bottle: alc, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 28),
+      overTarget: overAlc, isDragging: dragTarget === 'b27_6_alc', isFull: tu.alcMl >= 1.8,
+      spill: d.spill, dt, spoutLen: 70,
+      spillTitle: 'Đổ cồn tuyệt đối ra mặt bàn!',
+      spillDesc: 'Cồn tuyệt đối rất dễ cháy — hãy nhấc chai lên cao qua miệng ống nghiệm rồi mới rót!',
+      onPour: () => {
+        tu.alcMl = Math.min(1.8, tu.alcMl + dt * 0.95);
+        tu.ml = tu.alcMl + tu.acidMl + tu.h2so4Drops * 0.08;
+      }
+    });
 
-    if (alc.pouring && tu.alcMl < 1.8) {
-      tu.alcMl = Math.min(1.8, tu.alcMl + dt * 0.95);
-      tu.ml = tu.alcMl + tu.acidMl + tu.h2so4Drops * 0.08;
-      const sx = alc.x + Math.sin(alc.angle) * 74, sy = alc.y - Math.cos(alc.angle) * 74;
-      if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: tu.y + 84 - tu.ml * 28 });
-    }
-
-    const overAc = ac.x > tu.x - 118 && ac.x < tu.x + 82 && ac.y < tu.y - 74;
-    if (overAc && ac.capOpen) { ac.angle = damp(ac.angle, 0.9, 5.2, dt); ac.pouring = ac.angle > 0.56; }
-    else { ac.angle = damp(ac.angle, 0, 5.8, dt); ac.pouring = false; }
-
-    if (ac.pouring && tu.acidMl < 1.8) {
-      tu.acidMl = Math.min(1.8, tu.acidMl + dt * 0.95);
-      tu.ml = tu.alcMl + tu.acidMl + tu.h2so4Drops * 0.08;
-      const sx = ac.x + Math.sin(ac.angle) * 74, sy = ac.y - Math.cos(ac.angle) * 74;
-      if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: tu.y + 84 - tu.ml * 28 });
-    }
+    const overAc = Math.abs(ac.x - tu.x) < 88 && ac.y < tu.y - 74 && ac.y > 70;
+    helpers.updateBottlePour({
+      bottle: ac, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 28),
+      overTarget: overAc, isDragging: dragTarget === 'b27_6_acid', isFull: tu.acidMl >= 1.8,
+      spill: d.spill, dt, spoutLen: 70,
+      spillTitle: 'CẢNH BÁO: Tràn Acetic acid đặc!',
+      spillDesc: 'Acetic acid đặc ăn mòn mạnh và mùi hắc — hãy nhấc chai lên cao qua miệng ống nghiệm trước khi rót!',
+      onPour: () => {
+        tu.acidMl = Math.min(1.8, tu.acidMl + dt * 0.95);
+        tu.ml = tu.alcMl + tu.acidMl + tu.h2so4Drops * 0.08;
+      }
+    });
 
     if (tu.alcMl >= 1.3 && tu.acidMl >= 1.3) d.run.mixed = true;
 
@@ -1048,8 +1060,10 @@ const LabBai27 = {
       return;
     }
     if (expId === 't2') {
+      drawBenchSpill(ctx, d.spill);
       drawSolidDish(ctx, d.mgDish, isDark);
       drawTestTubeInRack(ctx, d.tube, isDark, true);
+      drawBottlePourEffects(ctx, d.bottle, nowMs);
       if (dragTarget !== 'b27_2_bottle') drawReagentBottle(ctx, d.bottle, acidOpts, isDark);
       if (dragTarget !== 'b27_2_forceps') drawStainlessForceps(ctx, d.forceps.x, d.forceps.y, d.forceps.holding);
       if (dragTarget === 'b27_2_bottle') drawReagentBottle(ctx, d.bottle, acidOpts, isDark);
@@ -1057,8 +1071,10 @@ const LabBai27 = {
       return;
     }
     if (expId === 't3') {
+      drawBenchSpill(ctx, d.spill);
       drawSolidDish(ctx, d.cuoDish, isDark);
       drawTestTubeInRack(ctx, d.tube, isDark, true);
+      drawBottlePourEffects(ctx, d.bottle, nowMs);
       if (dragTarget !== 'b27_3_bottle') drawReagentBottle(ctx, d.bottle, acidOpts, isDark);
       if (dragTarget !== 'b27_3_spatula') drawGlassSpatula(ctx, d.spatula.x, d.spatula.y, d.spatula.hasCuO, isDark);
       if (dragTarget !== 'b27_3_lamp') drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
@@ -1070,7 +1086,9 @@ const LabBai27 = {
     if (expId === 't4') {
       const naohOpts = { labelMain: 'BASE NaOH', formula: 'NaOH', subNote: '10%', accent: '#0ea5e9' };
       const phenoOpts = { labelMain: 'CHỈ THỊ', formula: 'Phenolphthalein', subNote: 'Nhỏ giọt', accent: '#ec4899', scale: 0.84, capColor1: '#be185d', capColor2: '#f472b6', capColor3: '#831843' };
+      drawBenchSpill(ctx, d.spill);
       drawTestTubeInRack(ctx, d.tube, isDark, true);
+      drawBottlePourEffects(ctx, d.naoh, nowMs);
       if (dragTarget !== 'b27_4_naoh') drawReagentBottle(ctx, d.naoh, naohOpts, isDark);
       if (dragTarget !== 'b27_4_pheno') drawReagentBottle(ctx, d.pheno, phenoOpts, isDark);
       drawReagentBottle(ctx, d.acid, acidOpts, isDark);
@@ -1081,8 +1099,10 @@ const LabBai27 = {
       return;
     }
     if (expId === 't5') {
+      drawBenchSpill(ctx, d.spill);
       drawSolidDish(ctx, d.stoneDish, isDark);
       drawTestTubeInRack(ctx, d.tube, isDark, true);
+      drawBottlePourEffects(ctx, d.bottle, nowMs);
       if (dragTarget !== 'b27_5_bottle') drawReagentBottle(ctx, d.bottle, acidOpts, isDark);
       if (dragTarget !== 'b27_5_forceps') drawStainlessForceps(ctx, d.forceps.x, d.forceps.y, d.forceps.holding);
       if (dragTarget !== 'b27_5_limerod') drawLimewaterRod(ctx, d.limeRod, isDark);
@@ -1096,7 +1116,10 @@ const LabBai27 = {
     const acPureOpts = { labelMain: 'ACETIC ACID', formula: 'CH₃COOH', subNote: 'Đặc', accent: '#f59e0b', scale: 0.88, capColor1: '#b45309', capColor2: '#fbbf24', capColor3: '#78350f' };
     const h2Opts = { labelMain: 'XÚC TÁC', formula: 'H₂SO₄ đặc', subNote: 'Nhỏ giọt', accent: '#e11d48', scale: 0.82, amber: true, capColor1: '#9f1239', capColor2: '#fb7185', capColor3: '#4c0519' };
 
+    drawBenchSpill(ctx, d.spill);
     drawTestTubeInRack(ctx, d.tube, isDark, true);
+    drawBottlePourEffects(ctx, d.alcohol, nowMs);
+    drawBottlePourEffects(ctx, d.acid, nowMs);
     if (d.tube.esterLayer >= 0.45) {
       drawReadoutPill(ctx, d.tube.x, d.tube.y - 126, 'Lớp Ester mùi thơm nổi lên', 'success', isDark, 174);
     }

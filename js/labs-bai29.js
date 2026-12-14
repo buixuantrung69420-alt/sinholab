@@ -14,6 +14,7 @@ const LabBai29 = {
         agno3: { x: 148, y: 362, hx: 148, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 148, capY: 280 },
         nh3: { x: 278, y: 362, hx: 278, hy: 362, angle: 0, capOpen: false, capX: 278, capY: 280, dropCooldown: 0 },
         glucose: { x: 408, y: 362, hx: 408, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 408, capY: 280 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         tube: {
           x: 590, y: 342, hx: 590, hy: 342,
           ml: 0, targetMl: 1.0, targetTag: '1 mL', agno3Ml: 0, nh3Drops: 0, glucoseMl: 0,
@@ -29,6 +30,7 @@ const LabBai29 = {
       this.s.t2 = {
         glucose: { x: 155, y: 362, hx: 155, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 155, capY: 280 },
         saccharose: { x: 292, y: 362, hx: 292, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 292, capY: 280 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         tube1: {
           x: 495, y: 342, hx: 495, hy: 342,
           ml: 1.5, targetMl: 2.5, targetTag: '+1 mL', addedMl: 0, inBath: false, silverMirror: 0, pxPerMl: 32,
@@ -290,29 +292,33 @@ const LabBai29 = {
       updateBottleCap(gl);
       updateBottleCap(sc);
 
-      const overT1 = !t1.inBath && gl.x > t1.x - 110 && gl.x < t1.x + 76 && gl.y < t1.y - 74;
-      if (overT1 && gl.capOpen) { gl.angle = damp(gl.angle, 0.9, 5.2, dt); gl.pouring = gl.angle > 0.56; }
-      else { gl.angle = damp(gl.angle, 0, 5.8, dt); gl.pouring = false; }
+      const overT1 = !t1.inBath && Math.abs(gl.x - t1.x) < 84 && gl.y < t1.y - 74 && gl.y > 70;
+      helpers.updateBottlePour({
+        bottle: gl, targetX: t1.x, targetY: Math.max(t1.y - 90, t1.y + 84 - t1.ml * 32),
+        overTarget: overT1, isDragging: dragTarget === 'b29_2_glu', isFull: t1.addedMl >= 1.2,
+        spill: d.spill, dt, spoutLen: 70,
+        spillTitle: 'Đổ dung dịch Glucose ra mặt bàn!',
+        spillDesc: 'Hãy nhấc chai Glucose lên cao qua miệng Ống 1 rồi mới rót để tránh làm dính đường ra mặt bàn!',
+        onPour: () => {
+          t1.addedMl = Math.min(1.2, t1.addedMl + dt * 0.9);
+          t1.ml = 1.5 + t1.addedMl;
+          if (t1.addedMl >= 0.8) d.run.gluAdded = true;
+        }
+      });
 
-      if (gl.pouring && t1.addedMl < 1.2) {
-        t1.addedMl = Math.min(1.2, t1.addedMl + dt * 0.9);
-        t1.ml = 1.5 + t1.addedMl;
-        if (t1.addedMl >= 0.8) d.run.gluAdded = true;
-        const sx = gl.x + Math.sin(gl.angle) * 74, sy = gl.y - Math.cos(gl.angle) * 74;
-        if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (t1.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: t1.y + 84 - t1.ml * 32 });
-      }
-
-      const overT2 = !t2.inBath && sc.x > t2.x - 110 && sc.x < t2.x + 76 && sc.y < t2.y - 74;
-      if (overT2 && sc.capOpen) { sc.angle = damp(sc.angle, 0.9, 5.2, dt); sc.pouring = sc.angle > 0.56; }
-      else { sc.angle = damp(sc.angle, 0, 5.8, dt); sc.pouring = false; }
-
-      if (sc.pouring && t2.addedMl < 1.2) {
-        t2.addedMl = Math.min(1.2, t2.addedMl + dt * 0.9);
-        t2.ml = 1.5 + t2.addedMl;
-        if (t2.addedMl >= 0.8) d.run.sacAdded = true;
-        const sx = sc.x + Math.sin(sc.angle) * 74, sy = sc.y - Math.cos(sc.angle) * 74;
-        if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (t2.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: t2.y + 84 - t2.ml * 32 });
-      }
+      const overT2 = !t2.inBath && Math.abs(sc.x - t2.x) < 84 && sc.y < t2.y - 74 && sc.y > 70;
+      helpers.updateBottlePour({
+        bottle: sc, targetX: t2.x, targetY: Math.max(t2.y - 90, t2.y + 84 - t2.ml * 32),
+        overTarget: overT2, isDragging: dragTarget === 'b29_2_sac', isFull: t2.addedMl >= 1.2,
+        spill: d.spill, dt, spoutLen: 70,
+        spillTitle: 'Đổ dung dịch Saccharose ra mặt bàn!',
+        spillDesc: 'Hãy nhấc chai Saccharose lên cao qua miệng Ống 2 rồi mới rót để tránh đổ ra bàn!',
+        onPour: () => {
+          t2.addedMl = Math.min(1.2, t2.addedMl + dt * 0.9);
+          t2.ml = 1.5 + t2.addedMl;
+          if (t2.addedMl >= 0.8) d.run.sacAdded = true;
+        }
+      });
 
       LabAudio.setPour(gl.pouring || sc.pouring);
       LabAudio.setFizz(false);
@@ -359,17 +365,19 @@ const LabBai29 = {
     updateBottleCap(nh);
     updateBottleCap(gl);
 
-    const overAg = !tu.inBath && ag.x > tu.x - 118 && ag.x < tu.x + 82 && ag.y < tu.y - 74;
-    if (overAg && ag.capOpen) { ag.angle = damp(ag.angle, 0.9, 5.2, dt); ag.pouring = ag.angle > 0.56; }
-    else { ag.angle = damp(ag.angle, 0, 5.8, dt); ag.pouring = false; }
-
-    if (ag.pouring && tu.agno3Ml < 1.3) {
-      tu.agno3Ml = Math.min(1.3, tu.agno3Ml + dt * 0.85);
-      tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.1 + tu.glucoseMl);
-      if (tu.agno3Ml >= 0.8) d.run.agno3 = true;
-      const sx = ag.x + Math.sin(ag.angle) * 74, sy = ag.y - Math.cos(ag.angle) * 74;
-      if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: tu.y + 84 - tu.ml * 34 });
-    }
+    const overAg = !tu.inBath && Math.abs(ag.x - tu.x) < 86 && ag.y < tu.y - 74 && ag.y > 70;
+    helpers.updateBottlePour({
+      bottle: ag, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 34),
+      overTarget: overAg, isDragging: dragTarget === 'b29_agno3', isFull: tu.agno3Ml >= 1.3,
+      spill: d.spill, dt, spoutLen: 70,
+      spillTitle: 'CẢNH BÁO: Tràn dung dịch AgNO₃!',
+      spillDesc: 'Dung dịch AgNO₃ làm đen da tay và bẩn mặt bàn — hãy nhấc chai lên cao qua miệng ống nghiệm rồi mới rót!',
+      onPour: () => {
+        tu.agno3Ml = Math.min(1.3, tu.agno3Ml + dt * 0.85);
+        tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.1 + tu.glucoseMl);
+        if (tu.agno3Ml >= 0.8) d.run.agno3 = true;
+      }
+    });
 
     nh.dropCooldown = Math.max(0, nh.dropCooldown - dt);
     const overNh = !tu.inBath && nh.x > tu.x - 118 && nh.x < tu.x + 82 && nh.y < tu.y - 74;
@@ -436,22 +444,24 @@ const LabBai29 = {
     }
     tu.cloudiness = damp(tu.cloudiness, tu.targetCloud, 2.4, dt);
 
-    const overGl = !tu.inBath && gl.x > tu.x - 118 && gl.x < tu.x + 82 && gl.y < tu.y - 74;
-    if (overGl && gl.capOpen) { gl.angle = damp(gl.angle, 0.9, 5.2, dt); gl.pouring = gl.angle > 0.56; }
-    else { gl.angle = damp(gl.angle, 0, 5.8, dt); gl.pouring = false; }
-
-    if (gl.pouring && tu.glucoseMl < 1.3) {
-      if (tu.agno3Ml >= 0.6 && !tu.tollensReady && helpers.canEaster()) {
-        helpers.setEasterCooldown(3.0);
-        helpers.showEasterBanner('Chưa hòa tan kết tủa bằng NH₃!', 'Em cần nhỏ từ từ NH₃ 5% vào AgNO₃ 1% đến khi kết tủa vừa tan hoàn toàn tạo phức [Ag(NH₃)₂]OH trước khi cho Glucose.');
-        helpers.unlockEasterEgg('silver_no_nh3');
+    const overGl = !tu.inBath && Math.abs(gl.x - tu.x) < 86 && gl.y < tu.y - 74 && gl.y > 70;
+    helpers.updateBottlePour({
+      bottle: gl, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 34),
+      overTarget: overGl, isDragging: dragTarget === 'b29_glucose', isFull: tu.glucoseMl >= 1.3,
+      spill: d.spill, dt, spoutLen: 70,
+      spillTitle: 'Đổ dung dịch Glucose ra mặt bàn!',
+      spillDesc: 'Hãy nhấc chai Glucose lên cao qua miệng ống nghiệm rồi mới đưa vào rót!',
+      onPour: () => {
+        if (tu.agno3Ml >= 0.6 && !tu.tollensReady && helpers.canEaster()) {
+          helpers.setEasterCooldown(3.0);
+          helpers.showEasterBanner('Chưa hòa tan kết tủa bằng NH₃!', 'Em cần nhỏ từ từ NH₃ 5% vào AgNO₃ 1% đến khi kết tủa vừa tan hoàn toàn tạo phức [Ag(NH₃)₂]OH trước khi cho Glucose.');
+          helpers.unlockEasterEgg('silver_no_nh3');
+        }
+        tu.glucoseMl = Math.min(1.3, tu.glucoseMl + dt * 0.85);
+        tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.12 + tu.glucoseMl);
+        if (tu.glucoseMl >= 0.8) d.run.glucose = true;
       }
-      tu.glucoseMl = Math.min(1.3, tu.glucoseMl + dt * 0.85);
-      tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.12 + tu.glucoseMl);
-      if (tu.glucoseMl >= 0.8) d.run.glucose = true;
-      const sx = gl.x + Math.sin(gl.angle) * 74, sy = gl.y - Math.cos(gl.angle) * 74;
-      if (Math.random() < 0.7) helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: tu.y + 84 - tu.ml * 34 });
-    }
+    });
 
     LabAudio.setPour(ag.pouring || gl.pouring);
     LabAudio.setFizz(false);
@@ -546,8 +556,11 @@ const LabBai29 = {
         drawReadoutPill(ctx, bk.x, bk.y - 124, lbl, d.done ? 'success' : 'hot', isDark, 215);
       }
 
+      drawBenchSpill(ctx, d.spill);
       if (dragTarget !== 'b29_2_glu') drawReagentBottle(ctx, d.glucose, glOpts, isDark);
       if (dragTarget !== 'b29_2_sac') drawReagentBottle(ctx, d.saccharose, scOpts, isDark);
+      drawBottlePourEffects(ctx, d.glucose, nowMs);
+      drawBottlePourEffects(ctx, d.saccharose, nowMs);
 
       if (dragTarget === 'b29_2_glu') drawReagentBottle(ctx, d.glucose, glOpts, isDark);
       else if (dragTarget === 'b29_2_sac') drawReagentBottle(ctx, d.saccharose, scOpts, isDark);
@@ -598,9 +611,12 @@ const LabBai29 = {
       drawReadoutPill(ctx, bk.x, bk.y - 122, lbl, tu.silverMirror >= 0.95 ? 'success' : 'hot', isDark, 180);
     }
 
+    drawBenchSpill(ctx, d.spill);
     if (dragTarget !== 'b29_agno3') drawReagentBottle(ctx, d.agno3, agOpts, isDark);
     if (dragTarget !== 'b29_nh3') drawReagentBottle(ctx, d.nh3, nhOpts, isDark);
     if (dragTarget !== 'b29_glucose') drawReagentBottle(ctx, d.glucose, glOpts, isDark);
+    drawBottlePourEffects(ctx, d.agno3, nowMs);
+    drawBottlePourEffects(ctx, d.glucose, nowMs);
 
     if (dragTarget === 'b29_agno3') drawReagentBottle(ctx, d.agno3, agOpts, isDark);
     else if (dragTarget === 'b29_nh3') drawReagentBottle(ctx, d.nh3, nhOpts, isDark);

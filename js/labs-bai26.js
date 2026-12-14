@@ -15,6 +15,7 @@ const LabBai26 = {
         bottle: { x: 175, y: 360, hx: 175, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 175, capY: 274, flare: 0 },
         lighter: { x: 315, y: 398, hx: 315, hy: 398, on: false, spark: 0, scorched: 0, angle: 0 },
         dish: { x: 500, y: 418, ml: 0, targetMl: 1.0, spillMl: 0, overflowing: false, spillWarned: false, burning: false, overburn: false, warned: false, directLitWarned: false, directIgniteAt: 0 },
+        benchSpill: { active: false, x: 255, y: 486, ml: 0, burning: false, warned: false },
         splint: { x: 685, y: 422, hx: 685, hy: 422, lit: false, fuel: 1.0, burntOut: false },
         thermo: { x: 845, y: 340, hx: 845, hy: 340, temp: 25.0, cracked: false },
         run: { opened: false, poured: false, burned: false, exothermic: false }
@@ -262,18 +263,25 @@ const LabBai26 = {
 
   update(expId, dt, dragTarget, autoActive, helpers) {
     if (expId === 'tn1') {
-      const s = this.tn1, b = s.bottle, l = s.lighter, d = s.dish, sp = s.splint, th = s.thermo;
+      const s = this.tn1, b = s.bottle, l = s.lighter, d = s.dish, sp = s.splint, th = s.thermo, bs = s.benchSpill;
 
       if (dragTarget !== 'b26_1_bottle' && !autoActive) {
         b.x = damp(b.x, b.hx, 4.2, dt); b.y = damp(b.y, b.hy, 4.2, dt);
       }
       if (b.flare > 0) b.flare = Math.max(0, b.flare - dt * 1.4);
 
-      const overDish = b.x > d.x - 135 && b.x < d.x + 135 && b.y < d.y - 42;
-      if (overDish && b.capOpen) {
-        if (!b.pourDir) b.pourDir = 1;
-        if (b.x < d.x - 18) b.pourDir = 1;
-        else if (b.x > d.x + 18) b.pourDir = -1;
+      const overDish = Math.abs(b.x - d.x) < 96 && b.y < d.y - 44 && b.y > 70;
+      const movedAway = Math.hypot(b.x - b.hx, b.y - b.hy) > 95;
+      const overBenchSpill = !overDish && dragTarget === 'b26_1_bottle' && b.capOpen && movedAway && b.y > 272;
+
+      if ((overDish || overBenchSpill) && b.capOpen) {
+        if (overDish) {
+          if (!b.pourDir) b.pourDir = 1;
+          if (b.x < d.x - 18) b.pourDir = 1;
+          else if (b.x > d.x + 18) b.pourDir = -1;
+        } else {
+          b.pourDir = b.pourDir || 1;
+        }
         b.angle = damp(b.angle, b.pourDir * 0.92, 5.2, dt);
         b.pouring = Math.abs(b.angle) > 0.56;
       } else {
@@ -293,10 +301,24 @@ const LabBai26 = {
         b.capX = b.x + Math.sin(b.angle) * 82; b.capY = b.y - Math.cos(b.angle) * 82;
       }
 
-      LabAudio.setPour(b.pouring && !d.burning);
+      LabAudio.setPour(b.pouring && !(overDish && d.burning));
       d.overflowing = false;
 
-      if (b.pouring) {
+      if (b.pouring && overBenchSpill) {
+        const spoutX = b.x + Math.sin(b.angle) * 76;
+        bs.active = true;
+        bs.x = damp(bs.x, Math.max(110, Math.min(890, spoutX)), 5.4, dt);
+        bs.ml = Math.min(1.3, bs.ml + dt * 0.48);
+        if (Math.random() < 0.45) {
+          helpers.spawn({ type: 'drop', x: bs.x + (Math.random() - 0.5) * 6, y: bs.y - 6, vx: (Math.random() - 0.5) * 18, vy: -14, size: 2.3, life: 0.34, decay: 2.4, targetY: bs.y + 2 });
+        }
+        if (!bs.warned && bs.ml >= 0.22) {
+          bs.warned = true;
+          helpers.recordSafetyWarn();
+          helpers.showEasterBanner('Làm đổ cồn 96° ra mặt bàn!', 'Đừng hạ thấp chai khi đang mở nắp — hãy nhấc chai lên cao qua bát sứ rồi mới rót để tránh tràn cồn dễ cháy!');
+          helpers.unlockEasterEgg('bench_alcohol_spill');
+        }
+      } else if (b.pouring && overDish) {
         if (d.burning) {
           if (helpers.canEaster()) {
             helpers.setEasterCooldown(2.6);
@@ -387,6 +409,24 @@ const LabBai26 = {
         }
         helpers.showEasterBanner('CẢNH BÁO NỔ BẬT LỬA GAS!', 'Đưa bật lửa gas vào ngọn lửa đang cháy khiến bình gas nén tăng áp suất đột ngột và phát nổ!');
         helpers.unlockEasterEgg('lighter_in_fire');
+      }
+
+      if (bs.active && bs.ml > 0.05) {
+        const flameNearSpill = (l.on && Math.abs(l.x - bs.x) < 72 && l.y > 395) ||
+          (sp.lit && Math.abs(sp.x - 68 - bs.x) < 72 && sp.y > 400);
+        if (flameNearSpill && !bs.burning) {
+          bs.burning = true; helpers.shake(0.65); LabAudio.playBoom(0.7);
+          helpers.recordSafetyWarn();
+          helpers.showEasterBanner('CHÁY VŨNG CỒN TRÀN TRÊN BÀN!', 'Vũng cồn 96° đổ ra mặt bàn đã bắt lửa! Tuyệt đối lau khô cồn tràn trước khi bật lửa.');
+          helpers.unlockEasterEgg('bench_alcohol_spill');
+        }
+        if (bs.burning) {
+          bs.ml = Math.max(0, bs.ml - dt * 0.24);
+          if (Math.random() < 0.72) {
+            helpers.spawn({ type: 'dangerFlame', x: bs.x + (Math.random() - 0.5) * (35 + bs.ml * 60), y: bs.y - 6, vx: (Math.random() - 0.5) * 28, vy: -(45 + Math.random() * 65), size: 9 + Math.random() * 9, life: 0.72, decay: 1.5 });
+          }
+          if (bs.ml <= 0.01) { bs.active = false; bs.burning = false; bs.ml = 0; }
+        }
       }
 
       const neckX = b.x + Math.sin(b.angle) * 78, neckY = b.y - Math.cos(b.angle) * 78;
@@ -506,8 +546,9 @@ const LabBai26 = {
       b.x = damp(b.x, b.hx, 4.2, dt); b.y = damp(b.y, b.hy, 4.2, dt);
     }
 
-    const overTube = b.x > tu.x - 125 && b.x < tu.x + 125 && b.y < tu.y - 78;
-    const overBenchSpill = !overTube && dragTarget === 'b26_2_bottle' && b.capOpen && (b.y > 395 || (Math.hypot(b.x - b.hx, b.y - b.hy) > 95 && b.y > 260));
+    const overTube = Math.abs(b.x - tu.x) < 92 && b.y < tu.y - 78 && b.y > 70;
+    const movedAway2 = Math.hypot(b.x - b.hx, b.y - b.hy) > 95;
+    const overBenchSpill = !overTube && dragTarget === 'b26_2_bottle' && b.capOpen && movedAway2 && (b.y > 272);
 
     if ((overTube || overBenchSpill) && b.capOpen) {
       if (overTube) {
@@ -738,14 +779,20 @@ const LabBai26 = {
 
   draw(ctx, expId, dragTarget, isDark, nowMs) {
     if (expId === 'tn1') {
-      const s = this.tn1;
+      const s = this.tn1, bs = s.benchSpill;
       const bOpts = { labelMain: 'CỒN 96°', formula: 'C₂H₅OH', subNote: '100 mL', accent: '#0284c7' };
+      drawBenchSpill(ctx, bs);
       drawPorcelainDish(ctx, s.dish, isDark);
-      if (s.bottle.pouring && !s.dish.burning) {
+      if (s.bottle.pouring) {
         const sx = s.bottle.x + Math.sin(s.bottle.angle) * 76;
         const sy = s.bottle.y - Math.cos(s.bottle.angle) * 76;
-        const tx = s.dish.x + Math.max(-18, Math.min(18, (sx - s.dish.x) * 0.35));
-        drawPouringStream(ctx, sx, sy, tx, s.dish.y - 8, 'rgba(186,230,253,0.74)', 4.2, nowMs);
+        const overDish = Math.abs(s.bottle.x - s.dish.x) < 96 && s.bottle.y < s.dish.y - 44 && s.bottle.y > 70;
+        if (overDish && !s.dish.burning) {
+          const tx = s.dish.x + Math.max(-18, Math.min(18, (sx - s.dish.x) * 0.35));
+          drawPouringStream(ctx, sx, sy, tx, s.dish.y - 8, 'rgba(186,230,253,0.74)', 4.2, nowMs);
+        } else if (!overDish && bs.active) {
+          drawPouringStream(ctx, sx, sy, bs.x, bs.y, 'rgba(186,230,253,0.68)', 3.8, nowMs);
+        }
       }
       if (dragTarget !== 'b26_1_bottle') drawReagentBottle(ctx, s.bottle, bOpts, isDark);
       if (dragTarget !== 'b26_1_lighter') drawUtilityLighter(ctx, s.lighter.x, s.lighter.y, s.lighter.on, s.lighter.spark, 1.0, s.lighter.angle, s.lighter.scorched, nowMs);
@@ -778,7 +825,7 @@ const LabBai26 = {
     if (s.bottle.pouring) {
       const sx = s.bottle.x + Math.sin(s.bottle.angle) * 76;
       const sy = s.bottle.y - Math.cos(s.bottle.angle) * 76;
-      const overTube = s.bottle.x > s.tube.x - 125 && s.bottle.x < s.tube.x + 125 && s.bottle.y < s.tube.y - 78;
+      const overTube = Math.abs(s.bottle.x - s.tube.x) < 92 && s.bottle.y < s.tube.y - 78 && s.bottle.y > 70;
       if (overTube) {
         const tx = s.tube.x + Math.max(-7, Math.min(7, (sx - s.tube.x) * 0.2));
         const ty = Math.max(s.tube.y - 92, s.tube.y + 84 - s.tube.ml * 28);

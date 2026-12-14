@@ -26,6 +26,7 @@ const LabBai24 = {
           brColor: 1.0, decolorized: false
         },
         bromine: { x: 805, y: 362, hx: 805, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 805, capY: 280 },
+        spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         run: { brAdded: false, heated: false, decolorized: false }
       };
     }
@@ -239,33 +240,31 @@ const LabBai24 = {
       br.capX = damp(br.capX, br.x, 10, dt);
       br.capY = damp(br.capY, br.y - 82, 10, dt);
     }
-    const canPour = br.capOpen && Math.hypot(br.x - (tu.x - 42), br.y - (tu.y - 135)) < 82;
-    br.pouring = canPour && tu.ml < 2.2;
-    br.angle = damp(br.angle, canPour ? -0.95 : 0, 8, dt);
     if (dragTarget !== 'b24_tn2_bromine' && !isAutoDemo) {
       br.x = damp(br.x, br.hx, 5.5, dt);
       br.y = damp(br.y, br.hy, 5.5, dt);
     }
-    if (br.pouring) {
-      LabAudio.setPour(true);
-      tu.ml = Math.max(0, Math.min(2.2, tu.ml + dt * 1.5));
-      if (Math.random() < 0.5) {
-        helpers.spawn({
-          type: 'drop',
-          x: br.x - 16, y: br.y - 8,
-          vx: (tu.x - (br.x - 16)) * 2.2, vy: 80,
-          targetY: tu.y + 40,
-          size: 2.6, color: 'rgba(251,146,60,0.9)',
-          life: 0.7, decay: 1.1
-        });
+
+    const overTube = Math.abs(br.x - tu.x) < 90 && br.y < tu.y - 76 && br.y > 70;
+    const pouring = helpers.updateBottlePour({
+      bottle: br, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 30),
+      overTarget: overTube, isDragging: dragTarget === 'b24_tn2_bromine', isFull: tu.ml >= 2.5,
+      spill: d.spill, dt,
+      streamColor: 'rgba(251,146,60,0.82)',
+      dropColor: 'rgba(251,146,60,0.92)',
+      spillColor: 'rgba(234,88,12,0.68)',
+      spillEdgeColor: 'rgba(251,146,60,0.34)',
+      spillTitle: 'CẢNH BÁO: Tràn nước Bromine (Br₂)!',
+      spillDesc: 'Nước bromine rất độc, dễ bay hơi và gây bỏng da — hãy nhấc chai lên cao qua miệng ống nghiệm rồi mới rót!',
+      onPour: () => {
+        tu.ml = Math.max(0, Math.min(2.5, tu.ml + dt * 1.45));
+        if (tu.ml >= 1.8 && !r.brAdded) {
+          r.brAdded = true;
+          helpers.showToast('Đã rót đủ 2 mL nước bromine!', 'info');
+        }
       }
-      if (tu.ml >= 1.8 && !r.brAdded) {
-        r.brAdded = true;
-        helpers.showToast('Đã rót đủ 2 mL nước bromine!', 'info');
-      }
-    } else {
-      LabAudio.setPour(false);
-    }
+    });
+    LabAudio.setPour(pouring);
 
     const under = lp.on && Math.hypot(lp.x - fl.x, lp.y - 392) < 75;
     lp.under = under;
@@ -342,12 +341,14 @@ const LabBai24 = {
     drawTestTubeInRack(ctx, tu, isDark, true);
     drawReadoutPill(ctx, tu.x, 448, tu.decolorized ? 'Mất màu nước Br₂!' : `Nước Br₂ (${tu.ml.toFixed(1)} / 2 mL)`, tu.decolorized ? 'ok' : 'normal', isDark, 128);
 
+    drawBenchSpill(ctx, d.spill);
     drawContactShadow(ctx, lp.x, 422, 34, 7, dragTarget === 'b24_tn2_lamp');
     if (dragTarget === 'b24_tn2_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
     drawSpiritLamp(ctx, lp, isDark, nowMs);
 
     drawContactShadow(ctx, br.x, 422, 34, 7, dragTarget === 'b24_tn2_bromine');
     if (dragTarget === 'b24_tn2_bromine') drawActiveHalo(ctx, br.x, br.y, 50);
+    drawBottlePourEffects(ctx, br, nowMs);
     drawReagentBottle(ctx, br, {
       label: 'Br₂ (dd)', sub: 'Nước bromine',
       liquid: 'rgba(234,88,12,0.84)', capColor: '#c2410c',

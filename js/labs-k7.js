@@ -36,6 +36,7 @@ const LabK7 = {
         turbid: 0, done: false
       },
       lime: { x: 800, y: 362, hx: 800, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 800, capY: 280 },
+      spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
       run: { limePoured: false, valveOpened: false, turbidDone: false }
     };
   },
@@ -249,24 +250,24 @@ const LabK7 = {
       if (li.capOpen) { li.capX = damp(li.capX, li.hx + 52, 8, dt); li.capY = damp(li.capY, 412, 8, dt); }
       else { li.capX = damp(li.capX, li.x, 10, dt); li.capY = damp(li.capY, li.y - 82, 10, dt); }
 
-      const canPour = li.capOpen && Math.hypot(li.x - (tu.x - 42), li.y - (tu.y - 135)) < 82;
-      li.pouring = canPour && tu.ml < 3.1;
-      li.angle = damp(li.angle, canPour ? -0.95 : 0, 8, dt);
       if (dragTarget !== 'k7_lime' && !isAutoDemo) { li.x = damp(li.x, li.hx, 5.5, dt); li.y = damp(li.y, li.hy, 5.5, dt); }
 
-      if (li.pouring) {
-        LabAudio.setPour(true);
-        tu.ml = Math.min(3.1, tu.ml + dt * 1.8);
-        if (Math.random() < 0.5) {
-          helpers.spawn({ type: 'drop', x: li.x - 16, y: li.y - 8, vx: (tu.x - (li.x - 16)) * 2.2, vy: 80, targetY: tu.y + 40, size: 2.6, color: 'rgba(186,230,253,0.9)', life: 0.7, decay: 1.1 });
+      const overTube = Math.abs(li.x - tu.x) < 92 && li.y < tu.y - 76 && li.y > 70;
+      const pouring = helpers.updateBottlePour({
+        bottle: li, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 30),
+        overTarget: overTube, isDragging: dragTarget === 'k7_lime', isFull: tu.ml >= 3.4,
+        spill: d.spill, dt,
+        spillTitle: 'Đổ nước vôi trong ra mặt bàn!',
+        spillDesc: 'Nước vôi trong Ca(OH)₂ có tính kiềm — hãy nhấc chai lên cao qua miệng ống nghiệm rồi mới đưa vào rót!',
+        onPour: () => {
+          tu.ml = Math.min(3.4, tu.ml + dt * 1.65);
+          if (tu.ml >= 2.6 && !r.limePoured) {
+            r.limePoured = true;
+            helpers.showToast('Đã rót đủ 3 mL nước vôi trong!', 'info');
+          }
         }
-        if (tu.ml >= 2.6 && !r.limePoured) {
-          r.limePoured = true;
-          helpers.showToast('Đã rót đủ 3 mL nước vôi trong!', 'info');
-        }
-      } else {
-        LabAudio.setPour(false);
-      }
+      });
+      LabAudio.setPour(pouring);
 
       if (d.seedFlask.valveOpen && tu.ml >= 2.5) {
         LabAudio.setFizz(true, false);
@@ -421,8 +422,10 @@ const LabK7 = {
       drawTestTubeInRack(ctx, tu, isDark, true);
       drawReadoutPill(ctx, tu.x, 448, tu.done ? 'Vẩn đục trắng CaCO₃ (CO₂)' : `Nước vôi trong (${tu.ml.toFixed(1)} / 3 mL)`, tu.done ? 'ok' : 'normal', isDark, 150);
 
+      drawBenchSpill(ctx, d.spill);
       drawContactShadow(ctx, li.x, 422, 34, 7, dragTarget === 'k7_lime');
       if (dragTarget === 'k7_lime') drawActiveHalo(ctx, li.x, li.y, 50);
+      drawBottlePourEffects(ctx, li, nowMs);
       drawReagentBottle(ctx, li, { label: 'Ca(OH)₂', sub: 'Nước vôi trong', liquid: 'rgba(224,242,254,0.72)', capColor: '#0284c7', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff' }, isDark);
 
       drawGuidanceOverlay(ctx, step, nowMs);

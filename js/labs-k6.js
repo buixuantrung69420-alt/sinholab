@@ -21,6 +21,7 @@ const LabK6 = {
     // 2. Bài 16: Hòa tan KMnO4 trong nước tạo dung dịch tím đồng nhất
     if (!only || only === 'k6_dd') this.s.k6_dd = {
       water: { x: 185, y: 362, hx: 185, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 185, capY: 280 },
+      spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
       dish: { x: 775, y: 398 },
       spatula: { x: 775, y: 345, hx: 775, hy: 345, hasCrystal: false },
       tube: {
@@ -34,6 +35,7 @@ const LabK6 = {
     // 3. Bài 17: Cô cạn dung dịch muối ăn NaCl thu tinh thể muối trắng
     if (!only || only === 'k6_tach') this.s.k6_tach = {
       brine: { x: 195, y: 362, hx: 195, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 195, capY: 280 },
+      spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
       evapDish: { x: 500, y: 318, ml: 0, saltCrust: 0, temp: 25 },
       lamp: { x: 780, y: 392, hx: 780, hy: 392, on: false, under: false },
       run: { brinePoured: false, lampHeated: false, crystallized: false }
@@ -260,25 +262,25 @@ const LabK6 = {
       if (w.capOpen) { w.capX = damp(w.capX, w.hx + 52, 8, dt); w.capY = damp(w.capY, 412, 8, dt); }
       else { w.capX = damp(w.capX, w.x, 10, dt); w.capY = damp(w.capY, w.y - 82, 10, dt); }
 
-      const canPour = w.capOpen && Math.hypot(w.x - (tu.x - 42), w.y - (tu.y - 135)) < 82;
-      w.pouring = canPour && tu.ml < 3.1;
-      w.angle = damp(w.angle, canPour ? -0.95 : 0, 8, dt);
       if (dragTarget !== 'k6_water' && !isAutoDemo) { w.x = damp(w.x, w.hx, 5.5, dt); w.y = damp(w.y, w.hy, 5.5, dt); }
       if (dragTarget !== 'k6_spatula' && !isAutoDemo) { sp.x = damp(sp.x, sp.hx, 5.5, dt); sp.y = damp(sp.y, sp.hy, 5.5, dt); }
 
-      if (w.pouring) {
-        LabAudio.setPour(true);
-        tu.ml = Math.min(3.1, tu.ml + dt * 1.8);
-        if (Math.random() < 0.5) {
-          helpers.spawn({ type: 'drop', x: w.x - 16, y: w.y - 8, vx: (tu.x - (w.x - 16)) * 2.2, vy: 80, targetY: tu.y + 40, size: 2.6, color: 'rgba(186,230,253,0.9)', life: 0.7, decay: 1.1 });
+      const overTube = Math.abs(w.x - tu.x) < 92 && w.y < tu.y - 76 && w.y > 70;
+      const pouring = helpers.updateBottlePour({
+        bottle: w, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 30),
+        overTarget: overTube, isDragging: dragTarget === 'k6_water', isFull: tu.ml >= 3.4,
+        spill: d.spill, dt,
+        spillTitle: 'Đổ nước cất ra mặt bàn!',
+        spillDesc: 'Hãy nhấc chai nước cất lên cao qua miệng ống nghiệm rồi mới đưa vào rót để không làm ướt bàn thí nghiệm!',
+        onPour: () => {
+          tu.ml = Math.min(3.4, tu.ml + dt * 1.65);
+          if (tu.ml >= 2.6 && !r.waterPoured) {
+            r.waterPoured = true;
+            helpers.showToast('Đã rót đủ 3 mL nước cất!', 'info');
+          }
         }
-        if (tu.ml >= 2.6 && !r.waterPoured) {
-          r.waterPoured = true;
-          helpers.showToast('Đã rót đủ 3 mL nước cất!', 'info');
-        }
-      } else {
-        LabAudio.setPour(false);
-      }
+      });
+      LabAudio.setPour(pouring);
 
       if (tu.crystalIn && !r.dissolved) {
         tu.purpleProgress = Math.min(1, tu.purpleProgress + dt * 0.42);
@@ -296,24 +298,24 @@ const LabK6 = {
       if (b.capOpen) { b.capX = damp(b.capX, b.hx + 52, 8, dt); b.capY = damp(b.capY, 412, 8, dt); }
       else { b.capX = damp(b.capX, b.x, 10, dt); b.capY = damp(b.capY, b.y - 82, 10, dt); }
 
-      const canPour = b.capOpen && !r.crystallized && Math.hypot(b.x - (ed.x - 45), b.y - (ed.y - 68)) < 82;
-      b.pouring = canPour && ed.ml < 2.1 && !r.brinePoured;
-      b.angle = damp(b.angle, b.pouring ? -0.95 : 0, 8, dt);
       if (dragTarget !== 'k6_brine' && !isAutoDemo) { b.x = damp(b.x, b.hx, 5.5, dt); b.y = damp(b.y, b.hy, 5.5, dt); }
 
-      if (b.pouring) {
-        LabAudio.setPour(true);
-        ed.ml = Math.min(2.1, ed.ml + dt * 1.5);
-        if (Math.random() < 0.5) {
-          helpers.spawn({ type: 'drop', x: b.x - 16, y: b.y - 8, vx: (ed.x - (b.x - 16)) * 2.2, vy: 80, targetY: ed.y, size: 2.5, color: 'rgba(186,230,253,0.9)', life: 0.65, decay: 1.2 });
+      const overDish = !r.crystallized && Math.abs(b.x - ed.x) < 96 && b.y < ed.y - 36 && b.y > 70;
+      const pouring = helpers.updateBottlePour({
+        bottle: b, targetX: ed.x, targetY: ed.y - 4,
+        overTarget: overDish, isDragging: dragTarget === 'k6_brine', isFull: ed.ml >= 2.5 || r.crystallized,
+        spill: d.spill, dt,
+        spillTitle: 'Đổ nước muối ra mặt bàn!',
+        spillDesc: 'Đừng hạ thấp hoặc đặt lệch chai muối ăn khi đang mở nắp — hãy đưa miệng chai vào đúng phía trên bát sứ!',
+        onPour: () => {
+          ed.ml = Math.min(2.5, ed.ml + dt * 1.45);
+          if (ed.ml >= 1.9 && !r.brinePoured) {
+            r.brinePoured = true;
+            helpers.showToast('Đã rót 2 mL dung dịch muối ăn vào bát sứ!', 'info');
+          }
         }
-        if (ed.ml >= 1.9 && !r.brinePoured) {
-          r.brinePoured = true;
-          helpers.showToast('Đã rót 2 mL dung dịch muối ăn vào bát sứ!', 'info');
-        }
-      } else {
-        LabAudio.setPour(false);
-      }
+      });
+      LabAudio.setPour(pouring);
 
       const under = lp.on && Math.hypot(lp.x - ed.x, lp.y - 392) < 72;
       lp.under = under;
@@ -407,8 +409,10 @@ const LabK6 = {
       }
       drawReadoutPill(ctx, tu.x, 448, tu.done ? 'Dung dịch KMnO₄ tím đồng nhất' : `Ống nghiệm (${tu.ml.toFixed(1)} / 3 mL)`, tu.done ? 'ok' : 'normal', isDark, 145);
 
+      drawBenchSpill(ctx, d.spill);
       drawContactShadow(ctx, w.x, 422, 34, 7, dragTarget === 'k6_water');
       if (dragTarget === 'k6_water') drawActiveHalo(ctx, w.x, w.y, 50);
+      drawBottlePourEffects(ctx, w, nowMs);
       drawReagentBottle(ctx, w, { label: 'H₂O', sub: 'Nước cất', liquid: 'rgba(186,230,253,0.68)', capColor: '#0284c7', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff' }, isDark);
 
       // KMnO4 dish & spatula
@@ -470,8 +474,10 @@ const LabK6 = {
       ctx.restore();
       drawReadoutPill(ctx, ed.x, 448, ed.saltCrust >= 0.98 ? 'Muối ăn NaCl kết tinh trắng!' : `Bát sứ cô cạn (${ed.ml.toFixed(1)} / 2 mL)`, ed.saltCrust >= 0.98 ? 'ok' : (ed.temp > 80 ? 'hot' : 'normal'), isDark, 155);
 
+      drawBenchSpill(ctx, d.spill);
       drawContactShadow(ctx, b.x, 422, 34, 7, dragTarget === 'k6_brine');
       if (dragTarget === 'k6_brine') drawActiveHalo(ctx, b.x, b.y, 50);
+      drawBottlePourEffects(ctx, b, nowMs);
       drawReagentBottle(ctx, b, { label: 'NaCl (dd)', sub: 'Nước muối loãng', liquid: 'rgba(224,242,254,0.75)', capColor: '#0284c7', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff' }, isDark);
 
       drawContactShadow(ctx, lp.x, 422, 34, 7, dragTarget === 'k6_lamp');
