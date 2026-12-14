@@ -2825,6 +2825,17 @@ function mainLoop(now) {
   if (app.shake > 0) app.shake = Math.max(0, app.shake - dt * 1.4);
   if (app.easterCooldown > 0) app.easterCooldown = Math.max(0, app.easterCooldown - dt);
 
+  if (app.inputMode === 'ar' && typeof LabARCamera !== 'undefined') {
+    LabARCamera.tickRender(dt, now);
+  }
+
+  // Skip hidden canvas simulation & drawing while full-screen Knowledge Studio covers the viewport
+  const knowledgeOpen = !document.getElementById('knowledgePage')?.classList.contains('hidden');
+  if (knowledgeOpen) {
+    requestAnimationFrame(mainLoop);
+    return;
+  }
+
   const mod = getActiveLabModule();
   if (LabMinigame.active) {
     LabMinigame.update(dt);

@@ -198,7 +198,7 @@
       <button onclick="openArGuideModal()" class="ar-hud-btn btn-press" title="Xem hướng dẫn AR Cam">Hướng dẫn</button>
       <button onclick="LabARCamera.flipCamera()" class="ar-hud-btn btn-press" title="Đổi Camera trước / sau">Đổi Cam</button>
       <button onclick="LabARCamera.calibrate()" class="ar-hud-btn btn-press" title="Căn chỉnh lại nhận diện tay">Căn lại tay</button>
-      <button id="arPrecisionBtn" onclick="LabARCamera.togglePrecision()" class="ar-hud-btn btn-press" title="Chuyển độ nhạy nhận diện tay">Độ nhạy: Nhẹ</button>
+      <button id="arPrecisionBtn" onclick="LabARCamera.togglePrecision()" class="ar-hud-btn btn-press" title="Chuyển chế độ AR Cam">Độ nhạy: Mượt</button>
       <button onclick="setInputMode('mouse')" class="ar-hud-btn ar-hud-exit btn-press" title="Tắt AR Cam, quay về chuột hoặc chạm màn hình">Tắt AR Cam</button>
     </div>
   </div>
@@ -545,9 +545,9 @@
 
         <div class="glass-card ar-gesture-card">
           <div class="ar-gesture-emoji" aria-hidden="true">👌</div>
-          <div class="ar-gesture-step">Bước 2 · Cầm &amp; Mở nắp</div>
+          <div class="ar-gesture-step">Bước 2 · Bấm nút, Kéo &amp; Cuộn</div>
           <div class="ar-gesture-title">Chụm ngón cái + trỏ</div>
-          <p class="ar-gesture-desc">Chụm nhẹ 2 ngón để <strong>mở nắp</strong>. Giữ chụm rồi kéo để <strong>rót cồn, gắp đồ</strong>; khi xong thì <strong>xòe tay ra</strong> để thả.</p>
+          <p class="ar-gesture-desc">Chụm nhẹ để <strong>bấm mọi nút UI, chọn bài, trả lời câu hỏi, mở nắp</strong>. Giữ chụm rồi kéo để <strong>rót cồn, chỉnh thanh trượt hoặc cuộn trang</strong>; <strong>xòe tay</strong> để thả.</p>
         </div>
 
         <div class="glass-card ar-gesture-card">
@@ -935,6 +935,18 @@
   <div id="toast" class="hidden glass-strong toast-pill no-print" role="status" aria-live="polite">
     <span id="toastIcon" style="display:inline-flex;align-items:center;flex-shrink:0;"></span>
     <span id="toastText"></span>
+  </div>
+
+  <!-- ==================== GLOBAL AR CAM UI CURSOR (ABOVE ALL MODALS & UI) ==================== -->
+  <div id="arDomCursorLayer" class="ar-cursor-layer hidden no-print" aria-hidden="true">
+    <div id="arDomCursor" class="ar-dom-cursor">
+      <div class="ar-cursor-ring"></div>
+      <div class="ar-cursor-dot"></div>
+      <svg class="ar-cursor-dwell" viewBox="0 0 64 64" width="64" height="64">
+        <circle id="arCursorDwellArc" cx="32" cy="32" r="28"></circle>
+      </svg>
+      <div id="arCursorPill" class="ar-cursor-pill hidden"></div>
+    </div>
   </div>
 
   <!-- ==================== DEDICATED A4 PRINTABLE WORKSHEET (ONLY VISIBLE ON PRINT) ==================== -->

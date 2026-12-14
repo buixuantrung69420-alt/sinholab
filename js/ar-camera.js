@@ -1,11 +1,11 @@
 /* ==========================================================================
-   SinHoLab — Dual-Mode AR Camera & 3D Hand Gesture Engine
-   Ported & adapted from EcoSTEM AR Lab V4 Engine:
-   - One-Euro Filter (zero-jitter cursor + 21 landmarks)
-   - Lazy-loaded MediaPipe Hands 3D (0 KB overhead in Mouse mode)
-   - Offline YCbCr Skin-Cluster Computer Vision Fallback + Palm Calibration
-   - Absolute geometric separation: PINCH (grab/drag/tap) vs FIST (action) vs OPEN
-   - Seamless bridge to SinHoLab pointer/drag/hover & LabMinigame APIs
+   AR LAB — High-FPS GPU AR Cam & Full-UI 3D Hand Gesture Engine
+   - Primary: @mediapipe/tasks-vision HandLandmarker (WebGL GPU Delegate + rVFC)
+   - Fallback 1: Legacy @mediapipe/hands (Lite)
+   - Fallback 2: Offline YCbCr Skin-Cluster CV + Palm Calibration
+   - 60/120/144 FPS render interpolation (zero cursor/glassware stepping!)
+   - Full DOM UI Control: Click any button/tab/quiz/modal, scrub range sliders,
+     and pinch-scroll sidebars, Knowledge Studio, Reports & Blueprint views!
    ========================================================================== */
 
 class ARLowPassFilter {
@@ -30,7 +30,7 @@ class ARLowPassFilter {
 }
 
 class AROneEuroFilter {
-  constructor(minCutoff = 1.6, beta = 0.08, dCutoff = 1.0) {
+  constructor(minCutoff = 2.8, beta = 0.55, dCutoff = 1.0) {
     this.minCutoff = minCutoff;
     this.beta = beta;
     this.dCutoff = dCutoff;
@@ -69,51 +69,66 @@ const AR_HAND_CONNECTIONS = [
   [13,17],[17,18],[18,19],[19,20],[0,17]
 ];
 const AR_TIP_INDICES = new Set([4, 8, 12, 16, 20]);
+const AR_UI_CLICK_SEL = 'button, a, summary, input, select, textarea, [role="button"], [role="tab"], [onclick], .lesson-sub-btn, .lesson-wip-row, .mini-player-info, .quiz-option, .poe-option';
+const AR_UI_SCROLL_SEL = '#sidebarList, #knowledgeContent, .modal-body, #blueprintWrapper, #expSegmentedBar, #achievementContent, .music-playlist-list';
 
 const LabARCamera = {
   active: false,
   starting: false,
-  facingMode: 'user',       // 'user' | 'environment'
-  engineMode: 'off',        // 'off' | 'mediapipe' | 'cv_fallback'
-  modelComplexity: 0,       // 0 (lite - smooth default) | 1 (high)
+  facingMode: 'user',        // 'user' | 'environment'
+  engineMode: 'off',         // 'off' | 'tasks_gpu' | 'tasks_cpu' | 'mediapipe' | 'cv_fallback'
+  modelComplexity: 0,        // 0 (Mượt / GPU auto) | 1 (Cao)
   stream: null,
   videoEl: null,
+
+  // Modern GPU Tasks Vision Landmarker
+  handLandmarker: null,
+  taskDelegate: 'GPU',
+  lastTaskTs: 0,
+  rvfcHandle: 0,
+
+  // Legacy MediaPipe fallback
   mpHands: null,
   mpReady: false,
   isSendingFrame: false,
   pumpToken: 0,
   lastVideoTime: -1,
   lastInferenceAt: 0,
-  targetIntervalMs: 38,     // ~26 Hz inference leaves 60 FPS free for canvas rendering
+  targetIntervalMs: 0,       // 0 = full native camera FPS on GPU!
   slowFrameCount: 0,
   lastCvRunAt: 0,
   calibratingUntil: 0,
   skinProfile: { crMin: 133, crMax: 173, cbMin: 77, cbMax: 127 },
   videoTransform: { drawW: 640, drawH: 360, offsetX: 0, offsetY: 0, canvasW: 640, canvasH: 360, vw: 0, vh: 0 },
 
-  // Reusable downscaled buffers (zero per-frame reallocation)
+  // Reusable buffers
   mpCanvas: null,
   mpCtx: null,
   offCanvas: null,
   offCtx: null,
   skinGrid: new Uint16Array(16 * 12),
 
-  // Cached HUD DOM refs & strings (zero redundant DOM writes)
+  // Cached DOM refs (zero per-frame querySelector/getElementById)
   _hudEls: null,
+  _cursorEls: null,
   _lastHudEngine: '',
   _lastHudPrec: '',
   _lastHudStatus: '',
-  _lastHoverLabel: '',
-  _lastHoverWidth: 0,
+  _lastCursorPill: '',
+  _lastCursorClass: '',
+  _clickPulseTimer: null,
 
-  // Primary hand tracking slot
+  // Primary hand state (decoupled tracking targets + 60/144fps interpolated render coords)
   hand: {
     active: false,
+    targetX: 0.5,
+    targetY: 0.5,
     smoothX: 0.5,
     smoothY: 0.5,
-    gesture: 'NONE',        // 'OPEN' | 'PINCH' | 'FIST' | 'POINT' | 'NEUTRAL' | 'NONE'
+    gesture: 'NONE',         // 'OPEN' | 'PINCH' | 'FIST' | 'POINT' | 'NEUTRAL' | 'NONE'
     openFingers: 0,
     confidence: 0,
+    targetLandmarks: null,
     landmarks: null,
     pinchLatched: false,
     pinchRatio: 1.0,
@@ -129,6 +144,8 @@ const LabARCamera = {
     fistTriggered: false,
     fistNeedReset: false,
     lastActionTime: 0,
+
+    // Canvas Lab Apparatus grab state
     grabTarget: null,
     grabOffX: 0,
     grabOffY: 0,
@@ -137,19 +154,32 @@ const LabARCamera = {
     grabMoved: false,
     hoverLabel: '',
     hoverPos: null,
-    cursorFilterX: new AROneEuroFilter(1.7, 0.09, 1.0),
-    cursorFilterY: new AROneEuroFilter(1.7, 0.09, 1.0),
+
+    // Global DOM UI interaction state
+    uiHoverEl: null,
+    uiHoverLabel: '',
+    uiSliderEl: null,
+    uiScrollEl: null,
+    uiScrollLastX: 0,
+    uiScrollLastY: 0,
+    lastUiClickAt: 0,
+    uiBlockedCanvas: false,
+
+    // Responsive One-Euro filters (fast on movement, zero jitter when still)
+    cursorFilterX: new AROneEuroFilter(2.8, 0.55, 1.0),
+    cursorFilterY: new AROneEuroFilter(2.8, 0.55, 1.0),
     landmarkFilters: Array.from({ length: 21 }, () => ({
-      x: new AROneEuroFilter(2.4, 0.07, 1.0),
-      y: new AROneEuroFilter(2.4, 0.07, 1.0)
+      x: new AROneEuroFilter(3.2, 0.35, 1.0),
+      y: new AROneEuroFilter(3.2, 0.35, 1.0)
     }))
   },
 
-  WINDOW_SIZE: 6,
-  GRACE_MS: 260,
+  WINDOW_SIZE: 5,
+  GRACE_MS: 280,
   FIST_DWELL_MS: 460,
-  POST_DROP_LOCK_MS: 750,
+  POST_DROP_LOCK_MS: 700,
   FIST_REFRACTORY_MS: 900,
+  UI_CLICK_COOLDOWN_MS: 280,
 
   ensureOffscreen() {
     if (!this.offCanvas) {
@@ -173,12 +203,36 @@ const LabARCamera = {
     }
   },
 
+  ensureCursorEls() {
+    if (!this._cursorEls) {
+      this._cursorEls = {
+        layer: document.getElementById('arDomCursorLayer'),
+        cursor: document.getElementById('arDomCursor'),
+        dwellSvg: document.querySelector('#arDomCursor .ar-cursor-dwell'),
+        dwellArc: document.getElementById('arCursorDwellArc'),
+        pill: document.getElementById('arCursorPill')
+      };
+    }
+    return this._cursorEls;
+  },
+
+  clearUiHover() {
+    const h = this.hand;
+    if (h.uiHoverEl) {
+      try { h.uiHoverEl.classList.remove('ar-hover'); } catch (e) {}
+      h.uiHoverEl = null;
+    }
+    h.uiHoverLabel = '';
+  },
+
   resetHand() {
+    this.clearUiHover();
     const h = this.hand;
     h.active = false;
     h.gesture = 'NONE';
     h.openFingers = 0;
     h.confidence = 0;
+    h.targetLandmarks = null;
     h.landmarks = null;
     h.pinchLatched = false;
     h.pinchRatio = 1.0;
@@ -195,9 +249,15 @@ const LabARCamera = {
     h.grabMoved = false;
     h.hoverLabel = '';
     h.hoverPos = null;
+    h.uiSliderEl = null;
+    h.uiScrollEl = null;
+    h.uiBlockedCanvas = false;
     h.cursorFilterX.reset();
     h.cursorFilterY.reset();
     h.landmarkFilters.forEach(f => { f.x.reset(); f.y.reset(); });
+
+    const ce = this.ensureCursorEls();
+    if (ce.layer) ce.layer.classList.add('hidden');
   },
 
   clearGrab() {
@@ -206,6 +266,8 @@ const LabARCamera = {
     h.grabMoved = false;
     h.hoverLabel = '';
     h.hoverPos = null;
+    h.uiSliderEl = null;
+    h.uiScrollEl = null;
     h.fistStartTime = 0;
     h.fistProgress = 0;
     h.fistTriggered = false;
@@ -227,16 +289,26 @@ const LabARCamera = {
       offsetX = 0;
       offsetY = (H - drawH) * 0.5;
     }
-    return { drawW, drawH, offsetX, offsetY, canvasW: W, canvasH: H };
+    return { drawW, drawH, offsetX, offsetY, canvasW: W, canvasH: H, vw, vh };
   },
 
   mapVideoNormToCanvasNorm(vx, vy) {
     const vt = this.videoTransform;
-    const px = vt.offsetX + vx * vt.drawW;
-    const py = vt.offsetY + vy * vt.drawH;
+    // Slight ergonomic edge expansion (5% margin) so users easily reach top header & bottom dock
+    const ex = (vx - 0.5) * 1.10 + 0.5;
+    const ey = (vy - 0.5) * 1.12 + 0.5;
+    const px = vt.offsetX + ex * vt.drawW;
+    const py = vt.offsetY + ey * vt.drawH;
     return {
-      x: Math.min(0.98, Math.max(0.02, px / Math.max(1, vt.canvasW))),
-      y: Math.min(0.96, Math.max(0.04, py / Math.max(1, vt.canvasH)))
+      x: Math.min(0.995, Math.max(0.005, px / Math.max(1, vt.canvasW))),
+      y: Math.min(0.995, Math.max(0.005, py / Math.max(1, vt.canvasH)))
+    };
+  },
+
+  normToScreen(nx, ny) {
+    return {
+      x: nx * window.innerWidth,
+      y: ny * window.innerHeight
     };
   },
 
@@ -256,7 +328,53 @@ const LabARCamera = {
     return Math.acos(cos) * (180 / Math.PI);
   },
 
-  loadMediaPipeHands(timeoutMs = 7000) {
+  // Tier 1: Modern GPU-Accelerated MediaPipe Tasks Vision HandLandmarker
+  async loadTasksVisionHandLandmarker(timeoutMs = 7500) {
+    if (this.handLandmarker) return true;
+    const loadPromise = (async () => {
+      const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+      const { FilesetResolver, HandLandmarker } = visionMod;
+      const fileset = await FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+      );
+      const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+      try {
+        this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: 0.58,
+          minHandPresenceConfidence: 0.58,
+          minTrackingConfidence: 0.55
+        });
+        this.taskDelegate = 'GPU';
+        return true;
+      } catch (gpuErr) {
+        this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: 0.60,
+          minHandPresenceConfidence: 0.60,
+          minTrackingConfidence: 0.55
+        });
+        this.taskDelegate = 'CPU';
+        return true;
+      }
+    })();
+
+    try {
+      return await Promise.race([
+        loadPromise,
+        new Promise((resolve) => setTimeout(() => resolve(false), timeoutMs))
+      ]);
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // Tier 2: Legacy MediaPipe Hands fallback
+  loadLegacyMediaPipeHands(timeoutMs = 6000) {
     return new Promise((resolve) => {
       if (typeof window.Hands !== 'undefined') {
         resolve(true);
@@ -299,11 +417,12 @@ const LabARCamera = {
       return false;
     }
 
-    this.updateHUD('Đang kết nối AR Cam...', 'connecting');
+    this.updateHUD('Đang kết nối AR Cam...');
 
+    // Prefer 640x360 @ 60fps for crisp low-latency tracking & zero GPU bottleneck
     const constraintsList = [
-      { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30, max: 30 } }, audio: false },
-      { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+      { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 60, min: 24 } }, audio: false },
+      { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false },
       { video: { facingMode: this.facingMode }, audio: false },
       { video: true, audio: false }
     ];
@@ -355,46 +474,69 @@ const LabARCamera = {
       this.lastVideoTime = -1;
       this.lastInferenceAt = 0;
       this.lastCvRunAt = 0;
-      this.targetIntervalMs = 38;
       this.slowFrameCount = 0;
+      this.targetIntervalMs = 0;
       this.resetHand();
-      this.engineMode = 'cv_fallback';
-      this.updateHUD();
 
-      // Progressive upgrade to MediaPipe 3D Hands (21 joints)
-      const mpLoaded = await this.loadMediaPipeHands(7000);
-      if (mpLoaded && this.active) {
-        try {
-          if (!this.mpHands) {
-            this.mpHands = new window.Hands({
-              locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/${file}`
+      // Sync cover transform immediately so UI mapping works even if canvas is covered
+      this.videoTransform = this.computeCoverTransform(
+        v.videoWidth || 640, v.videoHeight || 360,
+        window.innerWidth || view.w, window.innerHeight || view.h
+      );
+
+      this.engineMode = 'cv_fallback';
+      this.updateHUD('Đang nạp bộ tăng tốc GPU cho AR Cam...');
+
+      // Tier 1: Try GPU-accelerated @mediapipe/tasks-vision HandLandmarker
+      const tasksOk = await this.loadTasksVisionHandLandmarker(7500);
+      if (tasksOk && this.active && this.handLandmarker) {
+        this.engineMode = this.taskDelegate === 'GPU' ? 'tasks_gpu' : 'tasks_cpu';
+        this.targetIntervalMs = this.taskDelegate === 'GPU' ? 0 : 24;
+        this.updateHUD();
+        this.pumpToken++;
+        this.startTasksVisionLoop(this.pumpToken);
+      } else if (this.active) {
+        // Tier 2: Fallback to legacy @mediapipe/hands
+        const mpLoaded = await this.loadLegacyMediaPipeHands(6000);
+        if (mpLoaded && this.active) {
+          try {
+            if (!this.mpHands) {
+              this.mpHands = new window.Hands({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/${file}`
+              });
+              this.mpHands.onResults((res) => {
+                this.processLandmarks(res.multiHandLandmarks || [], res.multiHandedness || []);
+              });
+            }
+            this.mpHands.setOptions({
+              maxNumHands: 1,
+              modelComplexity: this.modelComplexity,
+              minDetectionConfidence: 0.65,
+              minTrackingConfidence: 0.60
             });
-            this.mpHands.onResults((res) => this.onMediaPipeResults(res));
+            this.mpReady = true;
+            this.engineMode = 'mediapipe';
+            this.targetIntervalMs = 28;
+            this.updateHUD();
+            this.pumpToken++;
+            this.runLegacyMediaPipePump(this.pumpToken);
+          } catch (e) {
+            this.mpReady = false;
+            this.engineMode = 'cv_fallback';
+            this.updateHUD();
           }
-          this.mpHands.setOptions({
-            maxNumHands: 1,
-            modelComplexity: this.modelComplexity,
-            minDetectionConfidence: 0.68,
-            minTrackingConfidence: 0.62
-          });
-          this.mpReady = true;
-          this.engineMode = 'mediapipe';
-          this.updateHUD();
-          this.pumpToken++;
-          this.runMediaPipePump(this.pumpToken);
-        } catch (e) {
-          this.mpReady = false;
+        } else {
           this.engineMode = 'cv_fallback';
           this.updateHUD();
         }
       }
 
-      showToast(
-        this.engineMode === 'mediapipe'
-          ? 'AR Cam sẵn sàng! Chụm ngón (👌) để gắp/mở nắp · Nắm tay (✊) để bật lửa.'
-          : 'AR Cam sẵn sàng (Chế độ Offline)!',
-        'check'
-      );
+      const modeText = this.engineMode === 'tasks_gpu'
+        ? 'AR Cam (GPU) sẵn sàng! Chụm ngón (👌) để bấm mọi nút UI, kéo dụng cụ hoặc cuộn trang.'
+        : this.engineMode === 'tasks_cpu' || this.engineMode === 'mediapipe'
+        ? 'AR Cam sẵn sàng! Chụm ngón (👌) để bấm mọi nút UI, gắp dụng cụ · Nắm tay (✊) để bật lửa.'
+        : 'AR Cam sẵn sàng (Chế độ Offline)!';
+      showToast(modeText, 'check');
       return true;
     } catch (e) {
       this.starting = false;
@@ -413,6 +555,10 @@ const LabARCamera = {
     this.mpReady = false;
     this.isSendingFrame = false;
     this.pumpToken++;
+    if (this.rvfcHandle && this.videoEl && typeof this.videoEl.cancelVideoFrameCallback === 'function') {
+      try { this.videoEl.cancelVideoFrameCallback(this.rvfcHandle); } catch (e) {}
+    }
+    this.rvfcHandle = 0;
     this.engineMode = 'off';
     this.resetHand();
 
@@ -457,19 +603,77 @@ const LabARCamera = {
   togglePrecision() {
     LabAudio.playGlassClick();
     this.modelComplexity = this.modelComplexity === 1 ? 0 : 1;
-    if (this.mpHands && this.mpReady) {
+    if (this.engineMode === 'tasks_gpu' || this.engineMode === 'tasks_cpu') {
+      this.targetIntervalMs = this.modelComplexity === 1 ? 0 : (this.engineMode === 'tasks_gpu' ? 16 : 32);
+    } else if (this.mpHands && this.mpReady) {
       this.mpHands.setOptions({
         maxNumHands: 1,
         modelComplexity: this.modelComplexity,
-        minDetectionConfidence: 0.70,
-        minTrackingConfidence: 0.65
+        minDetectionConfidence: 0.65,
+        minTrackingConfidence: 0.60
       });
     }
     this.updateHUD();
-    showToast(this.modelComplexity === 1 ? 'Độ nhạy nhận diện tay: Cao' : 'Độ nhạy nhận diện tay: Nhẹ (mượt cho máy yếu)', 'info');
+    showToast(this.modelComplexity === 1 ? 'AR Cam: Tốc độ tối đa (Cao)' : 'AR Cam: Chế độ mượt ổn định', 'info');
   },
 
-  async runMediaPipePump(token) {
+  // Zero-copy rVFC loop for GPU Tasks Vision HandLandmarker
+  startTasksVisionLoop(token) {
+    const v = this.videoEl;
+    if (!v) return;
+
+    const runStep = () => {
+      if (!this.active || !this.handLandmarker || token !== this.pumpToken) return;
+      const now = performance.now();
+      const due = this.targetIntervalMs <= 0 || (now - this.lastInferenceAt) >= this.targetIntervalMs;
+
+      if (due && v.readyState >= 2 && v.videoWidth > 0 && v.currentTime !== this.lastVideoTime) {
+        this.lastVideoTime = v.currentTime;
+        this.lastInferenceAt = now;
+        const ts = Math.max(this.lastTaskTs + 1, Math.round(now));
+        this.lastTaskTs = ts;
+        const t0 = performance.now();
+        try {
+          const res = this.handLandmarker.detectForVideo(v, ts);
+          const elapsed = performance.now() - t0;
+          // Auto-adapt only if device is genuinely slow (>36ms per inference)
+          if (elapsed > 36) {
+            this.slowFrameCount++;
+            if (this.slowFrameCount > 6) {
+              this.targetIntervalMs = Math.min(55, Math.round(elapsed * 1.2));
+            }
+          } else {
+            this.slowFrameCount = Math.max(0, this.slowFrameCount - 1);
+            if (this.engineMode === 'tasks_gpu' && this.targetIntervalMs > 16) {
+              this.targetIntervalMs = 0;
+            }
+          }
+          const lms = res.landmarks || [];
+          const handed = (res.handedness || []).map(arr => ({ score: arr && arr[0] ? arr[0].score : 0.9 }));
+          this.processLandmarks(lms, handed);
+        } catch (err) {
+          this.engineMode = 'cv_fallback';
+          this.updateHUD();
+          return;
+        }
+      }
+
+      if (typeof v.requestVideoFrameCallback === 'function') {
+        this.rvfcHandle = v.requestVideoFrameCallback(runStep);
+      } else {
+        requestAnimationFrame(runStep);
+      }
+    };
+
+    if (typeof v.requestVideoFrameCallback === 'function') {
+      this.rvfcHandle = v.requestVideoFrameCallback(runStep);
+    } else {
+      requestAnimationFrame(runStep);
+    }
+  },
+
+  // Legacy MediaPipe Hands fallback loop
+  async runLegacyMediaPipePump(token) {
     const v = this.videoEl;
     while (this.active && this.mpReady && this.mpHands && token === this.pumpToken) {
       const now = performance.now();
@@ -480,28 +684,21 @@ const LabARCamera = {
         this.isSendingFrame = true;
         const t0 = performance.now();
         try {
-          // Downscale video into a small reusable canvas so MediaPipe uploads 4-16x fewer pixels
           this.ensureMpCanvas(v.videoWidth, v.videoHeight);
           this.mpCtx.drawImage(v, 0, 0, this.mpCanvas.width, this.mpCanvas.height);
           await this.mpHands.send({ image: this.mpCanvas });
           const elapsed = performance.now() - t0;
-          if (elapsed > 55) {
+          if (elapsed > 48) {
             this.slowFrameCount++;
-            this.targetIntervalMs = Math.min(72, Math.max(46, Math.round(elapsed * 1.15)));
+            this.targetIntervalMs = Math.min(64, Math.max(36, Math.round(elapsed * 1.15)));
             if (this.slowFrameCount >= 8 && this.modelComplexity === 1) {
               this.modelComplexity = 0;
-              this.mpHands.setOptions({
-                maxNumHands: 1,
-                modelComplexity: 0,
-                minDetectionConfidence: 0.68,
-                minTrackingConfidence: 0.62
-              });
+              this.mpHands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.65, minTrackingConfidence: 0.60 });
               this.updateHUD();
-              showToast('AR Cam tự động chuyển sang chế độ nhẹ để giữ độ mượt.', 'info');
             }
           } else {
             this.slowFrameCount = Math.max(0, this.slowFrameCount - 1);
-            this.targetIntervalMs = elapsed < 24 ? 34 : 42;
+            this.targetIntervalMs = elapsed < 22 ? 24 : 34;
           }
         } catch (e) {
           this.mpReady = false;
@@ -512,21 +709,21 @@ const LabARCamera = {
         }
         this.isSendingFrame = false;
       }
-      // Yield cleanly with setTimeout so mainLoop 60fps canvas rendering is never starved
-      await new Promise(r => setTimeout(r, 16));
+      await new Promise(r => requestAnimationFrame(r));
     }
   },
 
-  pushGestureVote(rawGesture) {
+  pushGestureVote(rawGesture, overUi) {
     const h = this.hand;
     h.history.push(rawGesture);
     if (h.history.length > this.WINDOW_SIZE) h.history.shift();
 
-    // Responsive & stable PINCH (2 frames to grab, 2 frames to release)
+    // Snappy pinch: 1 frame on UI click for instant response, 2 frames on canvas grab for stability
+    const enterNeed = overUi ? 1 : 2;
     if (rawGesture === 'PINCH') {
       h.pinchFrames++;
       h.releaseFrames = 0;
-      if (h.pinchFrames >= 2) return 'PINCH';
+      if (h.pinchFrames >= enterNeed) return 'PINCH';
     } else {
       h.pinchFrames = 0;
       if (h.gesture === 'PINCH') {
@@ -543,27 +740,33 @@ const LabARCamera = {
       if (counts[g] > maxC) { maxC = counts[g]; best = g; }
     }
     if (best === 'FIST') {
-      return maxC >= 4 ? 'FIST' : (h.gesture === 'FIST' ? 'FIST' : 'NEUTRAL');
+      return maxC >= 3 ? 'FIST' : (h.gesture === 'FIST' ? 'FIST' : 'NEUTRAL');
     }
-    return maxC >= 3 ? best : (h.gesture === 'NONE' ? rawGesture : h.gesture);
+    return maxC >= 2 ? best : (h.gesture === 'NONE' ? rawGesture : h.gesture);
   },
 
-  onMediaPipeResults(results) {
+  processLandmarks(rawList, handedList) {
     if (!this.active) return;
     const now = performance.now();
-    const rawList = results.multiHandLandmarks || [];
-    const handedList = results.multiHandedness || [];
     const v = this.videoEl;
-    const aspect = (v && v.videoWidth ? v.videoWidth : 640) / Math.max(1, v && v.videoHeight ? v.videoHeight : 480);
+    const vw = (v && v.videoWidth) || 640;
+    const vh = (v && v.videoHeight) || 360;
+    const W = window.innerWidth || view.w || 1000;
+    const H = window.innerHeight || view.h || 580;
+    if (this.videoTransform.vw !== vw || this.videoTransform.vh !== vh || this.videoTransform.canvasW !== W || this.videoTransform.canvasH !== H) {
+      this.videoTransform = this.computeCoverTransform(vw, vh, W, H);
+    }
+
+    const aspect = vw / Math.max(1, vh);
     const mirror = this.facingMode === 'user';
 
-    // Filter out distant background hands & low confidence
     const valid = [];
     for (let i = 0; i < rawList.length; i++) {
       const lm = rawList[i];
+      if (!lm || lm.length < 21) continue;
       const score = handedList[i]?.score ?? 0.9;
       const scale = Math.hypot((lm[9].x - lm[0].x) * aspect, lm[9].y - lm[0].y);
-      if (score >= 0.70 && scale >= 0.085) {
+      if (score >= 0.58 && scale >= 0.075) {
         valid.push({ lm, score, scale });
       }
     }
@@ -580,6 +783,7 @@ const LabARCamera = {
     }
 
     const { lm: rawLm, score } = valid[0];
+    const wasActive = h.active;
     h.lastSeenTime = now;
 
     const metric3D = rawLm.map(pt => ({
@@ -611,11 +815,11 @@ const LabARCamera = {
     const pinkyPip  = this.calcJointAngle3D(metric3D[17], metric3D[18], metric3D[19]);
     const thumbIp   = this.calcJointAngle3D(metric3D[2],  metric3D[3],  metric3D[4]);
 
-    const indexOpen  = indexPip  > 142 && dist3D(8, 0)  > dist3D(6, 0)  * 1.08;
-    const middleOpen = middlePip > 140 && dist3D(12, 0) > dist3D(10, 0) * 1.08;
-    const ringOpen   = ringPip   > 138 && dist3D(16, 0) > dist3D(14, 0) * 1.08;
-    const pinkyOpen  = pinkyPip  > 135 && dist3D(20, 0) > dist3D(18, 0) * 1.08;
-    const thumbOpen  = thumbIp   > 142 && dist3D(4, 5)  > handScale * 0.42;
+    const indexOpen  = indexPip  > 140 && dist3D(8, 0)  > dist3D(6, 0)  * 1.07;
+    const middleOpen = middlePip > 138 && dist3D(12, 0) > dist3D(10, 0) * 1.07;
+    const ringOpen   = ringPip   > 136 && dist3D(16, 0) > dist3D(14, 0) * 1.07;
+    const pinkyOpen  = pinkyPip  > 134 && dist3D(20, 0) > dist3D(18, 0) * 1.07;
+    const thumbOpen  = thumbIp   > 140 && dist3D(4, 5)  > handScale * 0.42;
     const openCount  = [thumbOpen, indexOpen, middleOpen, ringOpen, pinkyOpen].filter(Boolean).length;
 
     h.prevPinchRatio = h.pinchRatio;
@@ -631,20 +835,20 @@ const LabARCamera = {
       dist3D(4, 9)  < handScale * 0.96
     );
 
-    const indexExtendedEnough = dist3D(8, 0) > handScale * 1.08;
-    const nonCurledSupport = [middlePip, ringPip, pinkyPip].filter(a => a > 116).length;
-    const canEnterPinch = !allFourCurledTight && indexExtendedEnough && (nonCurledSupport >= 2 || Boolean(h.grabTarget));
+    const indexExtendedEnough = dist3D(8, 0) > handScale * 1.05;
+    const nonCurledSupport = [middlePip, ringPip, pinkyPip].filter(a => a > 114).length;
+    const canEnterPinch = !allFourCurledTight && indexExtendedEnough && (nonCurledSupport >= 2 || Boolean(h.grabTarget) || Boolean(h.uiSliderEl) || Boolean(h.uiScrollEl));
 
-    if (allFourCurledTight && !h.grabTarget) {
+    if (allFourCurledTight && !h.grabTarget && !h.uiSliderEl && !h.uiScrollEl) {
       h.pinchLatched = false;
-    } else if (!h.pinchLatched && canEnterPinch && pinchRatio < 0.36) {
+    } else if (!h.pinchLatched && canEnterPinch && pinchRatio < 0.37) {
       h.pinchLatched = true;
-    } else if (h.pinchLatched && pinchRatio > 0.51) {
+    } else if (h.pinchLatched && pinchRatio > 0.50) {
       h.pinchLatched = false;
     }
 
     h.isReleasingFreeze = Boolean(
-      h.grabTarget && h.pinchLatched && pinchRatio > 0.38 && pinchOpeningSpeed > 0.038
+      (h.grabTarget || h.uiSliderEl) && h.pinchLatched && pinchRatio > 0.39 && pinchOpeningSpeed > 0.04
     );
 
     let rawGesture = 'NEUTRAL';
@@ -653,7 +857,7 @@ const LabARCamera = {
     else if (openCount >= 4) rawGesture = 'OPEN';
     else if (indexOpen && !middleOpen && !ringOpen && !pinkyOpen) rawGesture = 'POINT';
 
-    const stableGesture = this.pushGestureVote(rawGesture);
+    const stableGesture = this.pushGestureVote(rawGesture, Boolean(h.uiHoverEl));
 
     let anchorX, anchorY;
     if (stableGesture === 'FIST') {
@@ -662,21 +866,26 @@ const LabARCamera = {
     } else {
       const midX = (canvasLm[4].x + canvasLm[8].x) * 0.5;
       const midY = (canvasLm[4].y + canvasLm[8].y) * 0.5;
-      const blend = Math.min(1, Math.max(0, (0.88 - pinchRatio) / 0.50));
+      const blend = Math.min(1, Math.max(0, (0.86 - pinchRatio) / 0.48));
       anchorX = canvasLm[8].x * (1 - blend) + midX * blend;
       anchorY = canvasLm[8].y * (1 - blend) + midY * blend;
     }
 
-    const smoothX = h.isReleasingFreeze ? h.smoothX : h.cursorFilterX.filter(anchorX, now);
-    const smoothY = h.isReleasingFreeze ? h.smoothY : h.cursorFilterY.filter(anchorY, now);
+    const filteredX = h.isReleasingFreeze ? h.targetX : h.cursorFilterX.filter(anchorX, now);
+    const filteredY = h.isReleasingFreeze ? h.targetY : h.cursorFilterY.filter(anchorY, now);
 
     const prevGesture = h.gesture;
     const fistFired = this._updateFistDwell(stableGesture, now);
 
     h.active = true;
-    h.landmarks = canvasLm;
-    h.smoothX = smoothX;
-    h.smoothY = smoothY;
+    h.targetX = filteredX;
+    h.targetY = filteredY;
+    h.targetLandmarks = canvasLm;
+    if (!wasActive || !h.landmarks) {
+      h.smoothX = filteredX;
+      h.smoothY = filteredY;
+      h.landmarks = canvasLm.map(p => ({ x: p.x, y: p.y, z: p.z }));
+    }
     h.gesture = stableGesture;
     h.openFingers = openCount;
     h.confidence = score;
@@ -691,7 +900,7 @@ const LabARCamera = {
     const refractorySafe = (now - h.lastActionTime) >= this.FIST_REFRACTORY_MS;
     let fired = false;
 
-    if (stableGesture === 'FIST' && !h.grabTarget && postDropSafe) {
+    if (stableGesture === 'FIST' && !h.grabTarget && !h.uiSliderEl && !h.uiScrollEl && !h.uiBlockedCanvas && postDropSafe) {
       if (!h.fistNeedReset) {
         if (h.fistStartTime === 0) h.fistStartTime = now;
         const held = now - h.fistStartTime;
@@ -714,6 +923,7 @@ const LabARCamera = {
     return fired;
   },
 
+  // Tier 3: Offline CV fallback
   runOfflineCVFrame() {
     if (this.engineMode !== 'cv_fallback' || !this.videoEl || this.videoEl.readyState < 2 || this.videoEl.videoWidth === 0) return;
     this.ensureOffscreen();
@@ -795,14 +1005,16 @@ const LabARCamera = {
       const sy = hand.cursorFilterY.filter(mapped.y, now);
       const density = maxCell / Math.max(1, bestCluster / 9);
       const rawG = density > 1.42 ? 'FIST' : density > 1.15 ? 'PINCH' : 'OPEN';
-      const stableG = this.pushGestureVote(rawG);
+      const stableG = this.pushGestureVote(rawG, Boolean(hand.uiHoverEl));
       const prevG = hand.gesture;
       const fistFired = this._updateFistDwell(stableG, now);
 
+      const wasActive = hand.active;
       hand.active = true;
       hand.lastSeenTime = now;
-      hand.smoothX = sx;
-      hand.smoothY = sy;
+      hand.targetX = sx;
+      hand.targetY = sy;
+      if (!wasActive) { hand.smoothX = sx; hand.smoothY = sy; }
       hand.gesture = stableG;
       hand.openFingers = stableG === 'FIST' ? 0 : stableG === 'PINCH' ? 2 : 5;
       hand.confidence = 0.84;
@@ -814,6 +1026,82 @@ const LabARCamera = {
       this.resetHand();
       this.updateHUD();
     }
+  },
+
+  // ==================== FULL DOM UI INTERACTION HELPERS ====================
+  isModalOrPageBlocking() {
+    if (app.activeWipLessonId || app.quiz.open || app.incidentLocked) return true;
+    const kp = document.getElementById('knowledgePage');
+    if (kp && !kp.classList.contains('hidden')) return true;
+    const sb = document.getElementById('leftSidebar');
+    if (sb && sb.classList.contains('open')) return true;
+    const ach = document.getElementById('achievementSheet');
+    if (ach && ach.classList.contains('open')) return true;
+    const modalIds = ['poeModal', 'periodicModal', 'reportModal', 'musicModal', 'arGuideModal', 'settingsModal', 'incidentModal', 'quizModal'];
+    for (let i = 0; i < modalIds.length; i++) {
+      const el = document.getElementById(modalIds[i]);
+      if (el && !el.classList.contains('hidden')) return true;
+    }
+    return false;
+  },
+
+  getElementShortLabel(el) {
+    if (!el) return '';
+    if (el.tagName === 'INPUT' && el.type === 'range') return 'Kéo chỉnh thanh trượt';
+    if (el.tagName === 'INPUT') return 'Ô nhập tìm kiếm';
+    if (el.classList && el.classList.contains('backdrop')) return 'Đóng cửa sổ';
+    const raw = (el.getAttribute('aria-label') || el.innerText || el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+    if (!raw) return 'Bấm chọn';
+    return raw.length > 26 ? raw.slice(0, 25) + '…' : raw;
+  },
+
+  hitTestUI(screenX, screenY) {
+    const rawEl = document.elementFromPoint(screenX, screenY);
+    if (!rawEl || rawEl.id === 'labCanvas' || rawEl.id === 'arWebcamVideo' || rawEl.id === 'canvasWrapper' || rawEl.id === 'ambientBackdrop' || rawEl.tagName === 'BODY' || rawEl.tagName === 'HTML') {
+      return { clickEl: null, scrollEl: null, overUi: false };
+    }
+    // Check clickable interactive element
+    let clickEl = rawEl.closest(AR_UI_CLICK_SEL);
+    if (clickEl && (clickEl.disabled || clickEl.getAttribute('aria-disabled') === 'true')) {
+      // Still allow click on locked quiz button so toast feedback works
+      if (clickEl.id !== 'quizDockBtn') clickEl = null;
+    }
+    // Allow clicking modal backdrop to dismiss
+    if (!clickEl && rawEl.classList && rawEl.classList.contains('backdrop') && !rawEl.classList.contains('hidden')) {
+      clickEl = rawEl;
+    }
+    // Check scrollable container
+    const scrollEl = rawEl.closest(AR_UI_SCROLL_SEL);
+    const canScroll = scrollEl && (scrollEl.scrollHeight > scrollEl.clientHeight + 6 || scrollEl.scrollWidth > scrollEl.clientWidth + 6);
+    const overUi = Boolean(clickEl || canScroll || rawEl.closest('.modal-box, .drawer-left, .drawer-right, .knowledge-page, .top-header, .lab-dock, .dock-more-menu, .checklist-panel, .hint-banner, .mini-player, .ar-hud-bar, #blueprintWrapper'));
+    return { clickEl, scrollEl: canScroll ? scrollEl : null, overUi };
+  },
+
+  updateSliderFromScreenX(sliderEl, screenX) {
+    if (!sliderEl) return;
+    const rect = sliderEl.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (screenX - rect.left) / rect.width));
+    const min = parseFloat(sliderEl.min || '0');
+    const max = parseFloat(sliderEl.max || '100');
+    const step = parseFloat(sliderEl.step || '1');
+    let val = min + ratio * (max - min);
+    if (step > 0) val = Math.round(val / step) * step;
+    val = Math.max(min, Math.min(max, val));
+    if (String(sliderEl.value) !== String(val)) {
+      sliderEl.value = val;
+      sliderEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  },
+
+  flashCursorClick() {
+    const ce = this.ensureCursorEls();
+    if (!ce.cursor) return;
+    ce.cursor.classList.add('is-click');
+    clearTimeout(this._clickPulseTimer);
+    this._clickPulseTimer = setTimeout(() => {
+      if (ce.cursor) ce.cursor.classList.remove('is-click');
+    }, 150);
   },
 
   releaseHandGrab(now) {
@@ -831,15 +1119,107 @@ const LabARCamera = {
   },
 
   applyHandInteraction(prevGesture, fistFired, now) {
-    if (app.activeWipLessonId || app.quiz.open || app.incidentLocked) return;
-    // Let active mouse/touch drag take priority if user touches screen directly
-    if (app.drag.target && app.drag.target !== this.hand.grabTarget) return;
-
     const h = this.hand;
+    const sp = this.normToScreen(h.smoothX, h.smoothY);
+
+    // Release UI slider / scroll drag when pinch ends
+    if (h.gesture !== 'PINCH') {
+      if (h.uiSliderEl) {
+        h.uiSliderEl.dispatchEvent(new Event('change', { bubbles: true }));
+        h.uiSliderEl = null;
+        h.lastDropTime = now;
+      }
+      if (h.uiScrollEl) {
+        h.uiScrollEl = null;
+        h.lastDropTime = now;
+      }
+      if (h.grabTarget) {
+        this.releaseHandGrab(now);
+      }
+    }
+
+    // If actively dragging a lab apparatus, keep priority on the lab bench (don't trigger UI hover)
+    if (h.grabTarget) {
+      this.clearUiHover();
+      h.uiBlockedCanvas = false;
+      if (app.drag.target !== h.grabTarget) {
+        h.grabTarget = null;
+        h.grabMoved = false;
+        h.lastDropTime = now;
+      }
+      return;
+    }
+
+    // Check DOM UI hit-test first so AR Cam can operate 100% of buttons, tabs, modals, sliders & scrolls
+    const uiHit = this.hitTestUI(sp.x, sp.y);
+    const modalBlocking = this.isModalOrPageBlocking();
+    h.uiBlockedCanvas = uiHit.overUi || modalBlocking;
+
+    // Update UI hover highlight when not pinching
+    if (h.gesture !== 'PINCH') {
+      const nextHover = uiHit.clickEl || null;
+      if (h.uiHoverEl !== nextHover) {
+        if (h.uiHoverEl) {
+          try { h.uiHoverEl.classList.remove('ar-hover'); } catch (e) {}
+        }
+        h.uiHoverEl = nextHover;
+        if (h.uiHoverEl) {
+          try { h.uiHoverEl.classList.add('ar-hover'); } catch (e) {}
+        }
+      }
+      if (h.uiHoverEl) {
+        h.uiHoverLabel = `👌 ${this.getElementShortLabel(h.uiHoverEl)}`;
+      } else if (uiHit.scrollEl) {
+        h.uiHoverLabel = '👌 Chụm & kéo để cuộn';
+      } else {
+        h.uiHoverLabel = '';
+      }
+    }
+
+    // Handle UI Pinch Start (Click button / Grab slider / Start scroll)
+    if (h.gesture === 'PINCH' && prevGesture !== 'PINCH') {
+      if (uiHit.clickEl && uiHit.clickEl.tagName === 'INPUT' && uiHit.clickEl.type === 'range') {
+        LabAudio.init();
+        h.uiSliderEl = uiHit.clickEl;
+        this.updateSliderFromScreenX(h.uiSliderEl, sp.x);
+        this.flashCursorClick();
+        return;
+      }
+      if (uiHit.clickEl) {
+        if ((now - h.lastUiClickAt) >= this.UI_CLICK_COOLDOWN_MS) {
+          h.lastUiClickAt = now;
+          LabAudio.init();
+          this.flashCursorClick();
+          if (uiHit.clickEl.tagName === 'INPUT' || uiHit.clickEl.tagName === 'TEXTAREA') {
+            uiHit.clickEl.focus();
+          } else {
+            uiHit.clickEl.click();
+          }
+        }
+        return;
+      }
+      if (uiHit.scrollEl) {
+        h.uiScrollEl = uiHit.scrollEl;
+        h.uiScrollLastX = sp.x;
+        h.uiScrollLastY = sp.y;
+        return;
+      }
+    }
+
+    // If over UI or a modal/page is open, do NOT pass gestures through to the lab canvas behind it
+    if (h.uiBlockedCanvas || h.uiSliderEl || h.uiScrollEl) {
+      h.hoverLabel = '';
+      h.hoverPos = null;
+      return;
+    }
+
+    // ==================== LAB CANVAS INTERACTION ====================
+    if (app.drag.target && app.drag.target !== h.grabTarget) return;
+
     const vp = this.normToVirtual(h.smoothX, h.smoothY);
     const mod = getActiveLabModule();
 
-    // Precision Minigame hands-free trigger via Pinch or Fist!
+    // Precision Minigame hands-free trigger via Pinch or Fist
     if (LabMinigame.active) {
       if ((h.gesture === 'PINCH' && prevGesture !== 'PINCH') || fistFired) {
         LabMinigame.trigger();
@@ -849,12 +1229,7 @@ const LabARCamera = {
       return;
     }
 
-    // 1. Release grabbed object if pinch ended
-    if (h.gesture !== 'PINCH' && h.grabTarget) {
-      this.releaseHandGrab(now);
-    }
-
-    // 2. Hover feedback when not pinching
+    // Lab hover feedback
     if (h.gesture !== 'PINCH') {
       const hov = mod.onHover(app.activeExp, vp, labHelpers);
       if (hov) {
@@ -866,48 +1241,25 @@ const LabARCamera = {
       }
     }
 
-    // 3. Pinch start -> Tap cap/lid OR Grab draggable apparatus!
-    if (h.gesture === 'PINCH') {
-      if (!h.grabTarget && prevGesture !== 'PINCH') {
-        LabAudio.init();
-        if (app.autoDemo.active) stopAutoDemo();
-        const res = mod.onPointerDown(app.activeExp, vp, 1.55, labHelpers);
-        if (res && res.target && res.obj) {
-          h.grabTarget = res.target;
-          h.grabOffX = res.obj.x - vp.x;
-          h.grabOffY = res.obj.y - vp.y;
-          h.grabStartX = vp.x;
-          h.grabStartY = vp.y;
-          h.grabMoved = false;
-          app.drag.target = res.target;
-        }
-        renderChecklist();
-        updateHintText();
+    // Lab Pinch start -> Tap cap/lid OR Grab draggable apparatus
+    if (h.gesture === 'PINCH' && !h.grabTarget && prevGesture !== 'PINCH') {
+      LabAudio.init();
+      if (app.autoDemo.active) stopAutoDemo();
+      const res = mod.onPointerDown(app.activeExp, vp, 1.55, labHelpers);
+      if (res && res.target && res.obj) {
+        h.grabTarget = res.target;
+        h.grabOffX = res.obj.x - vp.x;
+        h.grabOffY = res.obj.y - vp.y;
+        h.grabStartX = vp.x;
+        h.grabStartY = vp.y;
+        h.grabMoved = false;
+        app.drag.target = res.target;
       }
-
-      // Move currently grabbed apparatus smoothly
-      if (h.grabTarget) {
-        if (app.drag.target !== h.grabTarget) {
-          // Lab cancelled drag (e.g., opened Minigame or triggered safety bounce)
-          h.grabTarget = null;
-          h.grabMoved = false;
-          h.lastDropTime = now;
-        } else {
-          h.grabOffX *= 0.90;
-          h.grabOffY *= 0.90;
-          if (Math.hypot(vp.x - h.grabStartX, vp.y - h.grabStartY) > 16) {
-            h.grabMoved = true;
-          }
-          const nx = Math.max(45, Math.min(VW - 45, vp.x + h.grabOffX));
-          const ny = Math.max(62, Math.min(VH - 45, vp.y + h.grabOffY));
-          mod.onDragMove(h.grabTarget, nx, ny);
-          h.hoverLabel = '👌 Đang giữ dụng cụ · Xòe tay để thả';
-          h.hoverPos = { x: nx, y: ny };
-        }
-      }
+      renderChecklist();
+      updateHintText();
     }
 
-    // 4. Fist dwell (✊ 0.46s) -> Quick-toggle heat source (lighter / spirit lamp)
+    // Fist dwell (✊ 0.46s) -> Quick-toggle heat source (lighter / spirit lamp)
     if (fistFired && !h.grabTarget) {
       LabAudio.init();
       if (app.activeLessonId === 'bai26') {
@@ -916,37 +1268,168 @@ const LabARCamera = {
           s.lighter.on = !s.lighter.on;
           s.lighter.spark = 0.28;
           LabAudio.playLighter();
-          showToast(s.lighter.on ? '✊ Đã bật bật lửa bằng cử chỉ tay!' : '✊ Đã tắt bật lửa', 'info');
+          showToast(s.lighter.on ? '✊ Đã bật bật lửa bằng AR Cam!' : '✊ Đã tắt bật lửa', 'info');
         }
       } else if (app.activeLessonId === 'bai27' && app.activeExp === 't3' && LabBai27.s.t3) {
         LabBai27.s.t3.lamp.on = !LabBai27.s.t3.lamp.on;
         LabAudio.playIgnite();
         showToast(LabBai27.s.t3.lamp.on ? '✊ Đã bật đèn cồn!' : '✊ Đã tắt đèn cồn', 'info');
+      } else if (app.activeLessonId === 'bai23' && LabBai23.s.tn1?.lighter) {
+        LabBai23.s.tn1.lighter.on = !LabBai23.s.tn1.lighter.on;
+        LabBai23.s.tn1.lighter.spark = 0.28;
+        LabAudio.playLighter();
+        showToast(LabBai23.s.tn1.lighter.on ? '✊ Đã bật bật lửa!' : '✊ Đã tắt bật lửa', 'info');
+      } else if (app.activeLessonId === 'bai24' && LabBai24.s[app.activeExp]?.lamp) {
+        const lamp = LabBai24.s[app.activeExp].lamp;
+        lamp.on = !lamp.on;
+        LabAudio.playIgnite();
+        showToast(lamp.on ? '✊ Đã bật đèn cồn!' : '✊ Đã tắt đèn cồn', 'info');
+      }
+    }
+  },
+
+  // ==================== 60 / 120 / 144 FPS RENDER & DRAG TICK ====================
+  // Called every mainLoop frame so cursor, skeleton, dragged glassware, sliders & scrolling
+  // ALWAYS run at native monitor refresh rate (never stepped to webcam FPS!)
+  tickRender(dt, now) {
+    if (!this.active) return;
+
+    // Offline CV fallback runs on time-based cadence even when canvas is covered by UI
+    if (this.engineMode === 'cv_fallback' && (now - this.lastCvRunAt) >= 66) {
+      this.lastCvRunAt = now;
+      this.runOfflineCVFrame();
+    }
+
+    const h = this.hand;
+    const ce = this.ensureCursorEls();
+    if (!h.active) {
+      if (ce.layer && !ce.layer.classList.contains('hidden')) ce.layer.classList.add('hidden');
+      return;
+    }
+
+    // Expire hand cleanly if tracking lost
+    if ((now - h.lastSeenTime) >= this.GRACE_MS + 120) {
+      if (h.grabTarget) this.releaseHandGrab(now);
+      this.resetHand();
+      this.updateHUD();
+      return;
+    }
+
+    // Frame-rate-independent smooth interpolation (ultra snappy at 60/120/144Hz)
+    const k = 1 - Math.exp(-36 * Math.min(0.05, dt));
+    h.smoothX += (h.targetX - h.smoothX) * k;
+    h.smoothY += (h.targetY - h.smoothY) * k;
+
+    if (h.targetLandmarks && h.landmarks && h.landmarks.length === 21) {
+      for (let i = 0; i < 21; i++) {
+        h.landmarks[i].x += (h.targetLandmarks[i].x - h.landmarks[i].x) * k;
+        h.landmarks[i].y += (h.targetLandmarks[i].y - h.landmarks[i].y) * k;
+      }
+    }
+
+    const sp = this.normToScreen(h.smoothX, h.smoothY);
+
+    // 1. Update continuous Lab Apparatus drag at full 60/144 FPS!
+    if (h.grabTarget && h.gesture === 'PINCH') {
+      if (app.drag.target !== h.grabTarget) {
+        h.grabTarget = null;
+        h.grabMoved = false;
+        h.lastDropTime = now;
+      } else {
+        const vp = this.normToVirtual(h.smoothX, h.smoothY);
+        const decay = Math.pow(0.08, dt);
+        h.grabOffX *= decay;
+        h.grabOffY *= decay;
+        if (Math.hypot(vp.x - h.grabStartX, vp.y - h.grabStartY) > 16) {
+          h.grabMoved = true;
+        }
+        const nx = Math.max(45, Math.min(VW - 45, vp.x + h.grabOffX));
+        const ny = Math.max(62, Math.min(VH - 45, vp.y + h.grabOffY));
+        getActiveLabModule().onDragMove(h.grabTarget, nx, ny);
+        h.hoverLabel = '👌 Đang giữ dụng cụ · Xòe tay để thả';
+        h.hoverPos = { x: nx, y: ny };
+      }
+    }
+
+    // 2. Update continuous Range Slider scrubbing at full 60/144 FPS!
+    if (h.uiSliderEl && h.gesture === 'PINCH') {
+      this.updateSliderFromScreenX(h.uiSliderEl, sp.x);
+    }
+
+    // 3. Update continuous UI Scroll dragging at full 60/144 FPS!
+    if (h.uiScrollEl && h.gesture === 'PINCH') {
+      const dx = sp.x - h.uiScrollLastX;
+      const dy = sp.y - h.uiScrollLastY;
+      h.uiScrollLastX = sp.x;
+      h.uiScrollLastY = sp.y;
+      if (Math.abs(dy) > 0.2) h.uiScrollEl.scrollTop -= dy * 1.65;
+      if (Math.abs(dx) > 0.2) h.uiScrollEl.scrollLeft -= dx * 1.65;
+    }
+
+    // 4. Update global GPU-composited DOM cursor (always visible above ALL UI & Modals!)
+    if (ce.layer && ce.cursor) {
+      if (ce.layer.classList.contains('hidden')) ce.layer.classList.remove('hidden');
+      ce.cursor.style.transform = `translate3d(${sp.x.toFixed(1)}px, ${sp.y.toFixed(1)}px, 0)`;
+
+      const isUiState = Boolean(h.uiHoverEl || h.uiSliderEl || h.uiScrollEl);
+      const nextCls = 'ar-dom-cursor' +
+        (h.gesture === 'PINCH' ? ' is-pinch' : h.gesture === 'FIST' ? ' is-fist' : '') +
+        (isUiState ? ' is-ui' : '');
+      if (this._lastCursorClass !== nextCls) {
+        this._lastCursorClass = nextCls;
+        const hadClick = ce.cursor.classList.contains('is-click');
+        ce.cursor.className = hadClick ? nextCls + ' is-click' : nextCls;
+      }
+
+      // Fist dwell progress arc
+      if (ce.dwellSvg && ce.dwellArc) {
+        if (h.fistProgress > 0 && h.fistProgress < 1) {
+          ce.dwellSvg.style.opacity = '1';
+          ce.dwellArc.style.strokeDashoffset = (176 * (1 - h.fistProgress)).toFixed(1);
+        } else if (ce.dwellSvg.style.opacity !== '0') {
+          ce.dwellSvg.style.opacity = '0';
+        }
+      }
+
+      // Cursor pill text
+      if (ce.pill) {
+        const pillText = h.uiSliderEl
+          ? '👌 Đang kéo thanh trượt'
+          : h.uiScrollEl
+          ? '👌 Đang cuộn trang'
+          : (h.uiHoverLabel || h.hoverLabel || '');
+        if (this._lastCursorPill !== pillText) {
+          this._lastCursorPill = pillText;
+          if (pillText) {
+            ce.pill.textContent = pillText;
+            ce.pill.classList.remove('hidden');
+          } else {
+            ce.pill.classList.add('hidden');
+          }
+        }
+        // Flip pill below cursor if near very top edge so it never clips off-screen
+        ce.pill.style.top = sp.y < 64 ? '28px' : '-46px';
       }
     }
   },
 
   // Video renders on hardware-accelerated <video> behind canvas (zero drawImage copy!).
-  // Here we only cache the cover transform + draw lightweight scrim & viewfinder corners.
   drawCameraBackdrop(ctx, w, h) {
     if (!this.active || !this.videoEl || this.videoEl.readyState < 2 || this.videoEl.videoWidth === 0) return false;
     const vw = this.videoEl.videoWidth, vh = this.videoEl.videoHeight;
     const vt = this.videoTransform;
     if (vt.vw !== vw || vt.vh !== vh || vt.canvasW !== w || vt.canvasH !== h) {
-      const nextVt = this.computeCoverTransform(vw, vh, w, h);
-      nextVt.vw = vw;
-      nextVt.vh = vh;
-      this.videoTransform = nextVt;
+      this.videoTransform = this.computeCoverTransform(vw, vh, w, h);
     }
 
     // Subtle scrim for glassware contrast over real classroom lighting
-    ctx.fillStyle = app.theme === 'dark' ? 'rgba(2, 6, 23, 0.34)' : 'rgba(15, 23, 42, 0.16)';
+    ctx.fillStyle = app.theme === 'dark' ? 'rgba(2, 6, 23, 0.32)' : 'rgba(15, 23, 42, 0.14)';
     ctx.fillRect(0, 0, w, h);
 
     // Subtle AR optical viewfinder corners
     const m = 18, len = 22;
     ctx.save();
-    ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.52)';
     ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -956,19 +1439,11 @@ const LabARCamera = {
     ctx.moveTo(w - m - len, h - m); ctx.lineTo(w - m, h - m); ctx.lineTo(w - m, h - m - len);
     ctx.stroke();
     ctx.restore();
-
-    // Time-based throttle for offline CV fallback (~15 Hz, consistent on 60Hz & 120Hz)
-    if (this.engineMode === 'cv_fallback') {
-      const now = performance.now();
-      if (now - this.lastCvRunAt >= 66) {
-        this.lastCvRunAt = now;
-        this.runOfflineCVFrame();
-      }
-    }
     return true;
   },
 
-  // Draws 21-joint hand skeleton, precision reticle, dwell ring & calibration box
+  // Draws 21-joint hand skeleton & calibration box on lab canvas
+  // (The main reticle + hover pill is rendered on top of ALL UI via #arDomCursor!)
   drawOverlay(ctx, w, h) {
     if (!this.active) return;
     const now = performance.now();
@@ -991,112 +1466,63 @@ const LabARCamera = {
     const hand = this.hand;
     if (!hand.active) return;
 
-    ctx.save();
     const lm = hand.landmarks;
-    if (lm && lm.length === 21) {
-      // Single batched path for all 21 skeleton bones
-      ctx.strokeStyle = hand.gesture === 'PINCH'
-        ? '#fbbf24'
-        : hand.gesture === 'FIST'
-        ? '#fb7185'
-        : 'rgba(52, 211, 153, 0.88)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      for (let i = 0; i < AR_HAND_CONNECTIONS.length; i++) {
-        const a = lm[AR_HAND_CONNECTIONS[i][0]];
-        const b = lm[AR_HAND_CONNECTIONS[i][1]];
-        ctx.moveTo(a.x * w, a.y * h);
-        ctx.lineTo(b.x * w, b.y * h);
-      }
-      ctx.stroke();
+    if (!lm || lm.length !== 21) return;
 
-      // 3 batched fill passes instead of 21 individual beginPath/fill calls
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      for (let idx = 0; idx < 21; idx++) {
-        if (AR_TIP_INDICES.has(idx)) continue;
-        const px = lm[idx].x * w, py = lm[idx].y * h;
-        ctx.moveTo(px + 2.6, py);
-        ctx.arc(px, py, 2.6, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      for (const idx of [12, 16, 20]) {
-        const px = lm[idx].x * w, py = lm[idx].y * h;
-        ctx.moveTo(px + 4, py);
-        ctx.arc(px, py, 4, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      for (const idx of [4, 8]) {
-        const px = lm[idx].x * w, py = lm[idx].y * h;
-        ctx.moveTo(px + 5.8, py);
-        ctx.arc(px, py, 5.8, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      ctx.strokeStyle = hand.gesture === 'PINCH' ? '#f59e0b' : 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = hand.gesture === 'PINCH' ? 3.2 : 1.6;
-      ctx.beginPath();
-      ctx.moveTo(lm[4].x * w, lm[4].y * h);
-      ctx.lineTo(lm[8].x * w, lm[8].y * h);
-      ctx.stroke();
-    }
-
-    // Precision Reticle
-    const hx = hand.smoothX * w;
-    const hy = hand.smoothY * h;
-    const isGrabbing = Boolean(hand.grabTarget);
-    const baseR = hand.gesture === 'PINCH' ? 14 : Math.max(15, Math.min(26, hand.pinchRatio * 32));
-
+    ctx.save();
+    // Single batched path for all 21 skeleton bones
     ctx.strokeStyle = hand.gesture === 'PINCH'
       ? '#fbbf24'
       : hand.gesture === 'FIST'
-      ? '#f43f5e'
-      : '#34d399';
-    ctx.lineWidth = isGrabbing ? 3.2 : 2.4;
+      ? '#fb7185'
+      : hand.uiHoverEl
+      ? 'rgba(56, 189, 248, 0.85)'
+      : 'rgba(52, 211, 153, 0.85)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(hx, hy, baseR, 0, Math.PI * 2);
+    for (let i = 0; i < AR_HAND_CONNECTIONS.length; i++) {
+      const a = lm[AR_HAND_CONNECTIONS[i][0]];
+      const b = lm[AR_HAND_CONNECTIONS[i][1]];
+      ctx.moveTo(a.x * w, a.y * h);
+      ctx.lineTo(b.x * w, b.y * h);
+    }
     ctx.stroke();
 
-    ctx.fillStyle = hand.gesture === 'PINCH' ? '#fbbf24' : '#ffffff';
+    // 3 batched fill passes for all 21 joints
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(hx, hy, isGrabbing ? 4.5 : 3.2, 0, Math.PI * 2);
+    for (let idx = 0; idx < 21; idx++) {
+      if (AR_TIP_INDICES.has(idx)) continue;
+      const px = lm[idx].x * w, py = lm[idx].y * h;
+      ctx.moveTo(px + 2.4, py);
+      ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+    }
     ctx.fill();
 
-    // Fist dwell ring
-    if (hand.fistProgress > 0 && hand.fistProgress < 1) {
-      ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.arc(hx, hy, 32, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * hand.fistProgress);
-      ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    for (const idx of [12, 16, 20]) {
+      const px = lm[idx].x * w, py = lm[idx].y * h;
+      ctx.moveTo(px + 3.8, py);
+      ctx.arc(px, py, 3.8, 0, Math.PI * 2);
     }
+    ctx.fill();
 
-    // Hover / Grab pill near reticle (cached text width)
-    if (hand.hoverLabel) {
-      ctx.font = `600 12px ${FONT}`;
-      if (this._lastHoverLabel !== hand.hoverLabel) {
-        this._lastHoverLabel = hand.hoverLabel;
-        this._lastHoverWidth = ctx.measureText(hand.hoverLabel).width + 20;
-      }
-      const tw = this._lastHoverWidth;
-      const px = Math.max(12, Math.min(w - tw - 12, hx - tw * 0.5));
-      const py = Math.max(76, hy - baseR - 36);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
-      roundRect(ctx, px, py, tw, 26, 13, true, false);
-      ctx.strokeStyle = isGrabbing ? 'rgba(251, 191, 36, 0.6)' : 'rgba(52, 211, 153, 0.45)';
-      ctx.lineWidth = 1;
-      roundRect(ctx, px, py, tw, 26, 13, false, true);
-      ctx.fillStyle = '#f8fafc';
-      ctx.textAlign = 'center';
-      ctx.fillText(hand.hoverLabel, px + tw * 0.5, py + 17);
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    for (const idx of [4, 8]) {
+      const px = lm[idx].x * w, py = lm[idx].y * h;
+      ctx.moveTo(px + 5.2, py);
+      ctx.arc(px, py, 5.2, 0, Math.PI * 2);
     }
+    ctx.fill();
 
+    ctx.strokeStyle = hand.gesture === 'PINCH' ? '#f59e0b' : 'rgba(255,255,255,0.42)';
+    ctx.lineWidth = hand.gesture === 'PINCH' ? 3.0 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(lm[4].x * w, lm[4].y * h);
+    ctx.lineTo(lm[8].x * w, lm[8].y * h);
+    ctx.stroke();
     ctx.restore();
   },
 
@@ -1110,7 +1536,11 @@ const LabARCamera = {
     }
     const { statusEl, engineEl, precBtn } = this._hudEls;
 
-    const nextEngine = this.engineMode === 'mediapipe'
+    const nextEngine = this.engineMode === 'tasks_gpu'
+      ? 'AR Cam · GPU'
+      : this.engineMode === 'tasks_cpu'
+      ? 'AR Cam · CPU'
+      : this.engineMode === 'mediapipe'
       ? (this.modelComplexity === 1 ? 'AR Cam · Cao' : 'AR Cam · Nhẹ')
       : (this.engineMode === 'cv_fallback' ? 'AR Cam · Offline' : 'AR Cam');
     if (engineEl && this._lastHudEngine !== nextEngine) {
@@ -1118,7 +1548,7 @@ const LabARCamera = {
       engineEl.textContent = nextEngine;
     }
 
-    const nextPrec = this.modelComplexity === 1 ? 'Độ nhạy: Cao' : 'Độ nhạy: Nhẹ';
+    const nextPrec = this.modelComplexity === 1 ? 'Độ nhạy: Cao' : 'Độ nhạy: Mượt';
     if (precBtn && this._lastHudPrec !== nextPrec) {
       this._lastHudPrec = nextPrec;
       precBtn.textContent = nextPrec;
@@ -1131,7 +1561,13 @@ const LabARCamera = {
       if (!this.active) {
         nextStatus = 'AR Cam đang tắt';
       } else if (!h.active) {
-        nextStatus = 'Đưa bàn tay vào khung hình (👌 chụm để gắp)';
+        nextStatus = 'Đưa bàn tay vào khung hình (👌 chụm để bấm nút hoặc gắp)';
+      } else if (h.uiSliderEl) {
+        nextStatus = '👌 Đang chỉnh thanh trượt · Xòe để thả';
+      } else if (h.uiScrollEl) {
+        nextStatus = '👌 Đang cuộn trang · Xòe để dừng';
+      } else if (h.uiHoverEl) {
+        nextStatus = h.uiHoverLabel || '👌 Chụm ngón để bấm nút';
       } else if (h.gesture === 'PINCH') {
         nextStatus = h.grabTarget ? '👌 Đang giữ dụng cụ · Xòe để thả' : '👌 Chụm ngón (Chọn / Gắp)';
       } else if (h.gesture === 'FIST') {

@@ -141,13 +141,32 @@ html[data-glass="liquid"][data-lg-refract="on"] .lab-dock,
 html[data-glass="liquid"][data-lg-refract="on"] .exp-bar-wrap {
   backdrop-filter: url(#lgRefractFilter) blur(calc(var(--lg-blur) * 0.72)) saturate(var(--lg-sat)) brightness(1.06);
 }
-/* Performance guard: avoid expensive SVG refraction & heavy blur over live AR Cam video */
+/* Performance guard: disable live video backdrop-filter readback stalls when AR Cam is active */
+body.ar-mode-active #ambientBackdrop {
+  display: none;
+}
 body.ar-mode-active .glass-surface,
 body.ar-mode-active .glass-strong,
 body.ar-mode-active .lab-dock,
 body.ar-mode-active .exp-bar-wrap {
-  backdrop-filter: blur(6px) saturate(135%) !important;
-  -webkit-backdrop-filter: blur(6px) saturate(135%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-theme="dark"] body.ar-mode-active .glass-surface,
+html[data-theme="dark"] body.ar-mode-active .exp-bar-wrap {
+  background: rgba(15, 23, 42, 0.82);
+}
+html[data-theme="dark"] body.ar-mode-active .glass-strong,
+html[data-theme="dark"] body.ar-mode-active .lab-dock {
+  background: rgba(15, 23, 42, 0.90);
+}
+html[data-theme="light"] body.ar-mode-active .glass-surface,
+html[data-theme="light"] body.ar-mode-active .exp-bar-wrap {
+  background: rgba(255, 255, 255, 0.86);
+}
+html[data-theme="light"] body.ar-mode-active .glass-strong,
+html[data-theme="light"] body.ar-mode-active .lab-dock {
+  background: rgba(255, 255, 255, 0.94);
 }
 html[data-glass="liquid"] .squircle { border-radius: var(--lg-radius); }
 html[data-glass="liquid"] .glass-card { border-radius: max(14px, calc(var(--lg-radius) - 8px)); }
@@ -2075,6 +2094,122 @@ html[data-theme="dark"] .ryo-sketch-img {
 .ar-hud-exit {
   background: var(--rose-soft);
   color: var(--rose-text);
+}
+
+/* ==================== GLOBAL AR CAM UI CURSOR & HOVER RING ==================== */
+.ar-cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ar-dom-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(-120px, -120px, 0);
+}
+.ar-cursor-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  border-radius: 50%;
+  border: 2.6px solid #34d399;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+  transition: width 0.08s ease, height 0.08s ease, margin 0.08s ease, border-color 0.1s ease, background-color 0.1s ease;
+}
+.ar-cursor-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(15, 23, 42, 0.7);
+}
+.ar-dom-cursor.is-ui .ar-cursor-ring {
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  margin-top: -20px;
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+}
+.ar-dom-cursor.is-pinch .ar-cursor-ring {
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-color: #fbbf24;
+  border-width: 3.2px;
+  background: rgba(251, 191, 36, 0.22);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.65);
+}
+.ar-dom-cursor.is-pinch .ar-cursor-dot {
+  background: #fbbf24;
+  transform: scale(1.25);
+}
+.ar-dom-cursor.is-fist .ar-cursor-ring {
+  border-color: #f43f5e;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+}
+.ar-dom-cursor.is-click .ar-cursor-ring {
+  transform: scale(1.38);
+  border-color: #ffffff;
+}
+.ar-cursor-dwell {
+  position: absolute;
+  left: -32px;
+  top: -32px;
+  transform: rotate(-90deg);
+  opacity: 0;
+}
+.ar-cursor-dwell circle {
+  fill: none;
+  stroke: #f43f5e;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 176;
+  stroke-dashoffset: 176;
+}
+.ar-cursor-pill {
+  position: absolute;
+  left: 0;
+  top: -46px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.4);
+}
+.ar-dom-cursor.is-pinch .ar-cursor-pill {
+  border-color: rgba(251, 191, 36, 0.75);
+}
+.ar-hover {
+  outline: 2.5px solid #38bdf8 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.24) !important;
 }
 
 @media (max-width: 767px) {
