@@ -140,7 +140,8 @@ const LabMinigame = {
   drawScene(ctx, vw, vh, isDark, nowMs) {
     if (!this.active || !this.config) return;
     const cx = vw * 0.5;
-    const cy = vh * 0.48;
+    const isAr = typeof app !== 'undefined' && app.inputMode === 'ar';
+    const cy = isAr ? vh * 0.36 : vh * 0.42;
     const ease = 1 - Math.pow(1 - this.animT, 3);
     const mode = this.config.mode;
 

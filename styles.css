@@ -1941,20 +1941,26 @@ html[data-theme="dark"] .ryo-sketch-img {
 /* ==================== PRECISION TIMING MINIGAME HUD ==================== */
 .mg-hud {
   position: fixed;
-  bottom: max(18px, env(safe-area-inset-bottom));
+  bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px));
   left: 50%;
   transform: translate3d(-50%, 0, 0);
-  z-index: 42;
+  z-index: 48;
   width: min(94vw, 440px);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+body.ar-mode-active .mg-hud {
+  bottom: max(134px, calc(env(safe-area-inset-bottom) + 126px));
+}
 @media (max-width: 767px) {
   .mg-hud {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px);
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 92px);
     padding: 13px 14px;
+  }
+  body.ar-mode-active .mg-hud {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 210px);
   }
 }
 
