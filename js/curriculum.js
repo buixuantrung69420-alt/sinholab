@@ -21,8 +21,14 @@ const SVG_ICONS = {
 
 function getCryingCharacterSketchSVG() {
   return `
-    <div style="display:inline-flex;align-items:center;justify-content:center;padding:12px;border-radius:24px;border:1px solid var(--divider);background:var(--surface-card);">
-      <img src="assets/ryo-sketch.png" alt="Đang phát triển" class="ryo-sketch-img" />
+    <div style="display:inline-flex;align-items:center;justify-content:center;padding:18px;border-radius:24px;border:1px solid var(--divider);background:var(--surface-card);">
+      <svg width="72" height="72" viewBox="0 0 64 64" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M24 10h16"></path>
+        <path d="M26 10v14L14 48a5 5 0 0 0 4.4 7.4h27.2A5 5 0 0 0 50 48L38 24V10"></path>
+        <path d="M19 40h26" stroke-dasharray="4 3"></path>
+        <circle cx="28" cy="46" r="2.2" fill="var(--accent)" stroke="none"></circle>
+        <circle cx="36" cy="43" r="1.8" fill="var(--accent)" stroke="none"></circle>
+      </svg>
     </div>`;
 }
 
@@ -350,34 +356,20 @@ const CURRICULUM = {
       ]
     },
 
-    // ================= KHỐI 9 =================
+    // ================= KHỐI 9 — HÓA HỌC (ĐỦ 9 BÀI · 14 THÍ NGHIỆM) =================
     {
-      id: 'bai18', grade: 9, code: 'Bài 18', title: 'Tính chất chung của kim loại', expCount: '2 thí nghiệm', status: 'wip',
-      sgkRef: 'Hoạt động trang 87, 89 & SBT · SGK KHTN 9 KNTT',
-      wipNote: 'Đang xây dựng mô phỏng 2 thí nghiệm phản ứng của kim loại với khí chlorine cùng các hoạt động quan sát tính dẻo, dẫn điện, dẫn nhiệt, ánh kim.',
-      wipExperiments: [
-        'TN 1 (tr.89): Đun nóng chảy mẩu natri (Na) rồi đưa nhanh vào bình khí chlorine (màu vàng lục) → tạo tinh thể muối ăn NaCl màu trắng (2Na + Cl₂ —t°→ 2NaCl).',
-        'TN 2 (tr.89): Đốt đầu dây sắt uốn lò xo đến nóng đỏ rồi đưa nhanh vào bình khí chlorine → tạo muối iron(III) chloride FeCl₃ màu nâu đỏ (2Fe + 3Cl₂ —t°→ 2FeCl₃).',
-        'Quan sát tính chất vật lí (tr.87 & SBT): Uốn thanh thủy tinh/gỗ/nhôm/thép; dùng búa đập đồng/gỗ/vàng/nhôm/cao su/sứ; nhúng thìa nhôm vào nước sôi; lắp mạch điện thử dẫn điện (Hình 18.1); thử dẫn nhiệt các thìa kim loại/nhựa/gỗ/sứ trong nước nóng 90 °C hoặc nước đá 2–3 phút.'
-      ],
-      wipKnowledge: [
-        'Tính chất vật lí chung: Tính dẻo (dễ uốn, dát mỏng), dẫn điện tốt (đồng, nhôm dẫn điện tốt hơn sắt), dẫn nhiệt tốt và có ánh kim.',
-        'Tính chất hóa học chung: Tác dụng với phi kim tạo muối/oxide; kim loại hoạt động mạnh (K, Na, Ca...) tác dụng nước ở nhiệt độ thường (2Na + 2H₂O → 2NaOH + H₂); Zn, Fe tác dụng hơi nước ở nhiệt độ cao (Zn + H₂O —t°→ ZnO + H₂).',
-        'Tác dụng với acid & muối: Kẽm (Zn) tác dụng dung dịch HCl điều chế khí H₂; kim loại mạnh hơn (trừ K, Na, Ca...) đẩy kim loại yếu hơn ra khỏi dung dịch muối (Fe + CuSO₄ → FeSO₄ + Cu).'
+      id: 'bai18', grade: 9, subject: 'chem', code: 'Bài 18', title: 'Tính chất chung của kim loại', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Na + Khí Cl₂', fullLabel: 'Thí nghiệm 1 · Natri tác dụng với khí chlorine (tr.89)', quizKey: 'bai18', poeKey: 'bai18_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Sắt + Khí Cl₂', fullLabel: 'Thí nghiệm 2 · Dây sắt nóng đỏ tác dụng với khí chlorine (tr.89)', quizKey: 'bai18', poeKey: 'bai18_tn2' }
       ]
     },
     {
-      id: 'bai19', code: 'Bài 19', title: 'Dãy hoạt động hóa học', expCount: '3 thí nghiệm', status: 'wip',
-      sgkRef: 'Hoạt động trang 92–93 · SGK KHTN 9 KNTT',
-      wipNote: 'Đang xây dựng 3 thí nghiệm đối chứng giúp học sinh tự rút ra dãy hoạt động hóa học: Na, Fe, H, Cu, Ag (mở rộng: K, Na, Ca, Mg, Al, Zn, Fe, Pb, H, Cu, Ag, Au).',
-      wipExperiments: [
-        'TN 1 (tr.92): Khảo sát phản ứng của Na, Fe, Cu với nước → Na phản ứng mạnh ở nhiệt độ thường, Fe và Cu không phản ứng.',
-        'TN 2 (tr.92): Cho đinh sắt và dây đồng vào 2 ống nghiệm đựng dung dịch HCl cùng nồng độ → Fe đẩy được khí H₂, Cu không phản ứng.',
-        'TN 3 (tr.93): Nhúng dây đồng lò xo vào ống nghiệm chứa dung dịch AgNO₃ 2% → bạc bám ngoài dây đồng, dung dịch chuyển màu xanh lam (Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag).'
-      ],
-      wipKnowledge: [
-        'Dãy hoạt động hóa học đầy đủ: K, Na, Ca, Mg, Al, Zn, Fe, Pb, H, Cu, Ag, Au (mức độ hoạt động giảm dần từ trái sang phải).',
-        '4 ý nghĩa cơ bản: (1) Kim loại hoạt động mạnh (K, Na, Ca...) tác dụng nước ở nhiệt độ thường tạo base + H₂; (2) Kim loại đứng trước H tác dụng acid loãng (HCl, H₂SO₄ loãng) giải phóng H₂; (3) Kim loại đứng trước (trừ K, Na, Ca...) đẩy được kim loại đứng sau ra khỏi dung dịch muối.'
+      id: 'bai19', grade: 9, subject: 'chem', code: 'Bài 19', title: 'Dãy hoạt động hóa học', expCount: '3 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Na, Fe, Cu + H₂O', fullLabel: 'Thí nghiệm 1 · Khảo sát phản ứng của Na, Fe, Cu với nước (tr.92)', quizKey: 'bai19', poeKey: 'bai19_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Fe, Cu + HCl', fullLabel: 'Thí nghiệm 2 · Phản ứng của Fe, Cu với dung dịch HCl (tr.92)', quizKey: 'bai19', poeKey: 'bai19_tn2' },
+        { id: 'tn3', shortLabel: 'TN 3: Cu + AgNO₃ 2%', fullLabel: 'Thí nghiệm 3 · So sánh hoạt động hóa học của Ag và Cu (tr.93)', quizKey: 'bai19', poeKey: 'bai19_tn3' }
       ]
     },
     {
@@ -419,29 +411,71 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'bai30', code: 'Bài 30', title: 'Tinh bột và cellulose', expCount: '2 thí nghiệm', status: 'wip',
-      sgkRef: 'Hoạt động 1 & 2 trang 136 · SGK KHTN 9 KNTT',
-      wipNote: 'Đang xây dựng 2 thí nghiệm nhận biết hồ tinh bột bằng iodine và thủy phân tinh bột trong môi trường acid.',
-      wipExperiments: [
-        'TN 1 (tr.136): Thêm 5 mL hồ tinh bột vào ống nghiệm, nhỏ vài giọt dung dịch iodine → xuất hiện màu xanh tím đặc trưng.',
-        'TN 2 (tr.136): Cho 3 mL hồ tinh bột vào 2 ống, thêm 1 mL HCl 2 M vào ống (1), đun cách thủy nước sôi 10 phút rồi để nguội, nhỏ iodine → ống (1) không đổi màu do tinh bột đã bị thủy phân hết, ống (2) xuất hiện màu xanh tím.'
-      ],
-      wipKnowledge: [
-        'Giải thích hiện tượng: Hồ tinh bột phản ứng với iodine tạo hợp chất màu xanh tím. Ở TN 2, acid HCl xúc tác thủy phân tinh bột thành đường nên ống (1) không còn tinh bột để tạo màu xanh tím.',
-        'Đặc điểm & Vai trò sinh học: Tinh bột có nhiều ở hạt, củ, quả; là chất rắn dạng bột trắng, không tan trong nước lạnh nhưng tan một phần trong nước nóng tạo hồ tinh bột; là nguồn dự trữ năng lượng chính của con người.',
-        'Enzyme tiêu hóa: Cơ thể người có enzyme thủy phân tinh bột (ở tuyến nước bọt và ruột non) tạo năng lượng, nhưng không có enzyme thủy phân cellulose.'
+      id: 'bai30', grade: 9, subject: 'chem', code: 'Bài 30', title: 'Tinh bột và cellulose', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Hồ tinh bột + I₂', fullLabel: 'Thí nghiệm 1 · Phản ứng màu của hồ tinh bột với iodine (tr.136)', quizKey: 'bai30', poeKey: 'bai30_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Thủy phân tinh bột', fullLabel: 'Thí nghiệm 2 · Thủy phân tinh bột trong môi trường acid (tr.136)', quizKey: 'bai30', poeKey: 'bai30_tn2' }
       ]
     },
     {
-      id: 'bai31', code: 'Bài 31', title: 'Protein', expCount: '1 thí nghiệm (3 ống)', status: 'wip',
-      sgkRef: 'Hoạt động trang 139 · SGK KHTN 9 KNTT',
-      wipNote: 'Đang xây dựng thí nghiệm khảo sát tính chất của lòng trắng trứng trong 3 ống nghiệm khác nhau.',
-      wipExperiments: [
-        'TN 1 (tr.139): Lấy 2 mL lòng trắng trứng vào mỗi ống nghiệm (3 ống): ống (1) thêm vài giọt HCl 1 M; ống (2) hơ nóng nhẹ trên đèn cồn khoảng 1 phút; ống (3) đun nóng trên ngọn lửa đèn cồn đến khi thấy có mùi khét.'
-      ],
-      wipKnowledge: [
-        'Hiện tượng ghi nhận: Ống nghiệm (3) khi đun nóng cháy mạnh và xuất hiện mùi khét đặc trưng (dấu hiệu nhận biết protein).',
-        'Lưu ý đối chiếu SGK: Mô tả chi tiết hiện tượng ở ống (1) và ống (2) cùng phần lý thuyết đầy đủ của Bài 31 xem trực tiếp trong SGK KHTN 9 Kết nối tri thức trang 139.'
+      id: 'bai31', grade: 9, subject: 'chem', code: 'Bài 31', title: 'Protein', expCount: '1 thí nghiệm (3 ống)', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: 3 ống lòng trắng trứng', fullLabel: 'Thí nghiệm · Tính chất của protein (lòng trắng trứng, tr.139)', quizKey: 'bai31', poeKey: 'bai31_tn1' }
+      ]
+    },
+
+    // ================= VẬT LÍ LỚP 7 (CHƯƠNG 6: TỪ) =================
+    {
+      id: 'vl7_b18', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 18', title: 'Nam châm', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Kim nam châm tự do', fullLabel: 'Thí nghiệm 2 · Tính chất từ của nam châm (định hướng Bắc – Nam)', quizKey: 'vl7_b18', poeKey: 'vl7_b18' }
+      ]
+    },
+    {
+      id: 'vl7_b19', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 19', title: 'Từ trường', expCount: '3 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'I. Từ trường (Oersted)', fullLabel: 'I. Từ trường · Dây dẫn mang dòng điện làm lệch kim nam châm', quizKey: 'vl7_b19', poeKey: 'vl7_b19_tn1' },
+        { id: 'tn2', shortLabel: 'II. Từ phổ (Mạt sắt)', fullLabel: 'II. Từ phổ · Rắc mạt sắt & gõ nhẹ tạo hình ảnh từ phổ', quizKey: 'vl7_b19', poeKey: 'vl7_b19_tn2' },
+        { id: 'tn3', shortLabel: 'III. Đường sức từ', fullLabel: 'III. Đường sức từ · Vẽ đường sức từ và xác định chiều bằng kim nam châm', quizKey: 'vl7_b19', poeKey: 'vl7_b19_tn3' }
+      ]
+    },
+
+    // ================= VẬT LÍ LỚP 8 (ĐIỆN) =================
+    {
+      id: 'vl8_b22', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 22', title: 'Mạch điện đơn giản', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Mắc mạch kín & bật đèn', fullLabel: 'Thí nghiệm · Mắc mạch điện gồm pin, bóng đèn, công tắc, dây nối', quizKey: 'vl8_b22', poeKey: 'vl8_b22' }
+      ]
+    },
+    {
+      id: 'vl8_b23', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 23', title: 'Tác dụng của dòng điện', expCount: '3 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'I. Tác dụng nhiệt', fullLabel: 'I. Tác dụng nhiệt · Dây Nicrom AB nóng đỏ làm cháy mảnh giấy', quizKey: 'vl8_b23', poeKey: 'vl8_b23_tn1' },
+        { id: 'tn2', shortLabel: 'II. Tác dụng phát sáng', fullLabel: 'II. Tác dụng phát sáng · Đèn LED mắc thuận cực và ngược cực', quizKey: 'vl8_b23', poeKey: 'vl8_b23_tn2' },
+        { id: 'tn3', shortLabel: 'III. Tác dụng hóa học', fullLabel: 'III. Tác dụng hóa học · Dòng điện qua dung dịch CuSO₄ bám đồng cực âm', quizKey: 'vl8_b23', poeKey: 'vl8_b23_tn3' }
+      ]
+    },
+    {
+      id: 'vl8_b24', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 24', title: 'Cường độ dòng điện & Hiệu điện thế', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'I. Cường độ dòng điện', fullLabel: 'I. Cường độ dòng điện · Chỉnh biến trở quan sát độ sáng đèn & ampe kế', quizKey: 'vl8_b24', poeKey: 'vl8_b24_tn1' },
+        { id: 'tn2', shortLabel: 'II. Hiệu điện thế', fullLabel: 'II. Hiệu điện thế · Thay nguồn 1,5 V / 3,0 V / 4,5 V đo vôn kế & ampe kế', quizKey: 'vl8_b24', poeKey: 'vl8_b24_tn2' }
+      ]
+    },
+
+    // ================= VẬT LÍ LỚP 9 (ĐIỆN) =================
+    {
+      id: 'vl9_b11', grade: 9, subject: 'phys', code: 'Lí 9 · Bài 11', title: 'Điện trở & Định luật Ohm', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'I. Điện trở R₁, R₂, R₃', fullLabel: 'I. Điện trở · Lần lượt thay R₁, R₂, R₃ quan sát độ sáng bóng đèn', quizKey: 'vl9_b11', poeKey: 'vl9_b11_tn1' },
+        { id: 'tn2', shortLabel: 'II. Định luật Ohm (U–I)', fullLabel: 'II. Định luật Ohm · Đo Bảng 11.2 sự phụ thuộc của I vào U', quizKey: 'vl9_b11', poeKey: 'vl9_b11_tn2' }
+      ]
+    },
+    {
+      id: 'vl9_b12', grade: 9, subject: 'phys', code: 'Lí 9 · Bài 12', title: 'Đoạn mạch nối tiếp & song song', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'I. Đoạn mạch nối tiếp', fullLabel: 'I. Đoạn mạch nối tiếp · Đo I₁, I₂ với 3 cặp điện trở R₁, R₂, R₃', quizKey: 'vl9_b12', poeKey: 'vl9_b12_tn1' },
+        { id: 'tn2', shortLabel: 'II. Đoạn mạch song song', fullLabel: 'II. Đoạn mạch song song · Đo I, I₁, I₂ trên 3 ampe kế A, A₁, A₂', quizKey: 'vl9_b12', poeKey: 'vl9_b12_tn2' }
       ]
     }
   ],
@@ -727,6 +761,160 @@ const POE_BANK = {
     ],
     correct: 1,
     observation: 'Chỉ Glucose tráng bạc trực tiếp; còn Saccharose không tráng bạc trực tiếp (chỉ tạo glucose khi thủy phân).'
+  },
+  bai18_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đưa mẩu natri (Na) nóng chảy vào bình đựng khí chlorine (Cl₂) màu vàng lục thì xảy ra hiện tượng gì?',
+    options: ['Không có phản ứng gì.', 'Na cháy sáng tạo tinh thể muối ăn (NaCl) màu trắng.', 'Tạo dung dịch màu xanh lam.'],
+    correct: 1,
+    observation: '2Na + Cl₂ —t°→ 2NaCl (tinh thể muối màu trắng).'
+  },
+  bai18_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đưa dây sắt lò xo nóng đỏ vào bình khí chlorine (Cl₂) thì tạo thành sản phẩm có màu gì?',
+    options: ['Khói trắng.', 'Khói màu nâu đỏ (muối FeCl₃).', 'Kết tủa màu vàng chanh.'],
+    correct: 1,
+    observation: '2Fe + 3Cl₂ —t°→ 2FeCl₃ (khói màu nâu đỏ).'
+  },
+  bai19_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Trong 3 kim loại Na, Fe, Cu khi cho vào nước ở nhiệt độ thường, kim loại nào phản ứng mạnh?',
+    options: ['Cả ba đều phản ứng mạnh.', 'Chỉ có Na phản ứng mạnh với nước, Fe và Cu không phản ứng.', 'Chỉ có Cu phản ứng.'],
+    correct: 1,
+    observation: 'Na hoạt động hóa học mạnh hơn Fe và Cu nên phản ứng được với nước ở nhiệt độ thường.'
+  },
+  bai19_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Cho đinh sắt (Fe) và dây đồng (Cu) vào 2 ống đựng dung dịch HCl thì ống nào sủi bọt khí H₂?',
+    options: ['Chỉ ống chứa đinh sắt (Fe) sủi bọt khí H₂.', 'Chỉ ống chứa dây đồng (Cu).', 'Cả hai ống đều không có hiện tượng.'],
+    correct: 0,
+    observation: 'Fe đứng trước H nên đẩy được H₂ khỏi HCl; Cu đứng sau H nên không phản ứng.'
+  },
+  bai19_tn3: {
+    title: 'Đoán trước kết quả',
+    question: 'Nhúng dây đồng lò xo vào dung dịch AgNO₃ 2% trong suốt thì thấy hiện tượng gì?',
+    options: ['Không có hiện tượng gì.', 'Có lớp bạc (Ag) bám trên dây đồng, dung dịch chuyển sang màu xanh lam.', 'Dung dịch chuyển sang màu đỏ tươi.'],
+    correct: 1,
+    observation: 'Cu + 2AgNO₃ → Cu(NO₃)₂ (xanh lam) + 2Ag (bám ngoài dây đồng) ⇒ Cu > Ag.'
+  },
+  bai30_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Nhỏ vài giọt dung dịch iodine vào 5 mL hồ tinh bột thì dung dịch chuyển sang màu gì?',
+    options: ['Màu xanh tím đặc trưng.', 'Màu đỏ gạch.', 'Không đổi màu.'],
+    correct: 0,
+    observation: 'Hồ tinh bột tác dụng với iodine tạo hợp chất có màu xanh tím đặc trưng.'
+  },
+  bai30_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Sau khi đun cách thủy 2 ống hồ tinh bột (ống 1 có thêm HCl 2 M, ống 2 không có) rồi để nguội và nhỏ iodine, kết quả ra sao?',
+    options: ['Cả hai ống đều hóa xanh tím.', 'Ống (1) không đổi màu do tinh bột đã thủy phân hết; ống (2) hóa xanh tím.', 'Cả hai ống đều mất màu.'],
+    correct: 1,
+    observation: 'Acid HCl xúc tác thủy phân tinh bột khi đun nóng nên ống (1) không còn tinh bột.'
+  },
+  bai31_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đun nóng mạnh lòng trắng trứng (protein) trên ngọn lửa đèn cồn ở ống (3) thì thấy dấu hiệu gì?',
+    options: ['Tan trong suốt như nước.', 'Đông tụ, cháy sém và có mùi khét đặc trưng.', 'Tỏa mùi thơm hoa quả.'],
+    correct: 1,
+    observation: 'Protein bị đông tụ bởi acid/nhiệt và khi bị đốt cháy sẽ có mùi khét đặc trưng.'
+  },
+  vl7_b18: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đẩy nhẹ kim nam châm tự do lệch đi một góc rồi buông tay, kim sẽ dừng lại ở hướng nào?',
+    options: ['Dừng lại ở bất kỳ hướng nào.', 'Tự quay trở về đúng hướng Bắc – Nam.', 'Quay tròn mãi không dừng.'],
+    correct: 1,
+    observation: 'Kim nam châm tự do luôn định hướng theo phương Bắc – Nam.'
+  },
+  vl7_b19_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Đặt dây dẫn AB song song phía trên kim nam châm. Khi đóng công tắc K cho dòng điện chạy qua, kim nam châm sẽ ra sao?',
+    options: ['Đứng yên không đổi.', 'Bị lệch khỏi vị trí song song ban đầu.', 'Quay ngược 180° ngay lập tức.'],
+    correct: 1,
+    observation: 'Dòng điện chạy qua dây dẫn tạo ra từ trường tác dụng lực từ làm lệch kim nam châm.'
+  },
+  vl7_b19_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi rắc đều mạt sắt lên tấm nhựa đặt trên thanh nam châm rồi gõ nhẹ, các mạt sắt sẽ xếp như thế nào?',
+    options: ['Nằm rải rác lộn xộn.', 'Sắp xếp thành các đường cong nối hai cực, dày đặc ở gần hai cực.', 'Dồn hết ra bốn góc tấm nhựa.'],
+    correct: 1,
+    observation: 'Hình ảnh các đường mạt sắt sắp xếp quanh nam châm gọi là từ phổ.'
+  },
+  vl7_b19_tn3: {
+    title: 'Đoán trước kết quả',
+    question: 'Bên ngoài thanh nam châm, đường sức từ có chiều như thế nào?',
+    options: ['Đi ra từ cực Bắc (N) và đi vào cực Nam (S).', 'Đi ra từ cực Nam (S) và đi vào cực Bắc (N).', 'Không có chiều xác định.'],
+    correct: 0,
+    observation: 'Chiều đường sức từ theo chiều từ cực Nam đến cực Bắc của kim nam châm thử: đi ra từ cực Bắc (N), đi vào cực Nam (S).'
+  },
+  vl8_b22: {
+    title: 'Đoán trước kết quả',
+    question: 'Điều kiện để bóng đèn trong mạch điện đơn giản phát sáng là gì?',
+    options: ['Chỉ cần có pin là đèn sáng dù dây bị hở.', 'Mạch điện phải nối kín và công tắc K ở trạng thái đóng.', 'Công tắc K phải mở.'],
+    correct: 1,
+    observation: 'Dòng điện chỉ chạy qua khi mạch điện kín và công tắc đóng.'
+  },
+  vl8_b23_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi đóng công tắc K cho dòng điện 9 V đi qua dây hợp kim Nicrom AB, mảnh giấy vắt trên dây sẽ ra sao?',
+    options: ['Mảnh giấy không đổi.', 'Dây Nicrom nóng đỏ làm cháy đứt mảnh giấy.', 'Mảnh giấy bị ướt.'],
+    correct: 1,
+    observation: 'Dòng điện chạy qua vật dẫn làm vật nóng lên (tác dụng nhiệt).'
+  },
+  vl8_b23_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Nếu đảo ngược hai cực của đèn LED rồi đóng công tắc K thì đèn LED có sáng không?',
+    options: ['Vẫn sáng bình thường.', 'Không sáng vì đèn LED chỉ cho dòng điện đi qua theo một chiều.', 'Sáng mạnh gấp đôi.'],
+    correct: 1,
+    observation: 'Đèn LED chỉ phát sáng khi mắc đúng chiều dòng điện.'
+  },
+  vl8_b23_tn3: {
+    title: 'Đoán trước kết quả',
+    question: 'Cho dòng điện 6 V chạy qua dung dịch CuSO₄ một lúc, ta thấy gì trên thỏi than nối cực âm?',
+    options: ['Có một lớp đồng màu đỏ bám vào thỏi than cực âm.', 'Không có thay đổi gì.', 'Dung dịch biến thành đá.'],
+    correct: 0,
+    observation: 'Dòng điện qua dung dịch muối đồng tách đồng bám vào cực âm (tác dụng hóa học).'
+  },
+  vl8_b24_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi kéo con chạy biến trở làm số chỉ ampe kế tăng lên thì độ sáng của bóng đèn thay đổi thế nào?',
+    options: ['Đèn sáng yếu đi.', 'Đèn sáng mạnh hơn.', 'Độ sáng không đổi.'],
+    correct: 1,
+    observation: 'Cường độ dòng điện I càng lớn thì đèn sáng càng mạnh.'
+  },
+  vl8_b24_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi tăng nguồn pin lần lượt 1,5 V → 3,0 V → 4,5 V thì số chỉ Vôn kế và Ampe kế thay đổi ra sao?',
+    options: ['Cả Vôn kế và Ampe kế đều tăng, đèn sáng hơn.', 'Chỉ Vôn kế tăng, Ampe kế giữ nguyên.', 'Cả hai đều giảm.'],
+    correct: 0,
+    observation: 'Hiệu điện thế càng lớn tạo ra dòng điện có cường độ càng lớn.'
+  },
+  vl9_b11_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Với cùng nguồn 12 V, khi lần lượt thay điện trở từ nhỏ (R₁) sang lớn (R₃) thì bóng đèn thay đổi thế nào?',
+    options: ['Đèn sáng mạnh hơn.', 'Đèn sáng yếu dần vì điện trở cản trở dòng điện mạnh hơn.', 'Đèn tắt hẳn ngay từ R₁.'],
+    correct: 1,
+    observation: 'Điện trở R càng lớn thì dòng điện chạy qua mạch càng nhỏ.'
+  },
+  vl9_b11_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Khi giữ nguyên điện trở R = 6 Ω và tăng hiệu điện thế U từ 3 V lên 6 V rồi 12 V thì cường độ I thay đổi thế nào?',
+    options: ['I tăng tỉ lệ thuận với U (0,5 A → 1,0 A → 2,0 A).', 'I không đổi.', 'I giảm một nửa.'],
+    correct: 0,
+    observation: 'Định luật Ohm: Cường độ dòng điện tỉ lệ thuận với hiệu điện thế U và tỉ lệ nghịch với điện trở R (I = U/R).'
+  },
+  vl9_b12_tn1: {
+    title: 'Đoán trước kết quả',
+    question: 'Trong đoạn mạch mắc nối tiếp hai điện trở, số chỉ của 2 ampe kế A₁ và A₂ ở hai phía mạch sẽ như thế nào?',
+    options: ['Bằng nhau (I = I₁ = I₂).', 'A₁ lớn gấp đôi A₂.', 'A₂ luôn bằng 0.'],
+    correct: 0,
+    observation: 'Trong đoạn mạch nối tiếp, cường độ dòng điện có giá trị như nhau tại mọi điểm: I = I₁ = I₂.'
+  },
+  vl9_b12_tn2: {
+    title: 'Đoán trước kết quả',
+    question: 'Trong đoạn mạch mắc song song R₁ = 10 Ω và R₂ = 6 Ω với nguồn 6 V, dòng điện mạch chính I quan hệ thế nào với I₁ và I₂?',
+    options: ['I = I₁ = I₂.', 'I = I₁ + I₂ (1,60 A = 0,60 A + 1,00 A).', 'I = I₁ - I₂.'],
+    correct: 1,
+    observation: 'Trong đoạn mạch song song, cường độ dòng điện mạch chính bằng tổng các dòng điện mạch rẽ: I = I₁ + I₂.'
   }
 };
 
@@ -1154,6 +1342,160 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Dung dịch Base (kiềm) như NaOH làm Phenolphthalein chuyển từ không màu sang màu hồng đặc trưng.'
+      }
+    ]
+  },
+
+  bai18: {
+    subtitle: 'Bài 18 · Tính chất chung của kim loại (tr.89)',
+    conclusion: 'Kim loại tác dụng với phi kim (như khí chlorine) tạo thành muối: 2Na + Cl₂ —t°→ 2NaCl (trắng) và 2Fe + 3Cl₂ —t°→ 2FeCl₃ (nâu đỏ).',
+    nextAction: { lesson: 'bai19', exp: 'tn1', label: 'Sang Bài 19: Dãy hoạt động hóa học' },
+    questions: [
+      {
+        q: 'Đốt nóng đỏ dây sắt lò xo rồi đưa vào bình khí chlorine (Cl₂) tạo thành sản phẩm nào?',
+        options: ['Muối NaCl màu trắng.', 'Muối FeCl₃ dạng khói nâu đỏ.', 'Khí H₂ không màu.', 'Dung dịch màu xanh lam.'],
+        correct: 1,
+        explain: '2Fe + 3Cl₂ —t°→ 2FeCl₃ (iron(III) chloride màu nâu đỏ).'
+      }
+    ]
+  },
+
+  bai19: {
+    subtitle: 'Bài 19 · Dãy hoạt động hóa học (tr.92–93)',
+    conclusion: 'Từ 3 thí nghiệm đối chứng với H₂O, HCl và AgNO₃, ta rút ra thứ tự mức độ hoạt động hóa học giảm dần: Na, Fe, H, Cu, Ag.',
+    nextAction: { lesson: 'bai23', exp: 'tn1', label: 'Sang Bài 23: Alkane' },
+    questions: [
+      {
+        q: 'Thứ tự mức độ hoạt động hóa học giảm dần rút ra từ 3 thí nghiệm Bài 19 là gì?',
+        options: ['Ag, Cu, H, Fe, Na', 'Na, Fe, H, Cu, Ag', 'Cu, Fe, Na, H, Ag', 'Fe, Na, Cu, Ag, H'],
+        correct: 1,
+        explain: 'Na phản ứng nước > Fe đẩy H₂ khỏi HCl > H > Cu đẩy Ag khỏi AgNO₃ > Ag.'
+      }
+    ]
+  },
+
+  bai30: {
+    subtitle: 'Bài 30 · Tinh bột và cellulose (tr.136)',
+    conclusion: 'Hồ tinh bột tác dụng với iodine cho màu xanh tím đặc trưng. Khi đun nóng với acid HCl, tinh bột bị thủy phân nên không còn tạo màu xanh tím với iodine.',
+    nextAction: { lesson: 'bai31', exp: 'tn1', label: 'Sang Bài 31: Protein' },
+    questions: [
+      {
+        q: 'Vì sao ở TN 2, sau khi đun cách thủy với HCl và nhỏ iodine thì ống nghiệm (1) không xuất hiện màu xanh tím?',
+        options: ['Vì iodine bị bay hơi hết.', 'Vì tinh bột trong ống (1) đã bị thủy phân hết dưới tác dụng của acid HCl và nhiệt.', 'Vì hồ tinh bột không phản ứng với iodine.', 'Vì nước sôi làm hỏng ống nghiệm.'],
+        correct: 1,
+        explain: 'Acid HCl xúc tác cho phản ứng thủy phân tinh bột khi đun nóng nên không còn tinh bột để tạo màu với iodine.'
+      }
+    ]
+  },
+
+  bai31: {
+    subtitle: 'Bài 31 · Protein (tr.139)',
+    conclusion: 'Protein (lòng trắng trứng) bị đông tụ khi gặp acid (HCl) hoặc khi đun nóng nhẹ; khi đốt cháy mạnh có mùi khét đặc trưng.',
+    nextAction: { lesson: 'bai18', exp: 'tn1', label: 'Ôn lại từ Bài 18' },
+    questions: [
+      {
+        q: 'Dấu hiệu đặc trưng giúp nhận biết protein khi đốt cháy trên ngọn lửa đèn cồn là gì?',
+        options: ['Ngọn lửa màu xanh lam, không mùi.', 'Cháy sém và có mùi khét đặc trưng (như tóc cháy).', 'Tạo lớp bạc sáng bóng.', 'Tỏa mùi thơm như quả chín.'],
+        correct: 1,
+        explain: 'Khi bị đốt cháy mạnh, protein bị phân hủy tạo ra mùi khét đặc trưng.'
+      }
+    ]
+  },
+
+  vl7_b18: {
+    subtitle: 'Vật lí 7 · Bài 18: Nam châm',
+    conclusion: 'Kim nam châm đặt tự do trên mũi nhọn khi cân bằng luôn tự định hướng theo phương Bắc – Nam địa lí.',
+    nextAction: { lesson: 'vl7_b19', exp: 'tn1', label: 'Sang Bài 19: Từ trường' },
+    questions: [
+      {
+        q: 'Khi đẩy nhẹ kim nam châm tự do lệch đi rồi buông tay, lúc đứng yên kim sẽ chỉ theo hướng nào?',
+        options: ['Hướng Đông – Tây.', 'Hướng Bắc – Nam.', 'Một hướng ngẫu nhiên tùy lực đẩy.', 'Đứng yên tại chỗ bị đẩy.'],
+        correct: 1,
+        explain: 'Do tác dụng từ trường Trái Đất, kim nam châm tự do luôn chỉ theo hướng Bắc – Nam.'
+      }
+    ]
+  },
+
+  vl7_b19: {
+    subtitle: 'Vật lí 7 · Bài 19: Từ trường, Từ phổ & Đường sức từ',
+    conclusion: 'Xung quanh dòng điện và nam châm có từ trường. Bên ngoài thanh nam châm, đường sức từ đi ra từ cực Bắc (N) và đi vào cực Nam (S).',
+    nextAction: { lesson: 'vl8_b22', exp: 'tn1', label: 'Sang Vật lí 8 · Bài 22' },
+    questions: [
+      {
+        q: 'Ở bên ngoài một thanh nam châm thẳng, các đường sức từ có chiều như thế nào?',
+        options: ['Đi ra từ cực Nam (S), đi vào cực Bắc (N).', 'Đi ra từ cực Bắc (N), đi vào cực Nam (S).', 'Song song không cắt vào hai cực.', 'Luôn hướng thẳng lên trên.'],
+        correct: 1,
+        explain: 'Quy ước chiều đường sức từ theo chiều từ cực Nam đến cực Bắc của kim nam châm thử: đi ra cực Bắc (N) và đi vào cực Nam (S).'
+      }
+    ]
+  },
+
+  vl8_b22: {
+    subtitle: 'Vật lí 8 · Bài 22: Mạch điện đơn giản',
+    conclusion: 'Một mạch điện đơn giản gồm nguồn điện (pin), thiết bị tiêu thụ (bóng đèn), công tắc và dây nối. Đèn chỉ sáng khi mạch kín và công tắc đóng.',
+    nextAction: { lesson: 'vl8_b23', exp: 'tn1', label: 'Sang Bài 23: Tác dụng dòng điện' },
+    questions: [
+      {
+        q: 'Trong mạch điện đơn giản gồm pin, bóng đèn và công tắc, khi nào bóng đèn phát sáng?',
+        options: ['Khi dây nối bị hở.', 'Khi mạch điện kín và công tắc đang đóng.', 'Khi công tắc đang mở.', 'Khi tháo pin ra khỏi mạch.'],
+        correct: 1,
+        explain: 'Dòng điện chỉ chạy qua mạch kín khi công tắc đóng.'
+      }
+    ]
+  },
+
+  vl8_b23: {
+    subtitle: 'Vật lí 8 · Bài 23: Tác dụng của dòng điện',
+    conclusion: 'Dòng điện có tác dụng nhiệt (nóng dây Nicrom), tác dụng phát sáng (đèn LED chỉ sáng 1 chiều) và tác dụng hóa học (mạ đồng lên cực âm trong dung dịch CuSO₄).',
+    nextAction: { lesson: 'vl8_b24', exp: 'tn1', label: 'Sang Bài 24: I và U' },
+    questions: [
+      {
+        q: 'Khi cho dòng điện một chiều chạy qua dung dịch CuSO₄, lớp đồng màu đỏ bám vào điện cực nào?',
+        options: ['Thỏi than nối với cực âm của nguồn điện.', 'Thỏi than nối với cực dương của nguồn điện.', 'Không bám vào cực nào.', 'Bám lên vỏ bóng đèn.'],
+        correct: 0,
+        explain: 'Tác dụng hóa học của dòng điện tách kim loại đồng (Cu) bám vào thỏi than nối với cực âm.'
+      }
+    ]
+  },
+
+  vl8_b24: {
+    subtitle: 'Vật lí 8 · Bài 24: Cường độ dòng điện và Hiệu điện thế',
+    conclusion: 'Cường độ dòng điện I (đo bằng Ampe kế, đơn vị A) càng lớn thì đèn càng sáng. Hiệu điện thế U (đo bằng Vôn kế, đơn vị V) càng lớn thì tạo ra dòng điện càng mạnh.',
+    nextAction: { lesson: 'vl9_b11', exp: 'tn1', label: 'Sang Vật lí 9 · Bài 11' },
+    questions: [
+      {
+        q: 'Để đo cường độ dòng điện và hiệu điện thế, ta dùng lần lượt hai dụng cụ nào?',
+        options: ['Vôn kế và Nhiệt kế.', 'Ampe kế và Vôn kế.', 'Cân điện tử và Ampe kế.', 'Vôn kế và Thước đo.'],
+        correct: 1,
+        explain: 'Ampe kế (A) đo cường độ dòng điện I; Vôn kế (V) đo hiệu điện thế U.'
+      }
+    ]
+  },
+
+  vl9_b11: {
+    subtitle: 'Vật lí 9 · Bài 11: Điện trở & Định luật Ohm',
+    conclusion: 'Điện trở R đặc trưng cho sự cản trở dòng điện (đơn vị Ω). Định luật Ohm: Cường độ dòng điện chạy qua dây dẫn tỉ lệ thuận với hiệu điện thế U và tỉ lệ nghịch với điện trở R (I = U / R).',
+    nextAction: { lesson: 'vl9_b12', exp: 'tn1', label: 'Sang Bài 12: Mạch nối tiếp, song song' },
+    questions: [
+      {
+        q: 'Theo kết quả Bảng 11.2 với điện trở R = 6 Ω, khi hiệu điện thế U = 9 V thì cường độ dòng điện I bằng bao nhiêu?',
+        options: ['0,5 A', '1,0 A', '1,5 A', '2,0 A'],
+        correct: 2,
+        explain: 'Áp dụng định luật Ohm: I = U / R = 9 / 6 = 1,5 A.'
+      }
+    ]
+  },
+
+  vl9_b12: {
+    subtitle: 'Vật lí 9 · Bài 12: Đoạn mạch nối tiếp & song song',
+    conclusion: 'Đoạn mạch nối tiếp: I = I₁ = I₂. Đoạn mạch song song: I = I₁ + I₂ (như 1,60 A = 0,60 A + 1,00 A).',
+    nextAction: { lesson: 'vl7_b18', exp: 'tn1', label: 'Ôn lại Vật lí từ Lớp 7' },
+    questions: [
+      {
+        q: 'Trong thí nghiệm đoạn mạch song song (U = 6 V, R₁ = 10 Ω, R₂ = 6 Ω), cường độ dòng điện mạch chính I bằng bao nhiêu?',
+        options: ['0,60 A', '1,00 A', '1,60 A', '0,40 A'],
+        correct: 2,
+        explain: 'I₁ = 6/10 = 0,60 A; I₂ = 6/6 = 1,00 A ⇒ I = I₁ + I₂ = 1,60 A.'
       }
     ]
   }

@@ -328,38 +328,65 @@ const LabARCamera = {
     return Math.acos(cos) * (180 / Math.PI);
   },
 
-  // Tier 1: Modern GPU-Accelerated MediaPipe Tasks Vision HandLandmarker
-  async loadTasksVisionHandLandmarker(timeoutMs = 7500) {
+  // Tier 1: Local Offline-First GPU-Accelerated MediaPipe Tasks Vision HandLandmarker
+  async loadTasksVisionHandLandmarker(timeoutMs = 8500) {
     if (this.handLandmarker) return true;
     const loadPromise = (async () => {
-      const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
-      const { FilesetResolver, HandLandmarker } = visionMod;
-      const fileset = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-      );
-      const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+      const localBundle = new URL('./assets/mediapipe/vision_bundle.mjs', window.location.href).href;
+      const localWasm = new URL('./assets/mediapipe/wasm', window.location.href).href;
+      const localModel = new URL('./assets/mediapipe/hand_landmarker.task', window.location.href).href;
+      const cdnBundle = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+      const cdnWasm = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+      const cdnModel = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+      let visionMod;
+      let wasmBase = localWasm;
+      let modelUrl = localModel;
       try {
-        this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+        visionMod = await import(localBundle);
+      } catch (_) {
+        visionMod = await import(cdnBundle);
+        wasmBase = cdnWasm;
+        modelUrl = cdnModel;
+      }
+
+      const { FilesetResolver, HandLandmarker } = visionMod;
+      let fileset;
+      try {
+        fileset = await FilesetResolver.forVisionTasks(wasmBase);
+      } catch (_) {
+        fileset = await FilesetResolver.forVisionTasks(cdnWasm);
+        modelUrl = cdnModel;
+      }
+
+      const createWithDelegate = async (delegate, mUrl) => {
+        return HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: mUrl, delegate },
           runningMode: 'VIDEO',
           numHands: 1,
-          minHandDetectionConfidence: 0.58,
-          minHandPresenceConfidence: 0.58,
+          minHandDetectionConfidence: delegate === 'GPU' ? 0.58 : 0.60,
+          minHandPresenceConfidence: delegate === 'GPU' ? 0.58 : 0.60,
           minTrackingConfidence: 0.55
         });
+      };
+
+      try {
+        this.handLandmarker = await createWithDelegate('GPU', modelUrl);
         this.taskDelegate = 'GPU';
         return true;
-      } catch (gpuErr) {
-        this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
-          runningMode: 'VIDEO',
-          numHands: 1,
-          minHandDetectionConfidence: 0.60,
-          minHandPresenceConfidence: 0.60,
-          minTrackingConfidence: 0.55
-        });
-        this.taskDelegate = 'CPU';
-        return true;
+      } catch (_) {
+        try {
+          this.handLandmarker = await createWithDelegate('CPU', modelUrl);
+          this.taskDelegate = 'CPU';
+          return true;
+        } catch (__) {
+          if (modelUrl !== cdnModel) {
+            this.handLandmarker = await createWithDelegate('GPU', cdnModel).catch(() => createWithDelegate('CPU', cdnModel));
+            this.taskDelegate = 'GPU';
+            return true;
+          }
+          return false;
+        }
       }
     })();
 

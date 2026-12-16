@@ -10,16 +10,10 @@ const LabAudio = {
   bgmEnabled: true,
   bgmVolume: 0.03,
   bgmAudio: null,
-  bgmIndex: 1,
+  bgmIndex: 0,
   bgmTracks: [
-    { title: 'música noturna', artist: 'ShibayanRecords', src: 'assets/bgm/musica_noturna.mp3' },
-    { title: 'ふじやま、登るけぇのぉ', artist: 'ShibayanRecords', src: 'assets/bgm/fujiyama.mp3' },
-    { title: 'さかさまバブル', artist: 'ShibayanRecords', src: 'assets/bgm/sakasama_bubble.mp3' },
-    { title: 'First note', artist: 'ShibayanRecords', src: 'assets/bgm/first_note.mp3' },
-    { title: 'sunset chant', artist: 'ShibayanRecords feat. 3L', src: 'assets/bgm/sunset_chant.mp3' },
-    { title: 'I Wish That I Could Fall', artist: 'Instrumental', src: 'assets/bgm/i_wish_that_i_could_fall.mp3' },
-    { title: 'Border of a Wood', artist: 'Daniel · Lo-fi', src: 'assets/bgm/border_of_a_wood.mp3' },
-    { title: 'Time Flies', artist: 'Daniel · Lo-fi', src: 'assets/bgm/time_flies.mp3' }
+    { title: 'Border of a Wood', artist: 'Daniel · Lo-fi không lời', src: 'assets/bgm/border_of_a_wood.mp3' },
+    { title: 'Time Flies', artist: 'Daniel · Lo-fi không lời', src: 'assets/bgm/time_flies.mp3' }
   ],
   onBgmChange: null,
   onBgmTime: null,

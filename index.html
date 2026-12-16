@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AR LAB – Phòng Thí Nghiệm Hóa Học Ảo THCS</title>
-  <meta name="description" content="AR LAB — Phòng thí nghiệm Khoa học tự nhiên &amp; Hóa học ảo THCS (Lớp 6–9) bám sát sách Kết nối tri thức với cuộc sống." />
-  <meta property="og:title" content="AR LAB – Phòng Thí Nghiệm Hóa Học Ảo THCS" />
-  <meta property="og:description" content="Thực hành thí nghiệm Hóa học an toàn, dễ hiểu cho học sinh THCS với hướng dẫn từng bước và phiếu kết quả học tập." />
+  <title>AR LAB – Hỗ Trợ Thực Hành Hóa Học &amp; Vật Lí THCS</title>
+  <meta name="description" content="AR LAB — Phần mềm hỗ trợ học sinh THCS thực hành thí nghiệm Hóa học &amp; Vật lí bám sát sách Khoa học tự nhiên Kết nối tri thức." />
+  <meta property="og:title" content="AR LAB – Hỗ Trợ Thực Hành Hóa Học &amp; Vật Lí THCS" />
+  <meta property="og:description" content="Công cụ hỗ trợ học sinh THCS ôn tập và thực hành thí nghiệm Hóa học, Vật lí an toàn, dễ hiểu." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://buixuantrung69420-alt.github.io/sinholab/" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
@@ -210,8 +210,8 @@
       <svg id="miniBgmIconPause" class="hidden" width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
     </button>
     <div class="mini-player-info" onclick="openMusicPlayerModal()" title="Mở trình phát nhạc nền">
-      <span id="miniBgmTitle" class="mini-player-title">ふじやま、登るけぇのぉ</span>
-      <span id="miniBgmSub" class="mini-player-sub">2/8 · ShibayanRecords</span>
+      <span id="miniBgmTitle" class="mini-player-title">Border of a Wood</span>
+      <span id="miniBgmSub" class="mini-player-sub">1/2 · Daniel · Lo-fi không lời</span>
     </div>
     <div class="mini-player-nav">
       <button onclick="prevBgmTrack()" class="mini-player-navbtn btn-press" title="Bài trước" aria-label="Bài trước">
@@ -480,8 +480,8 @@
           <span style="font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);">Đang chọn</span>
           <span id="musicModalLicenseBadge" class="badge-pill badge-sky">Nhạc nền</span>
         </div>
-        <div id="musicModalTitle" style="font-size:1.05rem;font-weight:800;line-height:1.28;margin-top:2px;">ふじやま、登るけぇのぉ</div>
-        <div id="musicModalArtist" style="font-size:0.8rem;color:var(--text-secondary);">ShibayanRecords</div>
+        <div id="musicModalTitle" style="font-size:1.05rem;font-weight:800;line-height:1.28;margin-top:2px;">Border of a Wood</div>
+        <div id="musicModalArtist" style="font-size:0.8rem;color:var(--text-secondary);">Daniel · Lo-fi không lời</div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
           <span id="musicTimeCur" style="font-size:0.72rem;font-weight:700;color:var(--text-muted);font-variant-numeric:tabular-nums;">0:00</span>
           <input id="musicSeekRange" type="range" min="0" max="100" step="1" value="0" oninput="seekBgmProgress(this.value)" class="lg-range" style="flex:1;" />
@@ -736,32 +736,31 @@
 
       <!-- Credits Trigger (1-tap reveal for judges & students) -->
       <div style="display:flex;flex-direction:column;align-items:center;padding-top:4px;">
-        <button id="creditsSecretBtn" onclick="handleCreditsIconTap()" class="credits-btn btn-press" title="Chạm để xem thông tin dự án &amp; Credits">
-          <img src="gumi%20falling.gif" loading="lazy" alt="SinHoLab Mascot" style="width:44px;height:44px;object-fit:contain;border-radius:10px;pointer-events:none;" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" />
-          <span class="hidden" style="color:var(--emerald);pointer-events:none;">
-            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M9 10h.01M15 10h.01"></path>
-              <path d="M9.5 15a3.5 3.5 0 0 0 5 0"></path>
+        <button id="creditsSecretBtn" onclick="handleCreditsIconTap()" class="credits-btn btn-press" title="Chạm để xem thông tin dự án">
+          <span style="color:var(--accent);pointer-events:none;display:inline-flex;align-items:center;justify-content:center;">
+            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M9 3h6"></path>
+              <path d="M10 3v6.5L5.2 18a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 9.5V3"></path>
+              <path d="M8.5 14h7"></path>
             </svg>
           </span>
         </button>
-        <span style="margin-top:4px;font-size:0.73rem;font-weight:600;color:var(--text-muted);">Chạm để xem thông tin dự án &amp; Credits</span>
+        <span style="margin-top:4px;font-size:0.73rem;font-weight:600;color:var(--text-muted);">Chạm để xem thông tin dự án</span>
 
         <div id="creditsRevealBox" class="hidden glass-card" style="width:100%;margin-top:12px;padding:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-            <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);">Credits</span>
-            <span class="badge-pill badge-sky">v2.3</span>
+            <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);">Thông tin dự án</span>
+            <span class="badge-pill badge-sky">v3.0</span>
           </div>
           <div style="font-size:0.82rem;line-height:1.58;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;">
-            <div><strong>AR LAB</strong> – Phòng Thí Nghiệm Khoa Học Tự Nhiên &amp; Hóa Học Ảo dành cho học sinh THCS</div>
+            <div><strong>AR LAB</strong> – Phần mềm hỗ trợ học sinh THCS thực hành thí nghiệm Hóa học &amp; Vật lí (bổ trợ cho thí nghiệm thật trên lớp).</div>
             <div><strong>Đơn vị:</strong> Trường TH&amp;THCS Sìn Hồ · Năm học 2026–2027</div>
             <div><strong>Dự án tham dự:</strong> Cuộc thi Khoa học Kĩ thuật (KHKT) dành cho học sinh trung học.</div>
             <div><strong>Giáo viên hướng dẫn:</strong> Thầy Nguyễn Ngọc Hiếu</div>
             <div><strong>Học sinh thực hiện:</strong> Phạm Gia Bảo (Lớp 9A1), Bùi Xuân Trung (Lớp 9A1)</div>
-            <div><strong>Tài liệu tham khảo:</strong> Chương trình GDPT 2018 — SGK Khoa học tự nhiên 9 (Kết nối tri thức với cuộc sống).</div>
-            <div><strong>Công nghệ &amp; Thư viện:</strong> HTML5 Canvas 2D, Web Audio API, MediaPipe Hands (Google) hỗ trợ điều khiển qua camera.</div>
-            <div><strong>Âm thanh &amp; Nhạc nền:</strong> Hiệu ứng thí nghiệm nguồn mở CC0 (Freesound); nhạc nền sử dụng các bản nhạc từ <strong>ShibayanRecords</strong> (<em>TOHO BOSSA NOVA 9</em>, nhạc gốc: ZUN, vocal: 3L), <em>I Wish That I Could Fall (Instrumental)</em> và nhạc lo-fi không lời (<em>Border of a Wood</em>, <em>Time Flies</em> – Daniel) phục vụ mục đích giáo dục, phi thương mại.</div>
+            <div><strong>Tài liệu tham khảo:</strong> SGK Khoa học tự nhiên 7, 8, 9 (Chương trình GDPT 2018 — Kết nối tri thức với cuộc sống).</div>
+            <div><strong>Công nghệ:</strong> Chạy trực tiếp trên trình duyệt (HTML5, âm thanh Web Audio, nhận diện tay AR Cam offline tích hợp sẵn).</div>
+            <div><strong>Âm thanh &amp; Nhạc nền:</strong> Hiệu ứng thí nghiệm nguồn mở CC0 (Freesound) và nhạc không lời nhẹ nhàng phục vụ học tập, phi thương mại.</div>
           </div>
         </div>
       </div>
@@ -837,7 +836,7 @@
           <img src="assets/favicon.svg" alt="" style="width:34px;height:34px;border-radius:10px;flex-shrink:0;" />
           <div style="min-width:0;">
             <div class="brand-wordmark" style="font-size:1.15rem;">AR LAB</div>
-            <div style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Dành cho học sinh THCS</div>
+            <div style="font-size:0.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Hỗ trợ học tập Hóa học &amp; Vật lí THCS</div>
           </div>
         </div>
         <button onclick="toggleSidebar(false)" class="icon-close-btn btn-press" title="Đóng" aria-label="Đóng">
@@ -847,7 +846,14 @@
           </svg>
         </button>
       </div>
+      <div id="subjectSwitcher" class="seg-group" style="grid-template-columns:1fr 1fr;padding:4px;" role="tablist" aria-label="Chọn phân môn">
+        <button id="subChemBtn" onclick="selectSubject('chem')" class="seg-choice active" role="tab" aria-selected="true" style="padding:7px 8px;font-size:0.82rem;font-weight:700;">Hóa học</button>
+        <button id="subPhysBtn" onclick="selectSubject('phys')" class="seg-choice" role="tab" aria-selected="false" style="padding:7px 8px;font-size:0.82rem;font-weight:700;">Vật lí</button>
+      </div>
       <div id="gradeSwitcher" class="seg-group seg-group-4" style="padding:4px;" role="tablist" aria-label="Chọn khối lớp"></div>
+      <div style="font-size:0.72rem;color:var(--text-muted);line-height:1.4;padding:2px 2px 0;">
+        Công cụ hỗ trợ học sinh chuẩn bị &amp; ôn tập, không thay thế thí nghiệm thật trên lớp.
+      </div>
     </div>
     <div id="sidebarList" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px;"></div>
   </aside>
@@ -965,6 +971,10 @@
   <script defer src="js/labs-bai26.js"></script>
   <script defer src="js/labs-bai27.js"></script>
   <script defer src="js/labs-bai29.js"></script>
+  <script defer src="js/labs-chem9-extra.js"></script>
+  <script defer src="js/labs-phys7.js"></script>
+  <script defer src="js/labs-phys8.js"></script>
+  <script defer src="js/labs-phys9.js"></script>
   <script defer src="js/ar-camera.js"></script>
   <script defer src="js/app.js"></script>
 </body>

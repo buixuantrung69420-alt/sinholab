@@ -18,7 +18,15 @@ function createDefaultUnlocked() {
     b24_burn: false, b24_bromine: false,
     b26_blueFlame: false, b26_exothermic: false, b26_naReaction: false, b26_h2Pop: false,
     b27_litmus: false, b27_mg: false, b27_cuo: false, b27_naoh: false, b27_caco3: false, b27_ester: false,
-    b29_tollens: false, b29_silver: false, b29_compare: false
+    b29_tollens: false, b29_silver: false, b29_compare: false,
+    b18_naCl2: false, b18_feCl2: false,
+    b19_water: false, b19_acid: false, b19_salt: false,
+    b30_iodine: false, b30_hydrolysis: false,
+    b31_protein: false,
+    vl7_b18_compass: false, vl7_b19_oersted: false, vl7_b19_spectrum: false, vl7_b19_lines: false,
+    vl8_b22_circuit: false, vl8_b23_heat: false, vl8_b23_led: false, vl8_b23_chem: false,
+    vl8_b24_current: false, vl8_b24_voltage: false,
+    vl9_b11_resistor: false, vl9_b11_ohm: false, vl9_b12_series: false, vl9_b12_parallel: false
   };
 }
 
@@ -45,6 +53,7 @@ const app = {
   incidentLocked: false,
   creditsTaps: 0,
   creditsUnlocked: false,
+  activeSubject: 'chem',
   activeGrade: 9,
   activeWipLessonId: null,
   activeLessonId: 'bai26',
@@ -102,10 +111,21 @@ function getActiveLabModule() {
   if (app.activeLessonId.startsWith('k6_')) return LabK6;
   if (app.activeLessonId.startsWith('k7_')) return LabK7;
   if (app.activeLessonId.startsWith('k8_')) return LabK8;
+  if (app.activeLessonId === 'bai18') return LabBai18;
+  if (app.activeLessonId === 'bai19') return LabBai19;
   if (app.activeLessonId === 'bai23') return LabBai23;
   if (app.activeLessonId === 'bai24') return LabBai24;
   if (app.activeLessonId === 'bai27') return LabBai27;
   if (app.activeLessonId === 'bai29') return LabBai29;
+  if (app.activeLessonId === 'bai30') return LabBai30;
+  if (app.activeLessonId === 'bai31') return LabBai31;
+  if (app.activeLessonId === 'vl7_b18') return LabVL7B18;
+  if (app.activeLessonId === 'vl7_b19') return LabVL7B19;
+  if (app.activeLessonId === 'vl8_b22') return LabVL8B22;
+  if (app.activeLessonId === 'vl8_b23') return LabVL8B23;
+  if (app.activeLessonId === 'vl8_b24') return LabVL8B24;
+  if (app.activeLessonId === 'vl9_b11') return LabVL9B11;
+  if (app.activeLessonId === 'vl9_b12') return LabVL9B12;
   return LabBai26;
 }
 
@@ -140,11 +160,22 @@ function isExpDoneById(lessonId, expId) {
   if (lessonId.startsWith('k6_')) return LabK6.isCompleted(expId, app.unlocked, lessonId);
   if (lessonId.startsWith('k7_')) return LabK7.isCompleted(expId, app.unlocked, lessonId);
   if (lessonId.startsWith('k8_')) return LabK8.isCompleted(expId, app.unlocked, lessonId);
+  if (lessonId === 'bai18') return LabBai18.isCompleted(expId, app.unlocked);
+  if (lessonId === 'bai19') return LabBai19.isCompleted(expId, app.unlocked);
   if (lessonId === 'bai23') return LabBai23.isCompleted(expId, app.unlocked);
   if (lessonId === 'bai24') return LabBai24.isCompleted(expId, app.unlocked);
   if (lessonId === 'bai26') return LabBai26.isCompleted(expId, app.unlocked);
   if (lessonId === 'bai27') return LabBai27.isTabDone(expId, app.unlocked);
   if (lessonId === 'bai29') return LabBai29.isCompleted(expId, app.unlocked);
+  if (lessonId === 'bai30') return LabBai30.isCompleted(expId, app.unlocked);
+  if (lessonId === 'bai31') return LabBai31.isCompleted(expId, app.unlocked);
+  if (lessonId === 'vl7_b18') return LabVL7B18.isCompleted(expId, app.unlocked);
+  if (lessonId === 'vl7_b19') return LabVL7B19.isCompleted(expId, app.unlocked);
+  if (lessonId === 'vl8_b22') return LabVL8B22.isCompleted(expId, app.unlocked);
+  if (lessonId === 'vl8_b23') return LabVL8B23.isCompleted(expId, app.unlocked);
+  if (lessonId === 'vl8_b24') return LabVL8B24.isCompleted(expId, app.unlocked);
+  if (lessonId === 'vl9_b11') return LabVL9B11.isCompleted(expId, app.unlocked);
+  if (lessonId === 'vl9_b12') return LabVL9B12.isCompleted(expId, app.unlocked);
   return false;
 }
 
@@ -345,6 +376,17 @@ function resetAllLearningData() {
   LabBai26.init();
   LabBai27.init();
   LabBai29.init();
+  LabBai18.init();
+  LabBai19.init();
+  LabBai30.init();
+  LabBai31.init();
+  LabVL7B18.init();
+  LabVL7B19.init();
+  LabVL8B22.init();
+  LabVL8B23.init();
+  LabVL8B24.init();
+  LabVL9B11.init();
+  LabVL9B12.init();
   if (app.activeLessonId === 'bai26' && app.activeExp === 'tn2') {
     app.activeExp = 'tn1';
   }
@@ -940,20 +982,54 @@ function updateStageVisibility() {
   }
 }
 
+function renderSubjectSwitcher() {
+  const cBtn = document.getElementById('subChemBtn');
+  const pBtn = document.getElementById('subPhysBtn');
+  if (cBtn) {
+    cBtn.classList.toggle('active', app.activeSubject === 'chem');
+    cBtn.setAttribute('aria-selected', app.activeSubject === 'chem' ? 'true' : 'false');
+  }
+  if (pBtn) {
+    pBtn.classList.toggle('active', app.activeSubject === 'phys');
+    pBtn.setAttribute('aria-selected', app.activeSubject === 'phys' ? 'true' : 'false');
+  }
+}
+
+function selectSubject(subject) {
+  if (subject !== 'chem' && subject !== 'phys') return;
+  LabAudio.playGlassClick();
+  app.activeSubject = subject;
+  app.activeWipLessonId = null;
+  if (subject === 'phys' && app.activeGrade === 6) app.activeGrade = 7;
+
+  const firstReady = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === subject && (l.grade || 9) === app.activeGrade && l.status === 'ready')
+    || CURRICULUM.labLessons.find(l => (l.subject || 'chem') === subject && l.status === 'ready');
+  if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
+    app.activeGrade = firstReady.grade || 9;
+    switchExperiment(firstReady.id, firstReady.experiments[0].id);
+    return;
+  }
+  renderSubjectSwitcher();
+  renderGradeSwitcher();
+  renderSidebar();
+  renderTopChrome();
+}
+
 function selectGrade(grade) {
   LabAudio.playGlassClick();
   app.activeGrade = grade;
   app.activeWipLessonId = null;
 
   const curLesson = CURRICULUM.labLessons.find(l => l.id === app.activeLessonId);
-  if (!curLesson || (curLesson.grade || 9) !== grade || curLesson.status !== 'ready') {
-    const firstReady = CURRICULUM.labLessons.find(l => (l.grade || 9) === grade && l.status === 'ready');
+  if (!curLesson || (curLesson.grade || 9) !== grade || (curLesson.subject || 'chem') !== app.activeSubject || curLesson.status !== 'ready') {
+    const firstReady = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === grade && l.status === 'ready');
     if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
       switchExperiment(firstReady.id, firstReady.experiments[0].id);
       return;
     }
   }
 
+  renderSubjectSwitcher();
   renderGradeSwitcher();
   renderSidebar();
   renderTopChrome();
@@ -998,9 +1074,14 @@ function returnToReadyLab() {
 }
 
 function renderGradeSwitcher() {
+  renderSubjectSwitcher();
   const el = document.getElementById('gradeSwitcher');
   if (!el) return;
-  el.innerHTML = CURRICULUM.grades.map(g => `
+  const grades = app.activeSubject === 'phys'
+    ? CURRICULUM.grades.filter(g => g.grade >= 7)
+    : CURRICULUM.grades;
+  el.style.gridTemplateColumns = `repeat(${grades.length}, 1fr)`;
+  el.innerHTML = grades.map(g => `
     <button role="tab" aria-selected="${app.activeGrade === g.grade}" onclick="selectGrade(${g.grade})"
       class="seg-choice btn-press ${app.activeGrade === g.grade ? 'active' : ''}"
       style="padding:7px 4px;font-size:0.78rem;">
@@ -1079,6 +1160,7 @@ function switchExperiment(lessonId, expId, triggerEl) {
   particles = [];
 
   const targetLesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
+  app.activeSubject = targetLesson ? (targetLesson.subject || 'chem') : 'chem';
   app.activeGrade = targetLesson ? (targetLesson.grade || 9) : 9;
   app.activeWipLessonId = null;
   app.activeLessonId = lessonId;
@@ -1240,9 +1322,10 @@ function renderSidebar() {
   const list = document.getElementById('sidebarList');
   if (!list) return;
 
-  const gradeLessons = CURRICULUM.labLessons.filter(l => (l.grade || 9) === app.activeGrade);
+  const gradeLessons = CURRICULUM.labLessons.filter(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === app.activeGrade);
   const readyLessons = gradeLessons.filter(l => l.status === 'ready');
   const wipLessons = gradeLessons.filter(l => l.status !== 'ready');
+  const subjectLabel = app.activeSubject === 'phys' ? 'Vật lí' : 'Hóa học';
 
   let gradeDone = 0, gradeTotal = 0;
   readyLessons.forEach(l => {
@@ -1268,7 +1351,7 @@ function renderSidebar() {
     </div>
 
     <div>
-      <p class="sidebar-section-label">Thí nghiệm sẵn sàng (${readyLessons.length} bài · KHTN ${app.activeGrade})</p>
+      <p class="sidebar-section-label">Thí nghiệm ${subjectLabel} (${readyLessons.length} bài · Lớp ${app.activeGrade})</p>
       <div style="display:flex;flex-direction:column;gap:9px;">`;
 
   readyLessons.forEach(l => {
@@ -1335,7 +1418,9 @@ function renderSidebar() {
       </details>`;
   }
 
-  const gradeTheory = CURRICULUM.theoryLessons.filter(item => (item.grade || 9) === app.activeGrade);
+  const gradeTheory = app.activeSubject === 'chem'
+    ? CURRICULUM.theoryLessons.filter(item => (item.grade || 9) === app.activeGrade)
+    : [];
   if (gradeTheory.length > 0) {
     html += `
       <details class="glass-card" style="padding:12px 13px;">
@@ -2584,11 +2669,22 @@ function teacherFastTrackCurrentExp(ev) {
     k8_puhh: { tn1: ['k8_fes'] },
     k8_xuctac: { tn1: ['k8_mno2'] },
     k8_acidbase: { tn1: ['k8_indicator'] },
+    bai18: { tn1: ['b18_naCl2'], tn2: ['b18_feCl2'] },
+    bai19: { tn1: ['b19_water'], tn2: ['b19_acid'], tn3: ['b19_salt'] },
     bai23: { tn1: ['b23_waterMist', 'b23_co2Turbid'] },
     bai24: { tn1: ['b24_burn'], tn2: ['b24_bromine'] },
     bai26: { tn1: ['b26_blueFlame', 'b26_exothermic'], tn2: ['b26_naReaction', 'b26_h2Pop'] },
     bai27: { t1: ['b27_litmus'], t2: ['b27_mg'], t3: ['b27_cuo'], t4: ['b27_naoh'], t5: ['b27_caco3'], t6: ['b27_ester'] },
-    bai29: { t1: ['b29_tollens', 'b29_silver'], t2: ['b29_compare'] }
+    bai29: { t1: ['b29_tollens', 'b29_silver'], t2: ['b29_compare'] },
+    bai30: { tn1: ['b30_iodine'], tn2: ['b30_hydrolysis'] },
+    bai31: { tn1: ['b31_protein'] },
+    vl7_b18: { tn1: ['vl7_b18_compass'] },
+    vl7_b19: { tn1: ['vl7_b19_oersted'], tn2: ['vl7_b19_spectrum'], tn3: ['vl7_b19_lines'] },
+    vl8_b22: { tn1: ['vl8_b22_circuit'] },
+    vl8_b23: { tn1: ['vl8_b23_heat'], tn2: ['vl8_b23_led'], tn3: ['vl8_b23_chem'] },
+    vl8_b24: { tn1: ['vl8_b24_current'], tn2: ['vl8_b24_voltage'] },
+    vl9_b11: { tn1: ['vl9_b11_resistor'], tn2: ['vl9_b11_ohm'] },
+    vl9_b12: { tn1: ['vl9_b12_series'], tn2: ['vl9_b12_parallel'] }
   };
   const keys = map[app.activeLessonId]?.[app.activeExp] || [];
   keys.forEach(k => { app.unlocked[k] = true; });
@@ -3001,6 +3097,17 @@ function bootstrapApp() {
     LabBai26.init();
     LabBai27.init();
     LabBai29.init();
+    LabBai18.init();
+    LabBai19.init();
+    LabBai30.init();
+    LabBai31.init();
+    LabVL7B18.init();
+    LabVL7B19.init();
+    LabVL8B22.init();
+    LabVL8B23.init();
+    LabVL8B24.init();
+    LabVL9B11.init();
+    LabVL9B12.init();
 
     renderGradeSwitcher();
     renderTopChrome();
