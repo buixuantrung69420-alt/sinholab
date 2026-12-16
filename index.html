@@ -113,6 +113,14 @@
       <p id="hintText" class="hint-text"></p>
     </div>
     <div class="hint-actions">
+      <button id="expIntroBtn" onclick="openExpIntroModal(true)" class="secondary-cta btn-press" style="padding:7px 11px;font-size:0.78rem;gap:5px;border:1px solid var(--surface-border);" title="Xem mục tiêu, nội dung và điều cần rút ra của thí nghiệm">
+        <svg width="13" height="13" fill="none" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"></circle>
+          <circle cx="12" cy="12" r="6"></circle>
+          <circle cx="12" cy="12" r="2"></circle>
+        </svg>
+        <span>Mục tiêu</span>
+      </button>
       <button id="poeInlineBtn" onclick="openPoeModal()" class="secondary-cta btn-press" style="padding:7px 11px;font-size:0.78rem;gap:5px;border:1px solid var(--surface-border);" title="Đoán xem điều gì sẽ xảy ra trước khi làm thí nghiệm">
         <svg width="13" height="13" fill="none" stroke="var(--amber)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
           <path d="M9 18h6"></path>
@@ -355,6 +363,33 @@
         <span class="cc-chev">›</span>
       </button>
     </div>
+  </div>
+
+  <!-- ==================== EXPERIMENT INTRO / GOAL GUIDE MODAL ==================== -->
+  <div id="expIntroBackdrop" onclick="closeExpIntroModal()" class="backdrop hidden no-print"></div>
+  <div id="expIntroModal" class="hidden glass-strong squircle modal-box modal-wide no-print" role="dialog" aria-label="Mục tiêu thí nghiệm">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <span class="banner-icon" style="background:var(--accent-soft, rgba(14,165,233,0.16));color:var(--accent);">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="6"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+          </svg>
+        </span>
+        <div style="min-width:0;">
+          <div id="expIntroTitle" style="font-size:1.02rem;font-weight:800;">Hướng dẫn trước thí nghiệm</div>
+          <div id="expIntroSubtitle" style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Nắm rõ mục tiêu trước khi bắt đầu thao tác</div>
+        </div>
+      </div>
+      <button onclick="closeExpIntroModal()" class="icon-close-btn btn-press" aria-label="Đóng">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div id="expIntroBody" class="modal-body" style="gap:12px;"></div>
   </div>
 
   <!-- ==================== PREDICTION MODAL ==================== -->

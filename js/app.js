@@ -55,6 +55,7 @@ const app = {
   creditsUnlocked: false,
   activeSubject: 'chem',
   activeGrade: 9,
+  introShown: {},
   activeWipLessonId: null,
   activeLessonId: 'bai26',
   activeExp: 'tn1',
@@ -1071,6 +1072,7 @@ function returnToReadyLab() {
   updatePoeTopPill();
   if (app.helpMode) updateHintText(true);
   scheduleResize();
+  maybeShowExpIntro();
 }
 
 function renderGradeSwitcher() {
@@ -1177,6 +1179,7 @@ function switchExperiment(lessonId, expId, triggerEl) {
   updatePoeTopPill();
   if (app.helpMode) updateHintText(true);
   scheduleResize();
+  maybeShowExpIntro();
 }
 
 function resetExperiment() {
@@ -2907,11 +2910,85 @@ const labHelpers = {
   get minigameEnabled() { return app.minigameEnabled; }
 };
 
+function getExpIntroData(lessonId, expId) {
+  const key = `${lessonId}_${expId}`;
+  const meta = CURRICULUM.labLessons.find(l => l.id === lessonId);
+  const exp = (meta?.experiments || []).find(e => e.id === expId);
+  const custom = (typeof EXP_INTRO_BANK !== 'undefined' && EXP_INTRO_BANK[key]) || null;
+  if (custom) {
+    return {
+      title: meta ? `${meta.code}: ${meta.title}` : 'Mục tiêu thí nghiệm',
+      subtitle: exp ? exp.shortLabel : '',
+      goal: custom.goal,
+      doing: custom.doing,
+      outcome: custom.outcome
+    };
+  }
+  const poe = exp?.poeKey && POE_BANK[exp.poeKey] ? POE_BANK[exp.poeKey] : null;
+  const quiz = exp?.quizKey && QUIZ_BANK[exp.quizKey] ? QUIZ_BANK[exp.quizKey] : null;
+  return {
+    title: meta ? `${meta.code}: ${meta.title}` : 'Mục tiêu thí nghiệm',
+    subtitle: exp ? exp.shortLabel : '',
+    goal: exp ? `Thực hành và quan sát trực quan: ${exp.fullLabel}.` : 'Quan sát hiện tượng khoa học trong thí nghiệm.',
+    doing: poe ? poe.question : 'Kéo thả và chạm vào các dụng cụ trên bàn thí nghiệm theo từng bước hướng dẫn.',
+    outcome: quiz?.conclusion || poe?.observation || 'Rút ra hiện tượng và kiến thức trọng tâm của bài học.'
+  };
+}
+
+function openExpIntroModal(force = false) {
+  const key = `${app.activeLessonId}_${app.activeExp}`;
+  if (!force && app.introShown[key]) return;
+  app.introShown[key] = true;
+
+  const data = getExpIntroData(app.activeLessonId, app.activeExp);
+  const titleEl = document.getElementById('expIntroTitle');
+  const subEl = document.getElementById('expIntroSubtitle');
+  const body = document.getElementById('expIntroBody');
+  if (titleEl) titleEl.textContent = data.title;
+  if (subEl) subEl.textContent = data.subtitle || 'Nắm rõ mục tiêu trước khi bắt đầu thao tác';
+  if (body) {
+    body.innerHTML = `
+      <div class="glass-card" style="padding:13px 15px;border-left:3.5px solid var(--accent);">
+        <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);margin-bottom:4px;">1 · Mục tiêu thí nghiệm</div>
+        <div style="font-size:0.9rem;line-height:1.5;color:var(--text-primary);">${data.goal}</div>
+      </div>
+      <div class="glass-card" style="padding:13px 15px;border-left:3.5px solid var(--amber);">
+        <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--amber);margin-bottom:4px;">2 · Thí nghiệm đang làm gì?</div>
+        <div style="font-size:0.9rem;line-height:1.5;color:var(--text-primary);">${data.doing}</div>
+      </div>
+      <div class="glass-card" style="padding:13px 15px;border-left:3.5px solid var(--emerald);">
+        <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--emerald);margin-bottom:4px;">3 · Hướng tới điều gì?</div>
+        <div style="font-size:0.9rem;line-height:1.5;color:var(--text-primary);">${data.outcome}</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:4px;">
+        <button onclick="closeExpIntroModal(); openPoeModal();" class="secondary-cta btn-press" style="padding:10px 16px;font-size:0.86rem;">
+          Đoán kết quả trước
+        </button>
+        <button onclick="closeExpIntroModal()" class="primary-cta btn-press" style="padding:10px 20px;font-size:0.86rem;">
+          Bắt đầu thí nghiệm
+        </button>
+      </div>`;
+  }
+  document.getElementById('expIntroBackdrop')?.classList.remove('hidden');
+  document.getElementById('expIntroModal')?.classList.remove('hidden');
+}
+
+function closeExpIntroModal() {
+  document.getElementById('expIntroBackdrop')?.classList.add('hidden');
+  document.getElementById('expIntroModal')?.classList.add('hidden');
+}
+
+function maybeShowExpIntro() {
+  if (app.activeWipLessonId) return;
+  openExpIntroModal(false);
+}
+
 function isAnyBlockingModalOpen() {
   return (
     app.quiz.open ||
     app.incidentLocked ||
     LabMinigame.active ||
+    !document.getElementById('expIntroModal')?.classList.contains('hidden') ||
     !document.getElementById('poeModal')?.classList.contains('hidden') ||
     !document.getElementById('periodicModal')?.classList.contains('hidden') ||
     !document.getElementById('reportModal')?.classList.contains('hidden') ||
@@ -3220,6 +3297,7 @@ function bootstrapApp() {
       } else if (ev.code === 'Escape') {
         if (LabMinigame.active) LabMinigame.close();
         else if (app.quiz.open) closeQuizModal();
+        else if (!document.getElementById('expIntroModal')?.classList.contains('hidden')) closeExpIntroModal();
         else if (!document.getElementById('poeModal')?.classList.contains('hidden')) closePoeModal();
         else if (!document.getElementById('periodicModal')?.classList.contains('hidden')) closePeriodicModal();
         else if (!document.getElementById('reportModal')?.classList.contains('hidden')) closeReportModal();
@@ -3235,6 +3313,7 @@ function bootstrapApp() {
     });
 
     requestAnimationFrame(mainLoop);
+    setTimeout(() => maybeShowExpIntro(), 220);
   } catch (err) {
     console.error('SinHoLab init error:', err);
   }

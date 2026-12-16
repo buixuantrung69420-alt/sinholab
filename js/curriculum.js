@@ -1524,3 +1524,192 @@ const QUICK_PERIODIC_DATA = [
   { sym: 'I',  Z: 53, mass: '127',  name: 'Iodine (I-ốt)',        valence: 'I',         group: 'Phi kim',  note: 'Nhỏ vào hồ tinh bột tạo màu xanh tím đặc trưng (Bài 30)' },
   { sym: 'Ba', Z: 56, mass: '137',  name: 'Barium (Bari)',        valence: 'II',        group: 'Kim loại', note: 'Thường dùng nhận biết gốc sulfate (tạo kết tủa trắng BaSO₄)' }
 ];
+
+
+// =========================================================================
+// HƯỚNG DẪN MỤC TIÊU & NỘI DUNG TRƯỚC KHI LÀM THÍ NGHIỆM (DỄ HIỂU CHO HỌC SINH)
+// =========================================================================
+const EXP_INTRO_BANK = {
+  // --- HÓA HỌC 9 ---
+  bai18_tn1: {
+    goal: 'Tìm hiểu phản ứng của kim loại natri (Na) với phi kim là khí chlorine (Cl₂).',
+    doing: 'Đun nóng chảy mẩu natri trên đèn cồn rồi đưa nhanh vào bình đựng khí chlorine màu vàng lục.',
+    outcome: 'Nhận biết kim loại tác dụng với phi kim tạo thành muối (Na cháy sáng tạo muối ăn NaCl màu trắng).'
+  },
+  bai18_tn2: {
+    goal: 'Tìm hiểu phản ứng của kim loại sắt (Fe) với khí chlorine (Cl₂) ở nhiệt độ cao.',
+    doing: 'Đốt nóng đỏ đầu dây sắt hình lò xo trên ngọn lửa đèn cồn rồi đưa nhanh vào bình khí chlorine.',
+    outcome: 'Quan sát sắt cháy sáng tạo khói màu nâu đỏ (muối FeCl₃) để thấy tính chất chung của kim loại khi gặp phi kim.'
+  },
+  bai19_tn1: {
+    goal: 'So sánh mức độ hoạt động hóa học của ba kim loại Na, Fe, Cu khi cho vào nước.',
+    doing: 'Lần lượt thả mẩu Na vào chậu nước, đinh sắt vào ống (1) và dây đồng vào ống (2) đựng nước.',
+    outcome: 'Thấy chỉ có Na phản ứng mạnh với nước ở nhiệt độ thường, từ đó xếp Na hoạt động mạnh hơn Fe và Cu.'
+  },
+  bai19_tn2: {
+    goal: 'So sánh mức độ hoạt động hóa học của sắt (Fe) và đồng (Cu) với dung dịch acid HCl.',
+    doing: 'Thả đinh sắt và dây đồng vào hai ống nghiệm riêng biệt chứa cùng một lượng dung dịch HCl.',
+    outcome: 'Quan sát sắt đẩy được khí hydrogen (H₂) còn đồng thì không, rút ra thứ tự Fe > H > Cu.'
+  },
+  bai19_tn3: {
+    goal: 'So sánh mức độ hoạt động hóa học của đồng (Cu) và bạc (Ag).',
+    doing: 'Nhúng dây đồng uốn hình lò xo vào ống nghiệm đựng dung dịch muối bạc nitrate (AgNO₃ 2%).',
+    outcome: 'Quan sát lớp bạc bám trên dây đồng và dung dịch hóa xanh lam để rút ra Cu hoạt động mạnh hơn Ag.'
+  },
+  bai23_tn1: {
+    goal: 'Tìm hiểu sản phẩm sinh ra khi đốt cháy khí butane (có trong bật lửa gas).',
+    doing: 'Đốt bật lửa dưới bình tam giác úp ngược cho thành bình mờ hơi nước, rồi quay xuôi bình, rót nước vôi trong và lắc đều.',
+    outcome: 'Chứng minh đốt cháy alkane (butane) tạo ra hơi nước (H₂O) và khí carbon dioxide (CO₂ làm đục nước vôi trong).'
+  },
+  bai24_tn1: {
+    goal: 'Điều chế khí ethylene (C₂H₄) và quan sát tính chất dễ cháy của nó.',
+    doing: 'Đun nóng hỗn hợp cồn và acid H₂SO₄ để tạo khí ethylene rồi đốt khí thoát ra ở đầu ống vuốt nhọn.',
+    outcome: 'Nhận biết ethylene cháy sáng và tỏa nhiệt giống nhiều nhiên liệu hydrocarbon khác.'
+  },
+  bai24_tn2: {
+    goal: 'Kiểm chứng phản ứng đặc trưng của khí ethylene với nước bromine.',
+    doing: 'Dẫn khí ethylene sục qua ống nghiệm đang chứa dung dịch nước bromine màu da cam.',
+    outcome: 'Quan sát nước bromine nhạt màu rồi mất màu hoàn toàn — dấu hiệu nhận biết hợp chất có liên kết đôi như ethylene.'
+  },
+  bai26_tn1: {
+    goal: 'Quan sát phản ứng cháy của cồn (ethylic alcohol) và ghi nhớ quy tắc an toàn khi đốt cồn.',
+    doing: 'Rót đúng khoảng 1 mL cồn vào bát sứ rồi dùng que đóm dài châm lửa, đo nhiệt độ gần ngọn lửa.',
+    outcome: 'Biết cồn cháy với ngọn lửa xanh lam, tỏa nhiều nhiệt và không bao giờ rót thêm cồn khi lửa đang cháy.'
+  },
+  bai26_tn2: {
+    goal: 'Tìm hiểu phản ứng giữa kim loại natri (Na) với ethylic alcohol nguyên chất.',
+    doing: 'Rót 5 mL ethylic alcohol vào ống nghiệm, dùng panh thả mẩu natri nhỏ vào và thử khí thoát ra.',
+    outcome: 'Thấy natri tan dần và sủi bọt khí không màu (khí H₂), hiểu đặc điểm riêng của nhóm –OH trong phân tử cồn.'
+  },
+  bai27_t1: {
+    goal: 'Kiểm tra xem dung dịch giấm (acetic acid) có làm đổi màu chất chỉ thị không.',
+    doing: 'Nhỏ vài giọt dung dịch acetic acid 10% lên mẩu giấy quỳ tím.',
+    outcome: 'Nhận biết acetic acid làm giấy quỳ tím hóa đỏ giống như các dung dịch acid khác.'
+  },
+  bai27_t2: {
+    goal: 'Quan sát phản ứng của acetic acid với kim loại magnesium (Mg).',
+    doing: 'Cho mảnh Mg và 2 mL dung dịch acetic acid 10% vào ống nghiệm.',
+    outcome: 'Thấy mảnh Mg tan dần và có bọt khí H₂ thoát ra — chứng minh tính acid của acetic acid.'
+  },
+  bai27_t3: {
+    goal: 'Tìm hiểu phản ứng của acetic acid với bột đồng(II) oxide (CuO) màu đen.',
+    doing: 'Cho bột CuO vào ống nghiệm, thêm 2 mL acetic acid rồi đun nhẹ trên đèn cồn.',
+    outcome: 'Quan sát bột đen CuO tan dần tạo dung dịch màu xanh lam đặc trưng của muối đồng.'
+  },
+  bai27_t4: {
+    goal: 'Quan sát phản ứng trung hòa giữa acetic acid và dung dịch base NaOH.',
+    doing: 'Nhỏ từ từ acetic acid vào ống nghiệm chứa NaOH đã pha hồng bằng phenolphthalein.',
+    outcome: 'Thấy màu hồng nhạt dần rồi mất hẳn khi acid trung hòa hết base tạo muối và nước.'
+  },
+  bai27_t5: {
+    goal: 'Tìm hiểu phản ứng của acetic acid với đá vôi (CaCO₃) và liên hệ cách tẩy cặn ấm đun nước.',
+    doing: 'Cho mẩu đá vôi đập nhỏ vào ống nghiệm rồi rót dung dịch acetic acid vào.',
+    outcome: 'Quan sát đá vôi tan dần, sủi bọt khí CO₂ mạnh — giải thích vì sao giấm ăn tẩy được cặn vôi.'
+  },
+  bai27_t6: {
+    goal: 'Quan sát phản ứng tạo chất có mùi thơm (ester) từ acetic acid và cồn.',
+    doing: 'Trộn acetic acid, cồn và vài giọt H₂SO₄ đặc làm xúc tác rồi đun nóng nhẹ.',
+    outcome: 'Nhận biết phản ứng giữa acid và alcohol tạo ra chất lỏng có mùi thơm dễ chịu.'
+  },
+  bai29_t1: {
+    goal: 'Tìm hiểu phản ứng tráng bạc đặc trưng của đường glucose.',
+    doing: 'Pha dung dịch AgNO₃ 1% với NH₃ 5% đến trong suốt, thêm glucose 10% rồi đặt ống nghiệm vào cốc nước nóng 70–80 °C.',
+    outcome: 'Quan sát lớp bạc sáng bóng bám trên thành ống nghiệm — cơ sở ứng dụng glucose để tráng gương soi.'
+  },
+  bai29_t2: {
+    goal: 'So sánh khả năng tráng bạc trực tiếp của đường glucose và đường mía (saccharose).',
+    doing: 'Đặt cùng lúc hai ống nghiệm chứa glucose và saccharose với thuốc thử vào cốc nước nóng 70–80 °C.',
+    outcome: 'Phân biệt được hai loại đường: glucose tráng bạc trực tiếp, còn saccharose thì không.'
+  },
+  bai30_tn1: {
+    goal: 'Nhận biết hồ tinh bột bằng dung dịch iodine.',
+    doing: 'Rót 5 mL hồ tinh bột vào ống nghiệm rồi dùng ống nhỏ giọt nhỏ vài giọt dung dịch iodine vào.',
+    outcome: 'Ghi nhớ dấu hiệu nhận biết tinh bột: gặp iodine lập tức chuyển sang màu xanh tím đặc trưng.'
+  },
+  bai30_tn2: {
+    goal: 'Chứng minh tinh bột bị thủy phân khi đun nóng có mặt dung dịch acid HCl.',
+    doing: 'Chuẩn bị 2 ống hồ tinh bột (ống 1 thêm HCl 2 M, ống 2 giữ nguyên), đun cách thủy trong nước sôi rồi để nguội và nhỏ iodine.',
+    outcome: 'So sánh 2 ống: ống (1) không hóa xanh tím do tinh bột đã bị thủy phân hết, ống (2) vẫn hóa xanh tím.'
+  },
+  bai31_tn1: {
+    goal: 'Tìm hiểu tính chất đông tụ và dấu hiệu nhận biết khi đốt cháy protein (lòng trắng trứng).',
+    doing: 'Thử 3 ống đựng lòng trắng trứng: ống (1) thêm HCl 1 M, ống (2) hơ nóng nhẹ, ống (3) đun nóng mạnh trên đèn cồn.',
+    outcome: 'Rút ra protein bị đông tụ khi gặp acid hoặc nhiệt độ cao, và khi cháy có mùi khét đặc trưng.'
+  },
+
+  // --- VẬT LÍ 7 ---
+  vl7_b18_tn1: {
+    goal: 'Tìm hiểu khả năng tự định hướng của kim nam châm tự do.',
+    doing: 'Đẩy nhẹ cho kim nam châm đặt cân bằng trên mũi nhọn quay lệch đi một góc rồi buông tay quan sát.',
+    outcome: 'Nhận ra khi đứng cân bằng tự do, kim nam châm luôn tự quay về đúng hướng Bắc – Nam.'
+  },
+  vl7_b19_tn1: {
+    goal: 'Chứng minh xung quanh dây dẫn có dòng điện tồn tại từ trường (thí nghiệm Oersted).',
+    doing: 'Đóng công tắc K để cho dòng điện chạy qua dây dẫn AB đặt song song phía trên kim nam châm.',
+    outcome: 'Thấy kim nam châm bị lệch khỏi vị trí ban đầu khi có dòng điện, chứng tỏ dòng điện sinh ra từ trường.'
+  },
+  vl7_b19_tn2: {
+    goal: 'Tạo và quan sát hình ảnh trực quan của từ trường quanh thanh nam châm (từ phổ).',
+    doing: 'Đặt tấm nhựa trong lên thanh nam châm thẳng, rắc đều một lớp mạt sắt mỏng rồi gõ nhẹ vào tấm nhựa.',
+    outcome: 'Quan sát các mạt sắt xếp thành đường cong nối hai cực, dày đặc ở gần hai cực nam châm.'
+  },
+  vl7_b19_tn3: {
+    goal: 'Vẽ đường sức từ và xác định chiều của đường sức từ quanh thanh nam châm.',
+    doing: 'Tô dọc theo các đường mạt sắt rồi di chuyển kim nam châm nhỏ qua các vị trí trên đường sức từ.',
+    outcome: 'Rút ra quy ước chiều đường sức từ bên ngoài thanh nam châm: đi ra từ cực Bắc (N) và đi vào cực Nam (S).'
+  },
+
+  // --- VẬT LÍ 8 ---
+  vl8_b22_tn1: {
+    goal: 'Biết cách nối mạch điện đơn giản và điều kiện để bóng đèn phát sáng.',
+    doing: 'Nối kín dây dẫn giữa pin, bóng đèn và công tắc K rồi bấm đóng công tắc.',
+    outcome: 'Hiểu rằng bóng đèn chỉ sáng khi mạch điện được nối kín và công tắc ở trạng thái đóng.'
+  },
+  vl8_b23_tn1: {
+    goal: 'Quan sát tác dụng nhiệt của dòng điện khi chạy qua dây dẫn.',
+    doing: 'Đóng công tắc K để dòng điện từ nguồn 9 V chạy qua dây hợp kim Nicrom AB đang vắt mảnh giấy.',
+    outcome: 'Thấy dây dẫn nóng đỏ lên làm cháy đứt mảnh giấy — minh họa tác dụng nhiệt (ứng dụng trong bàn là, bếp điện).'
+  },
+  vl8_b23_tn2: {
+    goal: 'Tìm hiểu tác dụng phát sáng và tính chất chỉ dẫn điện một chiều của đèn LED.',
+    doing: 'Đóng công tắc K cho đèn LED phát sáng, sau đó chạm đảo ngược hai cực của đèn LED để kiểm tra.',
+    outcome: 'Nhận biết đèn LED chỉ phát sáng khi mắc đúng chiều dòng điện, đảo ngược cực đèn sẽ tắt.'
+  },
+  vl8_b23_tn3: {
+    goal: 'Quan sát tác dụng hóa học của dòng điện khi chạy qua dung dịch muối đồng (CuSO₄).',
+    doing: 'Đóng công tắc K cấp nguồn 6 V đi qua bình dung dịch CuSO₄ có nhúng hai thỏi than.',
+    outcome: 'Thấy bóng đèn sáng và một lớp đồng màu đỏ bám vào thỏi than nối cực âm — cơ sở của kĩ thuật mạ điện.'
+  },
+  vl8_b24_tn1: {
+    goal: 'Tìm hiểu mối liên hệ giữa cường độ dòng điện (I) và độ sáng của bóng đèn.',
+    doing: 'Đóng công tắc K rồi kéo con chạy biến trở qua lại để theo dõi số chỉ ampe kế và độ sáng đèn.',
+    outcome: 'Rút ra: cường độ dòng điện chạy qua đèn càng lớn (số chỉ ampe kế càng cao) thì đèn sáng càng mạnh.'
+  },
+  vl8_b24_tn2: {
+    goal: 'Tìm hiểu ảnh hưởng của hiệu điện thế (U) đến dòng điện chạy trong mạch.',
+    doing: 'Đóng công tắc K và lần lượt đổi nguồn pin 1,5 V → 3,0 V → 4,5 V, quan sát vôn kế, ampe kế và đèn.',
+    outcome: 'Thấy hiệu điện thế nguồn càng lớn thì dòng điện qua đèn càng mạnh và bóng đèn càng sáng.'
+  },
+
+  // --- VẬT LÍ 9 ---
+  vl9_b11_tn1: {
+    goal: 'Hiểu khái niệm điện trở — đại lượng đặc trưng cho mức độ cản trở dòng điện.',
+    doing: 'Đóng công tắc K rồi lần lượt thay 3 điện trở R₁ (5 Ω), R₂ (15 Ω), R₃ (30 Ω) vào mạch và xem độ sáng đèn.',
+    outcome: 'Nhận thấy với cùng một nguồn điện, điện trở càng lớn thì dòng điện càng nhỏ và đèn càng tối.'
+  },
+  vl9_b11_tn2: {
+    goal: 'Khảo sát sự phụ thuộc của cường độ dòng điện (I) vào hiệu điện thế (U) để rút ra Định luật Ohm.',
+    doing: 'Đóng K và chỉnh biến trở qua các mốc U = 0, 3, 6, 9, 12 V, ghi lại số chỉ ampe kế I vào Bảng 11.2.',
+    outcome: 'Rút ra Định luật Ohm: I tỉ lệ thuận với U và tỉ lệ nghịch với điện trở R (I = U / R).'
+  },
+  vl9_b12_tn1: {
+    goal: 'Tìm hiểu đặc điểm của cường độ dòng điện trong đoạn mạch mắc nối tiếp.',
+    doing: 'Đóng K và lần lượt thử 3 cặp điện trở nối tiếp (R₁&R₂, R₁&R₃, R₂&R₃), so sánh số chỉ 2 ampe kế A₁ và A₂.',
+    outcome: 'Chứng minh trong đoạn mạch nối tiếp, cường độ dòng điện có giá trị như nhau tại mọi điểm: I = I₁ = I₂.'
+  },
+  vl9_b12_tn2: {
+    goal: 'Tìm hiểu mối liên hệ giữa cường độ dòng điện mạch chính và các mạch rẽ trong đoạn mạch song song.',
+    doing: 'Đóng K với nguồn 6 V và hai nhánh R₁ = 10 Ω, R₂ = 6 Ω, đọc số chỉ của 3 ampe kế A, A₁, A₂.',
+    outcome: 'Rút ra trong đoạn mạch song song, dòng điện mạch chính bằng tổng các dòng điện mạch rẽ: I = I₁ + I₂.'
+  }
+};
