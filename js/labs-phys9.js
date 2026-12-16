@@ -80,7 +80,7 @@ const LabVL9B11 = {
       return { consumed: true };
     }
     if (helpers.hitBox(p.x, p.y, 370, 205, 260 * pad, 75 * pad)) {
-      return { target: 'vl9_ohm_slider', obj: d };
+      return { target: 'vl9_ohm_slider', obj: { x: 260 + d.stepIdx * 55, y: 205 } };
     }
     return null;
   },

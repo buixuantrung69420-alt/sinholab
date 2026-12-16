@@ -33,27 +33,29 @@ const LabVL7B18 = {
 
   getNextStep() {
     const d = this.s.tn1, r = d.run;
-    if (!r.pushed) return { text: 'Chạm hoặc kéo xoay nhẹ đầu kim nam châm lệch đi một góc rồi buông tay.', from: { x: d.cx, y: d.cy - 85 }, to: { x: d.cx + 95, y: d.cy - 40 } };
+    if (!r.pushed) return { text: 'Chạm hoặc kéo xoay nhẹ đầu kim nam châm lệch đi một góc rồi buông tay.', from: { x: d.cx, y: d.cy }, to: { x: d.cx + 95, y: d.cy - 40 } };
     if (!r.returned) return { text: 'Buông tay và quan sát kim nam châm tự dao động rồi quay về hướng Bắc – Nam...', from: null, to: null };
     return { text: 'Hoàn thành! Khi đứng cân bằng tự do, kim nam châm luôn chỉ hướng Bắc – Nam.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s.tn1;
-    if (helpers.hitBox(p.x, p.y, d.cx, d.cy, 210 * pad, 210 * pad)) {
+    if (helpers.hitBox(p.x, p.y, d.cx, d.cy, 240 * pad, 240 * pad)) {
       d.dragging = true;
-      return { target: 'vl7_b18_needle', obj: d };
+      return { target: 'vl7_b18_needle', obj: { x: p.x, y: p.y } };
     }
     return null;
   },
 
   onDragMove(target, nx, ny) {
     if (target !== 'vl7_b18_needle') return;
+    if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
     const d = this.s.tn1;
     const ang = Math.atan2(nx - d.cx, -(ny - d.cy));
+    if (!Number.isFinite(ang)) return;
     d.angle = ang;
     d.vel = 0;
-    if (Math.abs(ang) > 0.35) { d.pushed = true; d.run.pushed = true; }
+    if (Math.abs(ang) > 0.25) { d.pushed = true; d.run.pushed = true; }
   },
 
   onPointerUp(target, moved) {

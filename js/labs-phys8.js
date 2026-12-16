@@ -452,7 +452,7 @@ const LabVL8B24 = {
       return { consumed: true };
     }
     if (expId === 'tn1' && helpers.hitBox(p.x, p.y, 500, 195, 240 * pad, 75 * pad)) {
-      return { target: 'vl8_b24_slider', obj: d };
+      return { target: 'vl8_b24_slider', obj: { x: 400 + d.slider * 200, y: 195 } };
     }
     if (expId === 'tn2' && helpers.hitBox(p.x, p.y, 350, 405, 140 * pad, 85 * pad)) {
       d.voltageIdx = (d.voltageIdx + 1) % 3; LabAudio.playGlassClick();
