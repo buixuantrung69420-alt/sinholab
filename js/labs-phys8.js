@@ -544,7 +544,9 @@ const LabVL8B24 = {
       ctx.moveTo(420, 225); ctx.lineTo(420, 145); ctx.lineTo(580, 145); ctx.lineTo(580, 225);
       ctx.stroke();
 
-      drawPhysBulb(ctx, 500, 222, bright, 'Đèn 2,5 V', isDark);
+      drawPhysBulb(ctx, 500, 222, bright, '', isDark);
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Đèn 2,5 V', 500, 272);
       drawPhysMeter(ctx, 500, 145, 'V', `${u.toFixed(1)} V`, '#8b5cf6', isDark);
       drawPhysMeter(ctx, 780, 310, 'A', `${cur.toFixed(2)} A`, '#0ea5e9', isDark);
       drawPhysBattery(ctx, 350, 405, `Pin ${volts.toFixed(1)} V`, isDark);

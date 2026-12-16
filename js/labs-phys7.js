@@ -24,7 +24,6 @@ const LabVL7B18 = {
   getChecklist() {
     const r = this.s.tn1.run;
     return [
-      { label: 'Quan sát kim nam châm nằm cân bằng theo hướng Bắc – Nam', done: !!r.observed },
       { label: 'Đẩy nhẹ (chạm hoặc kéo xoay) kim nam châm lệch khỏi hướng ban đầu', done: !!r.pushed },
       { label: 'Buông tay quan sát kim tự quay về đúng hướng Bắc – Nam', done: !!r.returned }
     ];

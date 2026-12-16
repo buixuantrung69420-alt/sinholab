@@ -510,7 +510,7 @@ const LabBai29 = {
     }
   },
 
-  draw(ctx, expId, dragTarget, isDark) {
+  draw(ctx, expId, dragTarget, isDark, nowMs = 0) {
     if (expId === 't2') {
       const d = this.s.t2, t1 = d.tube1, t2 = d.tube2, bk = d.beaker;
       const glOpts = { labelMain: 'GLUCOSE', formula: 'C₆H₁₂O₆', subNote: '10%', accent: '#10b981', scale: 0.88, capColor1: '#047857', capColor2: '#34d399', capColor3: '#064e3b' };

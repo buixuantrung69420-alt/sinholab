@@ -1798,7 +1798,29 @@ function renderKnowledgeSheet(viewLessonId) {
         '<strong>Ứng dụng thực tiễn:</strong> Làm gương soi, sản xuất rượu, nước trái cây, thực phẩm, bánh kẹo và pha chế dịch truyền.'
       ]
     }
-  }[lid];
+  }[lid] || (() => {
+    const meta = CURRICULUM.labLessons.find(l => l.id === lid) || CURRICULUM.labLessons.find(l => l.id === app.activeLessonId);
+    const exps = meta?.experiments || [];
+    const doneCnt = exps.filter(e => isExpDoneById(meta.id, e.id)).length;
+    const isPhys = (meta?.subject || 'chem') === 'phys';
+    const qInfo = exps[0]?.quizKey ? QUIZ_BANK[exps[0].quizKey] : null;
+    return {
+      badge: `${isPhys ? 'Vật lí' : 'Hóa học'} Lớp ${meta?.grade || 9} · SGK KHTN KNTT`,
+      title: meta ? `${meta.code}: ${meta.title}` : 'Sổ kiến thức KHTN',
+      count: doneCnt,
+      total: Math.max(1, exps.length),
+      prep: exps.map((e, idx) => `<strong>${idx + 1}. ${e.shortLabel}:</strong> ${e.fullLabel}`),
+      reactions: exps.map((e, idx) => {
+        const poe = e.poeKey ? POE_BANK[e.poeKey] : null;
+        return isExpDoneById(meta.id, e.id)
+          ? rxCard(`${idx + 1}. ${e.shortLabel}`, poe?.observation || qInfo?.conclusion || 'Đã hoàn thành thực hành thí nghiệm.')
+          : lockedItem(`${idx + 1}. ${e.shortLabel}`, `Hãy thực hành "${e.shortLabel}" để mở khóa kết quả quan sát.`);
+      }),
+      notes: [
+        qInfo?.conclusion ? `<strong>Kiến thức trọng tâm:</strong> ${qInfo.conclusion}` : '<strong>Lưu ý:</strong> Phần mềm giúp em chuẩn bị trước và ôn lại hiện tượng sau giờ học thực hành trên lớp.'
+      ]
+    };
+  })();
 
   // Clean sequential 1 -> 2 -> 3 vertical flow so mobile & desktop reading order is 100% natural!
   wrap.innerHTML = `
@@ -2755,6 +2777,33 @@ const labHelpers = {
     if (particles.length >= MAX_PARTICLES) particles.shift();
     particles.push(pt);
   },
+  spawnParticle(x, y, kind = 'bubble') {
+    if (kind === 'spark') {
+      this.spawn({
+        type: 'spark', x, y,
+        vx: (Math.random() - 0.5) * 95, vy: -35 - Math.random() * 85,
+        size: 2.4 + Math.random() * 2.2, color: '#fde047',
+        life: 0.45 + Math.random() * 0.25, decay: 1.5
+      });
+    } else if (kind === 'smoke') {
+      this.spawn({
+        type: 'smoke', x, y,
+        vx: (Math.random() - 0.5) * 24, vy: -28 - Math.random() * 26,
+        size: 8 + Math.random() * 8, color: 'rgba(203, 213, 225, 0.52)',
+        life: 0.85, decay: 0.9
+      });
+    } else {
+      this.spawn({
+        type: 'bubble', x, y,
+        vx: (Math.random() - 0.5) * 14, vy: -36 - Math.random() * 32,
+        size: 2.5 + Math.random() * 2.4, color: 'rgba(226, 232, 240, 0.82)',
+        life: 0.65, decay: 1.15, surfaceY: y - 75
+      });
+    }
+  },
+  unlock(key, msg) {
+    return unlockDiscovery(key, msg);
+  },
   shake(v) { app.shake = Math.max(app.shake, v); },
   canEaster() { return app.easterCooldown <= 0; },
   setEasterCooldown(sec) { app.easterCooldown = sec; },
@@ -2992,6 +3041,7 @@ function updateParticles(dt, nowMs) {
 
 let lastTime = performance.now();
 function mainLoop(now) {
+  try {
   const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
 
@@ -3067,6 +3117,9 @@ function mainLoop(now) {
 
   if (app.inputMode === 'ar' && typeof LabARCamera !== 'undefined') {
     LabARCamera.drawOverlay(ctx, view.w, view.h);
+  }
+  } catch (err) {
+    console.error('[AR LAB mainLoop error]', err);
   }
 
   requestAnimationFrame(mainLoop);

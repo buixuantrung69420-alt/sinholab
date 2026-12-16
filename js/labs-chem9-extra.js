@@ -797,17 +797,19 @@ const LabBai30 = {
     const d = this.s[expId];
     if (expId === 'tn1') {
       const tb = d.tube, dr = d.dropper;
-      const stRes = helpers.updateBottlePour({
-        bottle: d.starch, targetX: tb.x, targetY: tb.y - 98,
-        hitX: 90, hitYMin: -175, hitYMax: -40,
-        canPour: tb.ml < 6.0, isDragging: dragTarget === 'b30_starch',
-        isAutoDemo: autoActive, dt, spill: d.spill, label: 'hồ tinh bột', spillColor: 'rgba(241, 245, 249, 0.72)'
+      const overStarch = Math.abs(d.starch.x - tb.x) < 92 && d.starch.y > tb.y - 175 && d.starch.y < tb.y - 40;
+      const pouringStarch = helpers.updateBottlePour({
+        bottle: d.starch, targetX: tb.x, targetY: tb.y - 86,
+        overTarget: overStarch, isFull: tb.ml >= 6.0,
+        isDragging: dragTarget === 'b30_starch', dt, spill: d.spill,
+        streamColor: 'rgba(241, 245, 249, 0.78)', dropColor: 'rgba(241, 245, 249, 0.9)', spillColor: 'rgba(241, 245, 249, 0.72)',
+        onPour: () => {
+          tb.ml = Math.min(6.0, tb.ml + dt * 2.2);
+          if (tb.ml >= 4.6 && !d.run.poured) { d.run.poured = true; helpers.showToast('Đã rót đủ 5 mL hồ tinh bột! Hãy nhỏ dung dịch iodine.', 'info'); }
+        }
       });
-      if (stRes.pouringTarget) {
-        tb.ml = Math.min(6.0, tb.ml + dt * 2.2);
-        if (tb.ml >= 4.6 && !d.run.poured) { d.run.poured = true; helpers.showToast('Đã rót đủ 5 mL hồ tinh bột! Hãy nhỏ dung dịch iodine.', 'info'); }
-      }
-      LabAudio.setPour(stRes.pouringTarget || stRes.spilling);
+      LabAudio.setPour(pouringStarch);
+      if (dragTarget !== 'b30_starch' && !autoActive) { d.starch.x = damp(d.starch.x, d.starch.hx, 5.5, dt); d.starch.y = damp(d.starch.y, d.starch.hy, 5.5, dt); }
       const overTube = Math.abs(dr.x - tb.x) < 44 && dr.y > tb.y - 145 && dr.y < tb.y - 55;
       if (overTube && d.run.poured && !d.run.iodineAdded) {
         tb.iodineDrops += dt * 2.4;
@@ -826,17 +828,21 @@ const LabBai30 = {
       d.beaker.boiling = d.beaker.temp >= 95;
       if (d.beaker.boiling && Math.random() < 0.35) helpers.spawnParticle(d.beaker.x + (Math.random() - 0.5) * 60, d.beaker.y - 10, 'bubble');
 
-      const hclRes = helpers.updateBottlePour({
-        bottle: d.hcl, targetX: d.t1.x, targetY: d.t1.y - 96,
-        hitX: 85, hitYMin: -175, hitYMax: -40,
-        canPour: !d.t1.hasHCl && !d.t1.inBath, isDragging: dragTarget === 'b30_hcl',
-        isAutoDemo: autoActive, dt, spill: d.spill, label: 'dung dịch HCl 2 M', spillColor: 'rgba(186, 230, 253, 0.55)'
+      const overHcl2 = !d.t1.inBath && Math.abs(d.hcl.x - d.t1.x) < 88 && d.hcl.y > d.t1.y - 175 && d.hcl.y < d.t1.y - 40;
+      const pouringHcl2 = helpers.updateBottlePour({
+        bottle: d.hcl, targetX: d.t1.x, targetY: d.t1.y - 68,
+        overTarget: overHcl2, isFull: d.t1.hasHCl,
+        isDragging: dragTarget === 'b30_hcl', dt, spill: d.spill,
+        streamColor: 'rgba(186, 230, 253, 0.72)', dropColor: 'rgba(186, 230, 253, 0.9)', spillColor: 'rgba(186, 230, 253, 0.55)',
+        onPour: () => {
+          if (!d.t1.hasHCl) {
+            d.t1.hasHCl = true; d.run.hclAdded = true;
+            helpers.showToast('Đã thêm 1 mL HCl 2 M vào ống (1)! Hãy đun cách thủy cả 2 ống.', 'info');
+          }
+        }
       });
-      if (hclRes.pouringTarget && !d.t1.hasHCl) {
-        d.t1.hasHCl = true; d.run.hclAdded = true;
-        helpers.showToast('Đã thêm 1 mL HCl 2 M vào ống (1)! Hãy đun cách thủy cả 2 ống.', 'info');
-      }
-      LabAudio.setPour(hclRes.pouringTarget || hclRes.spilling);
+      LabAudio.setPour(pouringHcl2);
+      if (dragTarget !== 'b30_hcl' && !autoActive) { d.hcl.x = damp(d.hcl.x, d.hcl.hx, 5.5, dt); d.hcl.y = damp(d.hcl.y, d.hcl.hy, 5.5, dt); }
 
       // Put tubes in boiling water bath
       if (!d.run.boiled) {
@@ -1055,20 +1061,24 @@ const LabBai31 = {
     const d = this.s.tn1;
     LabAudio.setFlame(d.lamp.on, false);
 
-    const hclRes = helpers.updateBottlePour({
-      bottle: d.hcl, targetX: d.t1.x, targetY: d.t1.y - 96,
-      hitX: 85, hitYMin: -175, hitYMax: -40,
-      canPour: !d.t1.done, isDragging: dragTarget === 'b31_hcl',
-      isAutoDemo: autoActive, dt, spill: d.spill, label: 'dung dịch HCl 1 M', spillColor: 'rgba(186,230,253,0.55)'
-    });
-    if (hclRes.pouringTarget && !d.t1.done) {
-      d.t1.coag = Math.min(1, d.t1.coag + dt * 1.1);
-      if (d.t1.coag >= 0.95) {
-        d.t1.done = true; d.run.t1Done = true;
-        helpers.showToast('Ống (1): Lòng trắng trứng đông tụ thành chất rắn trắng đục khi gặp HCl!', 'info');
+    const overHcl31 = Math.abs(d.hcl.x - d.t1.x) < 88 && d.hcl.y > d.t1.y - 175 && d.hcl.y < d.t1.y - 40;
+    const pouringHcl31 = helpers.updateBottlePour({
+      bottle: d.hcl, targetX: d.t1.x, targetY: d.t1.y - 72,
+      overTarget: overHcl31, isFull: d.t1.done,
+      isDragging: dragTarget === 'b31_hcl', dt, spill: d.spill,
+      streamColor: 'rgba(186, 230, 253, 0.72)', dropColor: 'rgba(186, 230, 253, 0.9)', spillColor: 'rgba(186, 230, 253, 0.55)',
+      onPour: () => {
+        if (!d.t1.done) {
+          d.t1.coag = Math.min(1, d.t1.coag + dt * 1.15);
+          if (d.t1.coag >= 0.95) {
+            d.t1.done = true; d.run.t1Done = true;
+            helpers.showToast('Ống (1): Lòng trắng trứng đông tụ thành chất rắn trắng đục khi gặp HCl!', 'info');
+          }
+        }
       }
-    }
-    LabAudio.setPour(hclRes.pouringTarget || hclRes.spilling);
+    });
+    LabAudio.setPour(pouringHcl31);
+    if (dragTarget !== 'b31_hcl' && !autoActive) { d.hcl.x = damp(d.hcl.x, d.hcl.hx, 5.5, dt); d.hcl.y = damp(d.hcl.y, d.hcl.hy, 5.5, dt); }
 
     const overFlame2 = d.lamp.on && Math.abs(d.t2.x - d.lamp.x) < 58 && d.t2.y > d.lamp.y - 180 && d.t2.y < d.lamp.y - 55;
     if (overFlame2 && !d.t2.done) {

@@ -198,10 +198,9 @@ function drawActiveHalo(ctx, x, y, r) {
 // 2. REDESIGNED BOROSILICATE REAGENT BOTTLE (Clear & Amber)
 // =========================================================================
 function drawReagentBottle(ctx, b, opts, isDark) {
+  const safeOpts = opts || {};
   const {
-    labelMain = 'CỒN 96°',
     formula = 'C₂H₅OH',
-    subNote = '100 mL',
     accent = '#0284c7',
     liquidColor = 'rgba(186,230,253,0.44)',
     liquidDeep = 'rgba(125,211,252,0.28)',
@@ -210,7 +209,9 @@ function drawReagentBottle(ctx, b, opts, isDark) {
     capColor2 = '#38bdf8',
     capColor3 = '#0c4a6e',
     scale = 1.0
-  } = opts;
+  } = safeOpts;
+  const labelMain = safeOpts.labelMain || safeOpts.title || safeOpts.label || 'CỒN 96°';
+  const subNote = safeOpts.subNote || safeOpts.sub || '100 mL';
 
   // Removed cap resting cleanly on tabletop
   if (b.capOpen) {
