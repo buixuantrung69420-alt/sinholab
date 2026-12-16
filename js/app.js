@@ -1202,12 +1202,14 @@ function resetExperiment() {
 }
 
 function toggleSidebar(force) {
-  LabAudio.playGlassClick();
   const sb = document.getElementById('leftSidebar');
   const bd = document.getElementById('sidebarBackdrop');
-  const isClosed = !sb.classList.contains('open');
-  const open = typeof force === 'boolean' ? force : isClosed;
+  if (!sb || !bd) return;
+  const wasOpen = sb.classList.contains('open');
+  const open = typeof force === 'boolean' ? force : !wasOpen;
+  if (open !== wasOpen) LabAudio.playGlassClick();
   if (open) {
+    closeExpIntroModal();
     toggleDockMoreMenu(false);
     toggleChecklistPopover(false);
     sb.classList.add('open');
@@ -1215,6 +1217,9 @@ function toggleSidebar(force) {
   } else {
     sb.classList.remove('open');
     bd.classList.add('hidden');
+    if (wasOpen) {
+      setTimeout(() => maybeShowExpIntro(), 80);
+    }
   }
 }
 
@@ -1364,7 +1369,7 @@ function renderSidebar() {
     const firstExpId = l.experiments[0].id;
     html += `
       <div class="glass-card lesson-card is-ready ${active ? 'active-ring' : ''}">
-        <div onclick="switchExperiment('${l.id}','${firstExpId}'); toggleSidebar(false);" style="cursor:pointer;display:flex;flex-direction:column;gap:4px;">
+        <div onclick="toggleSidebar(false); switchExperiment('${l.id}','${firstExpId}');" style="cursor:pointer;display:flex;flex-direction:column;gap:4px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <span class="badge-pill badge-sky" style="font-size:0.71rem;">${l.code}</span>
             <span class="badge-pill ${allDone ? 'badge-ready' : 'badge-dev'}">${allDone ? '✓ Hoàn thành' : `${doneInLesson}/${l.experiments.length} xong`}</span>
@@ -1383,7 +1388,7 @@ function renderSidebar() {
               </button>`;
             }
             const leadIcon = isCur ? SVG_ICONS.play : (isDone ? SVG_ICONS.check : SVG_ICONS.play);
-            return `<button onclick="switchExperiment('${l.id}','${exp.id}',this); toggleSidebar(false);" class="lesson-sub-btn ${isCur ? 'active' : ''}">
+            return `<button onclick="toggleSidebar(false); switchExperiment('${l.id}','${exp.id}',this);" class="lesson-sub-btn ${isCur ? 'active' : ''}">
               <span class="lesson-sub-left">
                 <span style="display:inline-flex;align-items:center;color:${isCur ? '#ffffff' : (isDone ? 'var(--emerald)' : 'var(--accent)')};flex-shrink:0;">${leadIcon}</span>
                 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${exp.shortLabel}</span>
@@ -2940,6 +2945,10 @@ function openExpIntroModal(force = false) {
   if (!force && app.introShown[key]) return;
   app.introShown[key] = true;
 
+  toggleSidebar(false);
+  toggleDockMoreMenu(false);
+  toggleChecklistPopover(false);
+
   const data = getExpIntroData(app.activeLessonId, app.activeExp);
   const titleEl = document.getElementById('expIntroTitle');
   const subEl = document.getElementById('expIntroSubtitle');
@@ -2980,6 +2989,8 @@ function closeExpIntroModal() {
 
 function maybeShowExpIntro() {
   if (app.activeWipLessonId) return;
+  if (document.getElementById('leftSidebar')?.classList.contains('open')) return;
+  if (isAnyBlockingModalOpen()) return;
   openExpIntroModal(false);
 }
 
