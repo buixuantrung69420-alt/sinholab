@@ -19,6 +19,8 @@ const LabAudio = {
   onBgmTime: null,
   buffers: {},
   loadingStarted: false,
+  preloadBusy: false,
+  preloadAttempts: 0,
   sharedNoiseBuf: null,
 
   // Active loops with smooth gain envelopes
@@ -62,7 +64,7 @@ const LabAudio = {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-      if (!this.loadingStarted || (!this.preloadBusy && Object.keys(this.buffers).length === 0)) {
+      if (!this.loadingStarted || (!this.preloadBusy && this.preloadAttempts < 2 && Object.keys(this.buffers).length === 0)) {
         this.loadingStarted = true;
         this.preloadAll();
       }
@@ -73,6 +75,7 @@ const LabAudio = {
     if (!this.ctx || this.preloadBusy) return;
     const entries = Object.entries(this.manifest);
     this.preloadBusy = true;
+    this.preloadAttempts++;
     let remaining = entries.length;
     entries.forEach(([key, url]) => {
       if (this.buffers[key]) {
@@ -107,6 +110,9 @@ const LabAudio = {
       gain.gain.setValueAtTime(vol, now);
       src.connect(gain);
       gain.connect(this.ctx.destination);
+      src.onended = () => {
+        try { src.disconnect(); gain.disconnect(); } catch (e) {}
+      };
       if (maxDur > 0 && buf.duration > offset + maxDur) {
         gain.gain.setValueAtTime(vol, now + maxDur * 0.72);
         gain.gain.exponentialRampToValueAtTime(0.001, now + maxDur);
@@ -289,9 +295,13 @@ const LabAudio = {
           oldGain.gain.cancelScheduledValues(now);
           oldGain.gain.setValueAtTime(Math.max(0.001, oldGain.gain.value), now);
           oldGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          setTimeout(() => { try { oldSrc.stop(); } catch (e) {} }, 190);
+          setTimeout(() => {
+            try { oldSrc.stop(); } catch (e) {}
+            try { oldSrc.disconnect(); oldGain.disconnect(); } catch (e) {}
+          }, 190);
         } catch (e) {
           try { oldSrc.stop(); } catch (e2) {}
+          try { oldSrc.disconnect(); oldGain.disconnect(); } catch (e2) {}
         }
       }
       return;

@@ -4,6 +4,20 @@
    - LabVL9B12: Bài 12 — Đoạn mạch nối tiếp (I = I₁ = I₂) & song song (I = I₁ + I₂)
    ========================================================================== */
 
+const _VL9_B11_R_VALS = [5, 15, 30];
+const _VL9_B11_R_NAMES = ['R₁ = 5 Ω', 'R₂ = 15 Ω', 'R₃ = 30 Ω'];
+const _VL9_B11_U = [0, 3, 6, 9, 12];
+const _VL9_B11_I = [0.0, 0.5, 1.0, 1.5, 2.0];
+const _VL9_B12_PAIRS = [
+  { a: 'R₁ = 6 Ω', b: 'R₂ = 10 Ω', rA: 6, rB: 10 },
+  { a: 'R₁ = 6 Ω', b: 'R₃ = 16 Ω', rA: 6, rB: 16 },
+  { a: 'R₂ = 10 Ω', b: 'R₃ = 16 Ω', rA: 10, rB: 16 }
+];
+const _VL9_B12_BRANCHES = [
+  { y: 170, label: 'R₁ = 10 Ω', mSym: 'A₁', col: '#0ea5e9' },
+  { y: 285, label: 'R₂ = 6 Ω', mSym: 'A₂', col: '#8b5cf6' }
+];
+
 const LabVL9B11 = {
   s: {},
   init(expId) {
@@ -49,14 +63,14 @@ const LabVL9B11 = {
   getNextStep(expId) {
     if (expId === 'tn1') {
       const d = this.s.tn1;
+      if (d.run.allTested) return { text: 'Hoàn thành! Điện trở R đặc trưng cho mức độ cản trở dòng điện: R càng lớn thì dòng điện càng nhỏ.', from: null, to: null };
       if (!d.switchOn) return { text: 'Chạm đóng công tắc K để dòng điện đi qua điện trở và bóng đèn.', from: { x: 685, y: 410 }, to: null };
-      if (!d.run.allTested) return { text: 'Chạm vào điện trở R ở phía trên để lần lượt thay R₁, R₂, R₃ và quan sát độ sáng đèn.', from: { x: 500, y: 210 }, to: null };
-      return { text: 'Hoàn thành! Điện trở R đặc trưng cho mức độ cản trở dòng điện: R càng lớn thì dòng điện càng nhỏ.', from: null, to: null };
+      return { text: 'Chạm vào điện trở R ở phía trên để lần lượt thay R₁, R₂, R₃ và quan sát độ sáng đèn.', from: { x: 500, y: 210 }, to: null };
     }
     const d = this.s.tn2;
-    if (!d.switchOn) return { text: 'Chạm đóng công tắc K để bắt đầu đo bảng giá trị U và I.', from: { x: 690, y: 425 }, to: null };
-    if (!d.run.allRecorded) return { text: 'Kéo con chạy biến trở R_b (hoặc chạm vào thanh biến trở) qua các mức U = 0, 3, 6, 9, 12 V.', from: { x: 260 + d.stepIdx * 55, y: 205 }, to: { x: 480, y: 205 } };
-    return { text: 'Hoàn thành! Cường độ dòng điện I tỉ lệ thuận với hiệu điện thế U đặt vào hai đầu dây dẫn (I = U / R).', from: null, to: null };
+    if (d.run.allRecorded) return { text: 'Hoàn thành! Cường độ dòng điện I tỉ lệ thuận với hiệu điện thế U đặt vào hai đầu dây dẫn (I = U / R).', from: null, to: null };
+    if (!d.switchOn) return { text: 'Chạm đóng công tắc K để bắt đầu đo bảng giá trị U và I.', from: { x: 625, y: 425 }, to: null };
+    return { text: 'Kéo con chạy biến trở Rb (hoặc chạm vào thanh biến trở) qua các mức U = 0, 3, 6, 9, 12 V.', from: { x: 305, y: 205 }, to: { x: 415, y: 205 }, allowRadius: 155 };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -74,13 +88,13 @@ const LabVL9B11 = {
       }
       return null;
     }
-    if (helpers.hitBox(p.x, p.y, 690, 425, 120 * pad, 85 * pad)) {
+    if (helpers.hitBox(p.x, p.y, 625, 425, 120 * pad, 85 * pad)) {
       d.switchOn = !d.switchOn; LabAudio.playGlassClick();
       if (d.switchOn) d.recorded[d.stepIdx] = true;
       return { consumed: true };
     }
-    if (helpers.hitBox(p.x, p.y, 370, 205, 260 * pad, 75 * pad)) {
-      return { target: 'vl9_ohm_slider', obj: { x: 260 + d.stepIdx * 55, y: 205 } };
+    if (helpers.hitBox(p.x, p.y, 305, 205, 260 * pad, 75 * pad)) {
+      return { target: 'vl9_ohm_slider', obj: { x: p.x, y: p.y } };
     }
     return null;
   },
@@ -88,7 +102,7 @@ const LabVL9B11 = {
   onDragMove(target, nx) {
     if (target === 'vl9_ohm_slider') {
       const d = this.s.tn2;
-      const idx = Math.max(0, Math.min(4, Math.round((nx - 260) / 55)));
+      const idx = Math.max(0, Math.min(4, Math.round((nx - 195) / 55)));
       if (idx !== d.stepIdx) {
         d.stepIdx = idx;
         if (d.switchOn) d.recorded[idx] = true;
@@ -112,8 +126,8 @@ const LabVL9B11 = {
       if (helpers.hitBox(p.x, p.y, 500, 210, 140, 72)) return { text: 'Chạm đổi điện trở: R₁ (5Ω) → R₂ (15Ω) → R₃ (30Ω)', x: 500, y: 160, grab: true };
       return null;
     }
-    if (helpers.hitBox(p.x, p.y, 690, 425, 110, 80)) return { text: d.switchOn ? 'Công tắc K (Chạm mở)' : 'Công tắc K (Chạm đóng)', x: 690, y: 375, grab: true };
-    if (helpers.hitBox(p.x, p.y, 370, 205, 240, 68)) return { text: 'Biến trở R_b (Kéo hoặc chạm chọn U = 0..12 V)', x: 370, y: 155, grab: true };
+    if (helpers.hitBox(p.x, p.y, 625, 425, 110, 80)) return { text: d.switchOn ? 'Công tắc K (Chạm mở)' : 'Công tắc K (Chạm đóng)', x: 625, y: 375, grab: true };
+    if (helpers.hitBox(p.x, p.y, 305, 205, 240, 68)) return { text: 'Biến trở Rb (Kéo hoặc chạm chọn U = 0..12 V)', x: 305, y: 155, grab: true };
     return null;
   },
 
@@ -155,9 +169,7 @@ const LabVL9B11 = {
     const d = this.s[expId];
     ctx.save();
     if (expId === 'tn1') {
-      const rVals = [5, 15, 30];
-      const rNames = ['R₁ = 5 Ω', 'R₂ = 15 Ω', 'R₃ = 30 Ω'];
-      const cur = d.switchOn ? (12 / (rVals[d.rIdx] + 5)) : 0;
+      const cur = d.switchOn ? (12 / (_VL9_B11_R_VALS[d.rIdx] + 5)) : 0;
       const bright = d.switchOn ? Math.min(1, cur / 1.2) : 0;
 
       ctx.strokeStyle = d.switchOn ? '#ef4444' : (isDark ? '#94a3b8' : '#475569');
@@ -171,63 +183,61 @@ const LabVL9B11 = {
       // Resistor box
       ctx.fillStyle = isDark ? '#1e293b' : '#ffffff';
       ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(445, 186, 110, 48, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = '800 14px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(rNames[d.rIdx], 500, 215);
+      roundRect(ctx, 445, 186, 110, 48, 10, true, true);
+      ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = `800 14px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText(_VL9_B11_R_NAMES[d.rIdx], 500, 215);
 
-      drawPhysBulb(ctx, 220, 310, bright, 'Bóng đèn', isDark);
+      drawPhysBulb(ctx, 220, 310, bright, 'Bóng đèn', isDark, 'left');
       drawPhysMeter(ctx, 780, 310, 'A', `${cur.toFixed(2)} A`, '#0ea5e9', isDark);
       drawPhysBattery(ctx, 352, 410, 'Nguồn 12 V', isDark);
       drawPhysSwitch(ctx, 685, 410, d.switchOn, null, isDark);
     } else {
-      const uTable = [0, 3, 6, 9, 12];
-      const iTable = [0.0, 0.5, 1.0, 1.5, 2.0];
-      const u = d.switchOn ? uTable[d.stepIdx] : 0;
-      const cur = d.switchOn ? iTable[d.stepIdx] : 0;
+      const u = d.switchOn ? _VL9_B11_U[d.stepIdx] : 0;
+      const cur = d.switchOn ? _VL9_B11_I[d.stepIdx] : 0;
 
       ctx.strokeStyle = d.switchOn ? '#ef4444' : (isDark ? '#94a3b8' : '#475569');
       ctx.lineWidth = 3.6;
       ctx.beginPath();
-      ctx.moveTo(190, 425); ctx.lineTo(190, 205); ctx.lineTo(260, 205);
-      ctx.moveTo(480, 205); ctx.lineTo(745, 205); ctx.lineTo(745, 425); ctx.lineTo(718, 425);
-      ctx.moveTo(662, 425); ctx.lineTo(395, 425); ctx.moveTo(310, 425); ctx.lineTo(190, 425);
+      ctx.moveTo(125, 425); ctx.lineTo(125, 205); ctx.lineTo(195, 205);
+      ctx.moveTo(415, 205); ctx.lineTo(680, 205); ctx.lineTo(680, 425); ctx.lineTo(653, 425);
+      ctx.moveTo(597, 425); ctx.lineTo(329, 425); ctx.moveTo(245, 425); ctx.lineTo(125, 425);
       // Voltmeter across R
-      ctx.moveTo(555, 205); ctx.lineTo(555, 128); ctx.lineTo(675, 128); ctx.lineTo(675, 205);
+      ctx.moveTo(490, 205); ctx.lineTo(490, 128); ctx.lineTo(610, 128); ctx.lineTo(610, 205);
       ctx.stroke();
 
-      // Rheostat R_b
+      // Rheostat Rb
       ctx.fillStyle = isDark ? '#334155' : '#cbd5e1';
-      ctx.beginPath(); ctx.roundRect(260, 193, 220, 24, 6); ctx.fill();
-      const kx = 260 + d.stepIdx * 55;
-      ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.roundRect(kx - 13, 178, 26, 54, 7); ctx.fill();
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Biến trở R_b (chỉnh U)', 370, 165);
+      roundRect(ctx, 195, 193, 220, 24, 6, true, false);
+      const kx = 195 + d.stepIdx * 55;
+      ctx.fillStyle = '#0ea5e9'; roundRect(ctx, kx - 13, 178, 26, 54, 7, true, false);
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText('Biến trở Rb (chỉnh U)', 305, 165);
 
       // Fixed resistor R = 6 Ω
       ctx.fillStyle = isDark ? '#1e293b' : '#ffffff'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.roundRect(575, 186, 80, 38, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = '800 13px Inter, sans-serif';
-      ctx.fillText('R = 6 Ω', 615, 210);
+      roundRect(ctx, 510, 186, 80, 38, 8, true, true);
+      ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = `800 13px ${FONT}`;
+      ctx.fillText('R = 6 Ω', 550, 210);
 
-      drawPhysMeter(ctx, 615, 128, 'V', `${u.toFixed(0)} V`, '#8b5cf6', isDark);
-      drawPhysMeter(ctx, 745, 315, 'A', `${cur.toFixed(1)} A`, '#0ea5e9', isDark);
-      drawPhysBattery(ctx, 352, 425, 'Nguồn 12 V', isDark);
-      drawPhysSwitch(ctx, 690, 425, d.switchOn, null, isDark);
+      drawPhysMeter(ctx, 550, 128, 'V', `${u.toFixed(0)} V`, '#8b5cf6', isDark);
+      drawPhysMeter(ctx, 680, 315, 'A', `${cur.toFixed(1)} A`, '#0ea5e9', isDark);
+      drawPhysBattery(ctx, 287, 425, 'Nguồn 12 V', isDark);
+      drawPhysSwitch(ctx, 625, 425, d.switchOn, null, isDark);
 
-      // Table 11.2 on right side
+      // Table 11.2 on right side (x = 730..908 fits cleanly in portrait viewport [80, 920])
       ctx.fillStyle = isDark ? 'rgba(15,23,42,0.84)' : 'rgba(255,255,255,0.92)';
       ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.35)' : 'rgba(100,116,139,0.28)'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.roundRect(800, 145, 178, 240, 14); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#0ea5e9'; ctx.font = '800 13px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Bảng 11.2 (U · I)', 889, 170);
-      ctx.fillStyle = isDark ? '#94a3b8' : '#64748b'; ctx.font = '700 12px Inter, sans-serif';
-      ctx.fillText('U (V)      I (A)', 889, 195);
+      roundRect(ctx, 730, 145, 178, 240, 14, true, true);
+      ctx.fillStyle = '#0ea5e9'; ctx.font = `800 13px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText('Bảng 11.2 (U · I)', 819, 170);
+      ctx.fillStyle = isDark ? '#94a3b8' : '#64748b'; ctx.font = `700 12px ${FONT}`;
+      ctx.fillText('U (V)      I (A)', 819, 195);
       for (let i = 0; i < 5; i++) {
         const y = 224 + i * 31;
         const done = d.recorded[i];
         ctx.fillStyle = i === d.stepIdx && d.switchOn ? '#0ea5e9' : (done ? '#10b981' : (isDark ? '#64748b' : '#94a3b8'));
-        ctx.font = '700 13px Inter, sans-serif';
-        ctx.fillText(`${uTable[i]} V   →   ${done ? iTable[i].toFixed(1) + ' A' : '...'}`, 889, y);
+        ctx.font = `700 13px ${FONT}`;
+        ctx.fillText(`${_VL9_B11_U[i]} V   →   ${done ? _VL9_B11_I[i].toFixed(1) + ' A' : '...'}`, 819, y);
       }
     }
     ctx.restore();
@@ -238,7 +248,7 @@ const LabVL9B12 = {
   s: {},
   init(expId) {
     if (!expId || expId === 'tn1') {
-      // Series: 12 V; pairs: (R1=6, R2=10 => 0.75 A), (R1=6, R3=16 => 0.54 A), (R2=10, R3=16 => 0.46 A)
+      // Series: 12 V; pairs: (6+10 => 0.75 A), (6+16 => 0.55 A), (10+16 => 0.46 A)
       this.s.tn1 = {
         switchOn: false,
         pairIdx: 0,
@@ -260,7 +270,7 @@ const LabVL9B12 = {
       const t = this.s.tn1.tested;
       return [
         { label: 'Đóng K đo cặp R₁ (6 Ω) & R₂ (10 Ω): I₁ = I₂ = 0,75 A', done: !!t[0] },
-        { label: 'Thử cặp R₁ (6 Ω) & R₃ (16 Ω): I₁ = I₂ = 0,54 A', done: !!t[1] },
+        { label: 'Thử cặp R₁ (6 Ω) & R₃ (16 Ω): I₁ = I₂ = 0,55 A', done: !!t[1] },
         { label: 'Thử cặp R₂ (10 Ω) & R₃ (16 Ω): I₁ = I₂ = 0,46 A', done: !!t[2] }
       ];
     }
@@ -276,13 +286,13 @@ const LabVL9B12 = {
   getNextStep(expId) {
     if (expId === 'tn1') {
       const d = this.s.tn1;
+      if (d.run.allTested) return { text: 'Hoàn thành! Trong đoạn mạch nối tiếp, cường độ dòng điện như nhau tại mọi điểm: I = I₁ = I₂.', from: null, to: null };
       if (!d.switchOn) return { text: 'Chạm đóng công tắc K để đo cường độ dòng điện ở 2 ampe kế A₁ và A₂.', from: { x: 685, y: 415 }, to: null };
-      if (!d.run.allTested) return { text: 'Chạm vào cụm điện trở nối tiếp phía trên để thử đủ 3 cặp (R₁&R₂, R₁&R₃, R₂&R₃).', from: { x: 500, y: 205 }, to: null };
-      return { text: 'Hoàn thành! Trong đoạn mạch nối tiếp, cường độ dòng điện như nhau tại mọi điểm: I = I₁ = I₂.', from: null, to: null };
+      return { text: 'Chạm vào cụm điện trở nối tiếp phía trên để thử đủ 3 cặp (R₁&R₂, R₁&R₃, R₂&R₃).', from: { x: 500, y: 205 }, to: null, allowRadius: 185 };
     }
     const d = this.s.tn2;
-    if (!d.switchOn) return { text: 'Chạm đóng công tắc K để so sánh số chỉ 3 ampe kế A, A₁, A₂ trong mạch song song.', from: { x: 685, y: 425 }, to: null };
-    return { text: 'Hoàn thành! Trong đoạn mạch song song: I = I₁ + I₂ (1,60 A = 0,60 A + 1,00 A).', from: null, to: null };
+    if (d.run.measured) return { text: 'Hoàn thành! Trong đoạn mạch song song: I = I₁ + I₂ (1,60 A = 0,60 A + 1,00 A).', from: null, to: null };
+    return { text: 'Chạm đóng công tắc K để so sánh số chỉ 3 ampe kế A, A₁, A₂ trong mạch song song.', from: { x: 685, y: 425 }, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -331,11 +341,12 @@ const LabVL9B12 = {
       if (d.run.allTested) helpers.stopAutoDemo();
     } else {
       if (!d.switchOn) {
+        if (ad.t < 0.6) return;
         d.switchOn = true; d.run.measured = true; LabAudio.playGlassClick();
         helpers.unlock('vl9_b12_parallel', 'Mạch song song: I = I₁ + I₂ (1,60 A = 0,60 A + 1,00 A)!');
         return;
       }
-      helpers.stopAutoDemo();
+      if (ad.t >= 1.6) helpers.stopAutoDemo();
     }
   },
 
@@ -345,7 +356,7 @@ const LabVL9B12 = {
       if (d.switchOn) d.tested[d.pairIdx] = true;
       if (d.tested.every(Boolean) && !d.run.allTested) {
         d.run.allTested = true;
-        helpers.unlock('vl9_b12_series', 'Đoạn mạch nối tiếp: I = I₁ = I₂ và R_tđ = R₁ + R₂!');
+        helpers.unlock('vl9_b12_series', 'Đoạn mạch nối tiếp: I = I₁ = I₂ và Rtđ = R₁ + R₂!');
       }
     }
   },
@@ -354,13 +365,9 @@ const LabVL9B12 = {
     const d = this.s[expId];
     ctx.save();
     if (expId === 'tn1') {
-      const pairs = [
-        { a: 'R₁ = 6 Ω', b: 'R₂ = 10 Ω', cur: '0,75 A' },
-        { a: 'R₁ = 6 Ω', b: 'R₃ = 16 Ω', cur: '0,54 A' },
-        { a: 'R₂ = 10 Ω', b: 'R₃ = 16 Ω', cur: '0,46 A' }
-      ];
-      const curPair = pairs[d.pairIdx];
-      const val = d.switchOn ? curPair.cur : '0,00 A';
+      const curPair = _VL9_B12_PAIRS[d.pairIdx];
+      const curVal = d.switchOn ? (12 / (curPair.rA + curPair.rB)) : 0;
+      const val = `${curVal.toFixed(2).replace('.', ',')} A`;
 
       ctx.strokeStyle = d.switchOn ? '#ef4444' : (isDark ? '#94a3b8' : '#475569');
       ctx.lineWidth = 4;
@@ -373,8 +380,8 @@ const LabVL9B12 = {
       [390, 610].forEach((rx, idx) => {
         ctx.fillStyle = isDark ? '#1e293b' : '#ffffff';
         ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.roundRect(rx - 54, 185, 108, 40, 8); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = '800 13px Inter, sans-serif'; ctx.textAlign = 'center';
+        roundRect(ctx, rx - 54, 185, 108, 40, 8, true, true);
+        ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = `800 13px ${FONT}`; ctx.textAlign = 'center';
         ctx.fillText(idx === 0 ? curPair.a : curPair.b, rx, 210);
       });
 
@@ -383,7 +390,7 @@ const LabVL9B12 = {
       drawPhysBattery(ctx, 352, 415, 'Nguồn 12 V', isDark);
       drawPhysSwitch(ctx, 685, 415, d.switchOn, null, isDark);
 
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 14px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 14px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText(d.switchOn ? `Mạch nối tiếp: I₁ = I₂ = ${val}` : 'Chạm đóng K và chạm đổi cặp điện trở', 500, 150);
     } else {
       const i1 = d.switchOn ? '0,60 A' : '0,00 A';
@@ -401,23 +408,21 @@ const LabVL9B12 = {
       ctx.stroke();
 
       // R1 (top branch) & R2 (bottom branch)
-      [
-        { y: 170, label: 'R₁ = 10 Ω', mSym: 'A₁', mVal: i1, col: '#0ea5e9' },
-        { y: 285, label: 'R₂ = 6 Ω', mSym: 'A₂', mVal: i2, col: '#8b5cf6' }
-      ].forEach(br => {
+      for (let i = 0; i < _VL9_B12_BRANCHES.length; i++) {
+        const br = _VL9_B12_BRANCHES[i];
         ctx.fillStyle = isDark ? '#1e293b' : '#ffffff';
         ctx.strokeStyle = br.col; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.roundRect(380, br.y - 20, 108, 40, 8); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = '800 13px Inter, sans-serif'; ctx.textAlign = 'center';
+        roundRect(ctx, 380, br.y - 20, 108, 40, 8, true, true);
+        ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = `800 13px ${FONT}`; ctx.textAlign = 'center';
         ctx.fillText(br.label, 434, br.y + 5);
-        drawPhysMeter(ctx, 595, br.y, br.mSym, br.mVal, br.col, isDark);
-      });
+        drawPhysMeter(ctx, 595, br.y, br.mSym, i === 0 ? i1 : i2, br.col, isDark);
+      }
 
       drawPhysMeter(ctx, 205, 310, 'A', it, '#10b981', isDark);
       drawPhysBattery(ctx, 352, 425, 'Nguồn 6 V', isDark);
       drawPhysSwitch(ctx, 685, 425, d.switchOn, null, isDark);
 
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 14px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 14px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText(d.switchOn ? 'Mạch song song: I = I₁ + I₂ (1,60 A = 0,60 A + 1,00 A)' : 'Chạm đóng K để đo dòng điện mạch song song', 500, 122);
     }
     ctx.restore();

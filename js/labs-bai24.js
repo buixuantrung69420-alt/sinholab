@@ -23,10 +23,13 @@ const LabBai24 = {
         tube: {
           x: 595, y: 342, hx: 595, hy: 342,
           ml: 0, targetMl: 2.0, targetTag: '2 mL', pxPerMl: 30,
-          brColor: 1.0, decolorized: false
+          brColor: 1.0, decolorized: false,
+          liquidTop: 'rgba(234,88,12,0.90)', liquidBot: 'rgba(234,88,12,0.83)',
+          volumeLabel: 'Nước Br₂ (0.0 / 2 mL)', volumeMode: 'normal'
         },
         bromine: { x: 805, y: 362, hx: 805, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 805, capY: 280 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
+        warnedNoBr: false,
         run: { brAdded: false, heated: false, decolorized: false }
       };
     }
@@ -122,10 +125,10 @@ const LabBai24 = {
   onPointerUp(target, moved) {
     if (target === 'b24_tn1_lamp' && !moved) {
       this.s.tn1.lamp.on = !this.s.tn1.lamp.on;
-      LabAudio.playIgnite();
+      if (this.s.tn1.lamp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
     } else if (target === 'b24_tn2_lamp' && !moved) {
       this.s.tn2.lamp.on = !this.s.tn2.lamp.on;
-      LabAudio.playIgnite();
+      if (this.s.tn2.lamp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
     }
   },
 
@@ -140,7 +143,7 @@ const LabBai24 = {
     }
     if (expId === 'tn2') {
       const br = d.bromine;
-      if (helpers.hitBox(p.x, p.y, br.capX, br.capY, 44, 34)) return { text: 'Nắp lọ nước Br₂', x: br.capX, y: br.capY - 22, grab: true };
+      if (helpers.hitBox(p.x, p.y, br.capX, br.capY, 44, 34)) return { text: br.capOpen ? 'Chạm đậy nắp nước Br₂' : 'Nắp lọ nước Br₂', x: br.capX, y: br.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, br.x, br.y, 78, 150)) return { text: 'Nước bromine (Br₂)', x: br.x, y: br.y - 92, grab: true };
     }
     return null;
@@ -149,7 +152,7 @@ const LabBai24 = {
   updateAutoDemo(expId, autoDemo, dt, helpers) {
     const d = this.s[expId], r = d.run;
     if (expId === 'tn1') {
-      if (!d.lamp.on) { d.lamp.on = true; LabAudio.playIgnite(); return; }
+      if (!d.lamp.on && !r.jetLit) { d.lamp.on = true; LabAudio.playIgnite(); return; }
       if (!r.heated) {
         d.lamp.x = damp(d.lamp.x, d.flask.x, 4.5, dt);
         d.lamp.y = damp(d.lamp.y, 392, 4.5, dt);
@@ -160,7 +163,12 @@ const LabBai24 = {
         d.splint.y = damp(d.splint.y, d.flask.tipY + 10, 4.5, dt);
         return;
       }
-      helpers.stopAutoDemo();
+      d.splint.x = damp(d.splint.x, d.splint.hx, 5.5, dt);
+      d.splint.y = damp(d.splint.y, d.splint.hy, 5.5, dt);
+      if (autoDemo.t > 0.8 && d.lamp.on) {
+        d.lamp.on = false;
+        helpers.stopAutoDemo();
+      }
       return;
     }
 
@@ -172,12 +180,18 @@ const LabBai24 = {
       d.bromine.y = damp(d.bromine.y, d.tube.y - 135, 4.5, dt);
       return;
     }
-    if (!d.lamp.on) { d.lamp.on = true; LabAudio.playIgnite(); return; }
+    d.bromine.x = damp(d.bromine.x, d.bromine.hx, 6.0, dt);
+    d.bromine.y = damp(d.bromine.y, d.bromine.hy, 6.0, dt);
+    if (d.bromine.capOpen && Math.hypot(d.bromine.x - d.bromine.hx, d.bromine.y - d.bromine.hy) < 16) {
+      d.bromine.capOpen = false;
+    }
+    if (!d.lamp.on && !r.decolorized) { d.lamp.on = true; LabAudio.playIgnite(); return; }
     if (!r.heated || !r.decolorized) {
       d.lamp.x = damp(d.lamp.x, d.flask.x, 4.5, dt);
       d.lamp.y = damp(d.lamp.y, 392, 4.5, dt);
       return;
     }
+    d.lamp.on = false;
     helpers.stopAutoDemo();
   },
 
@@ -237,8 +251,8 @@ const LabBai24 = {
       br.capX = damp(br.capX, br.hx + 52, 8, dt);
       br.capY = damp(br.capY, 412, 8, dt);
     } else {
-      br.capX = damp(br.capX, br.x, 10, dt);
-      br.capY = damp(br.capY, br.y - 82, 10, dt);
+      br.capX = br.x + Math.sin(br.angle || 0) * 82;
+      br.capY = br.y - Math.cos(br.angle || 0) * 82;
     }
     if (dragTarget !== 'b24_tn2_bromine' && !isAutoDemo) {
       br.x = damp(br.x, br.hx, 5.5, dt);
@@ -284,6 +298,10 @@ const LabBai24 = {
         }
       }
     } else {
+      if (under && tu.ml < 1.7 && !d.warnedNoBr) {
+        d.warnedNoBr = true;
+        helpers.showToast('Hãy rót 2 mL nước bromine vào ống nghiệm trước khi đun bình cầu!', 'warn');
+      }
       fl.temp = Math.max(25, fl.temp - dt * 18);
       if (fl.temp < 120) fl.gasFlow = Math.max(0, fl.gasFlow - dt * 0.5);
     }
@@ -291,12 +309,13 @@ const LabBai24 = {
     if (fl.gasFlow > 0.3 && tu.ml >= 1.7) {
       LabAudio.setFizz(true, false);
       tu.brColor = Math.max(0, tu.brColor - dt * 0.36);
+      const meniscusY = Math.max(tu.y - 88, tu.y + 84 - tu.ml * (tu.pxPerMl || 30));
       if (Math.random() < 0.45) {
         helpers.spawn({
           type: 'bubble',
-          x: tu.x + (Math.random() - 0.5) * 14, y: 392,
+          x: tu.x + (Math.random() - 0.5) * 14, y: Math.max(meniscusY + 8, 392),
           vx: (Math.random() - 0.5) * 12, vy: -45 - Math.random() * 25,
-          surfaceY: 360, size: 2.3, life: 0.7, decay: 1.0
+          surfaceY: meniscusY, size: 2.3, life: 0.7, decay: 1.0
         });
       }
       if (tu.brColor <= 0.05 && !r.decolorized) {
@@ -307,30 +326,6 @@ const LabBai24 = {
     } else {
       LabAudio.setFizz(false);
     }
-  },
-
-  draw(ctx, expId, dragTarget, isDark, nowMs) {
-    const step = this.getNextStep(expId);
-    drawLabBench(ctx, isDark);
-
-    if (expId === 'tn1') {
-      const d = this.s.tn1, lp = d.lamp, fl = d.flask, sp = d.splint;
-      this._drawRoundFlaskAndTube(ctx, fl, isDark, nowMs, true);
-      drawContactShadow(ctx, lp.x, 422, 34, 7, dragTarget === 'b24_tn1_lamp');
-      if (dragTarget === 'b24_tn1_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
-      drawSpiritLamp(ctx, lp, isDark, nowMs);
-      drawReadoutPill(ctx, lp.x, 448, lp.on ? 'Đèn cồn đang cháy' : 'Đèn cồn', lp.on ? 'hot' : 'normal', isDark, 108);
-
-      drawContactShadow(ctx, sp.x, 422, 46, 7, dragTarget === 'b24_tn1_splint');
-      if (dragTarget === 'b24_tn1_splint') drawActiveHalo(ctx, sp.x, sp.y, 48);
-      drawWoodenSplint(ctx, sp.x, sp.y, sp.lit, 130, sp.fuel, false, nowMs);
-      drawReadoutPill(ctx, sp.x, 448, 'Que đóm cháy', 'hot', isDark, 96);
-      drawGuidanceOverlay(ctx, step, nowMs);
-      return;
-    }
-
-    const d = this.s.tn2, lp = d.lamp, fl = d.flask, tu = d.tube, br = d.bromine;
-    this._drawRoundFlaskAndTube(ctx, fl, isDark, nowMs, false, tu);
 
     const c = tu.brColor;
     const rCol = Math.round(234 * c + 226 * (1 - c));
@@ -338,24 +333,52 @@ const LabBai24 = {
     const bCol = Math.round(12 * c + 252 * (1 - c));
     tu.liquidTop = `rgba(${rCol},${gCol},${bCol},${(0.45 + 0.45 * c).toFixed(2)})`;
     tu.liquidBot = `rgba(${rCol},${gCol},${bCol},${(0.28 + 0.55 * c).toFixed(2)})`;
+    tu.volumeLabel = tu.decolorized ? 'Mất màu nước Br₂!' : `Nước Br₂ (${tu.ml.toFixed(1)} / 2 mL)`;
+    tu.volumeMode = tu.decolorized ? 'success' : 'normal';
+  },
+
+  draw(ctx, expId, dragTarget, isDark, nowMs) {
+    if (expId === 'tn1') {
+      const d = this.s.tn1, lp = d.lamp, fl = d.flask, sp = d.splint;
+      this._drawRoundFlaskAndTube(ctx, fl, isDark, nowMs, true);
+      if (dragTarget === 'b24_tn1_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
+      drawSpiritLamp(ctx, lp, isDark, nowMs);
+      if (!lp.under && Math.abs(lp.x - fl.x) > 125) {
+        drawReadoutPill(ctx, lp.x, 448, lp.on ? 'Đèn cồn đang cháy' : 'Đèn cồn', lp.on ? 'hot' : 'normal', isDark, 108);
+      }
+
+      if (dragTarget === 'b24_tn1_splint') drawActiveHalo(ctx, sp.x, sp.y, 48);
+      drawWoodenSplint(ctx, sp.x, sp.y, sp.lit, 130, sp.fuel, false, nowMs);
+      if (Math.abs(sp.x - fl.x) > 130) {
+        drawReadoutPill(ctx, sp.x, 448, 'Que đóm cháy', 'hot', isDark, 96);
+      }
+      return;
+    }
+
+    const d = this.s.tn2, lp = d.lamp, fl = d.flask, tu = d.tube, br = d.bromine;
+    this._drawRoundFlaskAndTube(ctx, fl, isDark, nowMs, false, tu);
+
     drawTestTubeInRack(ctx, tu, isDark, true);
-    drawReadoutPill(ctx, tu.x, 448, tu.decolorized ? 'Mất màu nước Br₂!' : `Nước Br₂ (${tu.ml.toFixed(1)} / 2 mL)`, tu.decolorized ? 'ok' : 'normal', isDark, 128);
 
     drawBenchSpill(ctx, d.spill);
-    drawContactShadow(ctx, lp.x, 422, 34, 7, dragTarget === 'b24_tn2_lamp');
     if (dragTarget === 'b24_tn2_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
     drawSpiritLamp(ctx, lp, isDark, nowMs);
 
-    drawContactShadow(ctx, br.x, 422, 34, 7, dragTarget === 'b24_tn2_bromine');
     if (dragTarget === 'b24_tn2_bromine') drawActiveHalo(ctx, br.x, br.y, 50);
     drawBottlePourEffects(ctx, br, nowMs);
     drawReagentBottle(ctx, br, {
-      label: 'Br₂ (dd)', sub: 'Nước bromine',
-      liquid: 'rgba(234,88,12,0.84)', capColor: '#c2410c',
-      capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#fff7ed'
+      labelMain: 'NƯỚC BROMINE', formula: 'Br₂ (dd)', subNote: 'Màu da cam',
+      accent: '#ea580c', liquidColor: 'rgba(234,88,12,0.84)', liquidDeep: 'rgba(194,65,12,0.88)',
+      capColor1: '#9a3412', capColor2: '#fb923c', capColor3: '#7c2d12'
     }, isDark);
+  },
 
-    drawGuidanceOverlay(ctx, step, nowMs);
+  _roundFlaskPath(ctx, cx, cy) {
+    ctx.beginPath();
+    ctx.arc(cx, cy + 28, 46, -Math.PI * 0.36, Math.PI * 1.36);
+    ctx.lineTo(cx - 16, cy - 42);
+    ctx.lineTo(cx + 16, cy - 42);
+    ctx.closePath();
   },
 
   _drawRoundFlaskAndTube(ctx, fl, isDark, nowMs, isJetMode, targetTube = null) {
@@ -372,24 +395,26 @@ const LabBai24 = {
     roundRect(ctx, fl.x - 115, 416, 66, 8, 4, true, false);
 
     const cx = fl.x, cy = fl.y;
-    ctx.beginPath();
-    ctx.arc(cx, cy + 28, 46, -Math.PI * 0.36, Math.PI * 1.36);
-    ctx.lineTo(cx - 16, cy - 42);
-    ctx.lineTo(cx + 16, cy - 42);
-    ctx.closePath();
+    this._roundFlaskPath(ctx, cx, cy);
     ctx.fillStyle = isDark ? 'rgba(203,213,225,0.1)' : 'rgba(255,255,255,0.6)';
     ctx.fill();
 
     ctx.save();
+    this._roundFlaskPath(ctx, cx, cy);
     ctx.clip();
     ctx.fillStyle = fl.temp > 120 ? 'rgba(180,83,9,0.48)' : 'rgba(203,213,225,0.52)';
     ctx.fillRect(cx - 50, cy + 24, 100, 60);
     ctx.fillStyle = '#475569';
+    ctx.beginPath();
     for (let i = -2; i <= 2; i++) {
-      ctx.beginPath(); ctx.arc(cx + i * 11, cy + 68, 2.5, 0, Math.PI * 2); ctx.fill();
+      const bx = cx + i * 11;
+      ctx.moveTo(bx + 2.5, cy + 68);
+      ctx.arc(bx, cy + 68, 2.5, 0, Math.PI * 2);
     }
+    ctx.fill();
     ctx.restore();
 
+    this._roundFlaskPath(ctx, cx, cy);
     ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.72)' : 'rgba(71,85,105,0.72)';
     ctx.lineWidth = 2.2;
     ctx.stroke();
@@ -415,14 +440,19 @@ const LabBai24 = {
 
     if (isJetMode && fl.jetBurning) {
       const flick = Math.sin(nowMs * 0.025) * 3;
-      const g = ctx.createRadialGradient(fl.tipX, fl.tipY - 22, 2, fl.tipX, fl.tipY - 22, 26);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.35, '#fde047');
-      g.addColorStop(0.75, 'rgba(249,115,22,0.85)');
-      g.addColorStop(1, 'rgba(249,115,22,0)');
-      ctx.fillStyle = g;
+      if (ParticleSprites.warmFlame) {
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(ParticleSprites.warmFlame, fl.tipX - 28 + flick * 0.3, fl.tipY - 50, 56, 56);
+        ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(249,115,22,0.92)';
       ctx.beginPath();
-      ctx.ellipse(fl.tipX + flick * 0.3, fl.tipY - 22, 11, 24 + flick * 0.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(fl.tipX + flick * 0.3, fl.tipY - 22, 10, 22 + flick * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(fl.tipX + flick * 0.2, fl.tipY - 17, 5.5, 13, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 

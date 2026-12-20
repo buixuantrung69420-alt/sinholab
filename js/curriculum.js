@@ -139,7 +139,7 @@ const EASTER_EGGS = [
 
 // =========================================================================
 // CHƯƠNG TRÌNH KHTN THCS (LỚP 6 – 9 · KẾT NỐI TRI THỨC)
-// Bám sát 100% file "Thí_Nghiệm_Hóa_Học_9.docx" (9 bài thực hành = 14 TN, 10 bài lý thuyết)
+// Gồm đầy đủ 9 bài Hóa học 9 (21 thí nghiệm), KHTN 6–8 (9 thí nghiệm) & Vật lí 7–9 (14 thí nghiệm)
 // =========================================================================
 const CURRICULUM = {
   grades: [
@@ -155,21 +155,21 @@ const CURRICULUM = {
       label: 'Lớp 7',
       status: 'ready',
       title: 'Khoa học tự nhiên 7 · Kết nối tri thức',
-      subtitle: '3 thí nghiệm thực hành trọng tâm: Tính dẫn điện hợp chất Ion, Tách sắt bằng nam châm và Hô hấp thải khí CO₂.'
+      subtitle: '3 thí nghiệm Hóa học & 4 thí nghiệm Vật lí (Từ học: Nam châm, Oersted, Từ phổ, Đường sức từ).'
     },
     {
       grade: 8,
       label: 'Lớp 8',
       status: 'ready',
       title: 'Khoa học tự nhiên 8 · Kết nối tri thức',
-      subtitle: '3 thí nghiệm Hóa học trọng tâm: Phản ứng hóa học tạo FeS, Chất xúc tác MnO₂ và Nhận biết Acid – Base.'
+      subtitle: '3 thí nghiệm Hóa học & 6 thí nghiệm Vật lí (Mạch điện, Tác dụng dòng điện, Ampe kế & Vôn kế).'
     },
     {
       grade: 9,
       label: 'Lớp 9',
       status: 'ready',
       title: 'Khoa học tự nhiên 9 · Kết nối tri thức',
-      subtitle: 'Tổng hợp đầy đủ 9 bài thí nghiệm (14 thí nghiệm) và 10 bài lý thuyết Hóa học lớp 9.'
+      subtitle: 'Đầy đủ 9 bài Hóa học (21 thí nghiệm), 2 bài Vật lí (4 thí nghiệm Định luật Ohm & Mạch điện) và 10 bài lý thuyết.'
     }
   ],
 
@@ -194,7 +194,7 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k6_oxy', grade: 6, code: 'KHTN 6 · Bài 11', title: 'Oxygen và không khí', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k6_oxy', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 11', title: 'Oxygen và không khí', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Thử khí Oxygen (O₂)', fullLabel: 'Thí nghiệm · Que đóm tàn đỏ bùng cháy trong bình khí Oxygen', quizKey: 'k6_oxy', poeKey: 'k6_oxy' }
       ]
@@ -226,13 +226,13 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k6_dd', grade: 6, code: 'KHTN 6 · Bài 16', title: 'Hỗn hợp các chất & Dung dịch', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k6_dd', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 16', title: 'Hỗn hợp các chất & Dung dịch', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Hòa tan Thuốc tím', fullLabel: 'Thí nghiệm · Hòa tan thuốc tím KMnO₄ vào nước tạo dung dịch đồng nhất', quizKey: 'k6_dd', poeKey: 'k6_dd' }
       ]
     },
     {
-      id: 'k6_tach', grade: 6, code: 'KHTN 6 · Bài 17', title: 'Tách chất khỏi hỗn hợp (Cô cạn)', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k6_tach', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 17', title: 'Tách chất khỏi hỗn hợp (Cô cạn)', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Cô cạn nước muối', fullLabel: 'Thí nghiệm · Cô cạn dung dịch muối ăn NaCl thu tinh thể muối trắng', quizKey: 'k6_tach', poeKey: 'k6_tach' }
       ]
@@ -240,13 +240,13 @@ const CURRICULUM = {
 
     // ================= KHỐI 7 (3 SẴN SÀNG + 4 ĐANG HOÀN THIỆN) =================
     {
-      id: 'k7_ion', grade: 7, code: 'KHTN 7 · Bài 6', title: 'Liên kết Ion & Cộng hóa trị', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k7_ion', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 6', title: 'Liên kết Ion & Cộng hóa trị', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Thử tính dẫn điện', fullLabel: 'Thí nghiệm · So sánh độ dẫn điện của nước đường và nước muối NaCl', quizKey: 'k7_ion', poeKey: 'k7_ion' }
       ]
     },
     {
-      id: 'k7_namcham', grade: 7, code: 'KHTN 7 · Bài 18', title: 'Nam châm & Từ tính kim loại', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k7_namcham', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 18', title: 'Nam châm & Từ tính kim loại', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Tách Sắt khỏi Lưu huỳnh', fullLabel: 'Thí nghiệm · Dùng nam châm tách riêng bột Sắt (Fe) khỏi Lưu huỳnh (S)', quizKey: 'k7_namcham', poeKey: 'k7_namcham' }
       ]
@@ -278,7 +278,7 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k7_hohap', grade: 7, code: 'KHTN 7 · Bài 25', title: 'Hô hấp tế bào thải khí CO₂', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k7_hohap', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 25', title: 'Hô hấp tế bào thải khí CO₂', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Khí CO₂ từ hạt nảy mầm', fullLabel: 'Thí nghiệm · Dẫn khí từ bình hạt nảy mầm qua nước vôi trong Ca(OH)₂', quizKey: 'k7_hohap', poeKey: 'k7_hohap' }
       ]
@@ -294,7 +294,7 @@ const CURRICULUM = {
 
     // ================= KHỐI 8 (3 SẴN SÀNG + 5 ĐANG HOÀN THIỆN) =================
     {
-      id: 'k8_puhh', grade: 8, code: 'KHTN 8 · Bài 2', title: 'Phản ứng hóa học (Fe + S)', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k8_puhh', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 2', title: 'Phản ứng hóa học (Fe + S)', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Đun bột Fe + S → FeS', fullLabel: 'Thí nghiệm · Đun nóng hỗn hợp Sắt và Lưu huỳnh tạo chất mới FeS', quizKey: 'k8_puhh', poeKey: 'k8_puhh' }
       ]
@@ -308,7 +308,7 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k8_xuctac', grade: 8, code: 'KHTN 8 · Bài 6', title: 'Tốc độ phản ứng & Chất xúc tác', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k8_xuctac', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 6', title: 'Tốc độ phản ứng & Chất xúc tác', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Xúc tác MnO₂ + H₂O₂', fullLabel: 'Thí nghiệm · MnO₂ tăng tốc phân hủy H₂O₂ giải phóng khí O₂', quizKey: 'k8_xuctac', poeKey: 'k8_xuctac' }
       ]
@@ -323,7 +323,7 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k8_acidbase', grade: 8, code: 'KHTN 8 · Bài 8–9', title: 'Acid – Base & Chất chỉ thị', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k8_acidbase', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 8–9', title: 'Acid – Base & Chất chỉ thị', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Quỳ tím & Phenolphthalein', fullLabel: 'Thí nghiệm · Phân biệt dung dịch HCl và NaOH bằng chỉ thị màu', quizKey: 'k8_acidbase', poeKey: 'k8_acidbase' }
       ]
@@ -373,27 +373,27 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'bai23', code: 'Bài 23', title: 'Alkane', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'bai23', grade: 9, subject: 'chem', code: 'Bài 23', title: 'Alkane', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN 1: Đốt cháy Butane', fullLabel: 'Thí nghiệm · Đốt cháy khí butane từ bật lửa gas (tr.109)', quizKey: 'bai23_tn1', poeKey: 'bai23_tn1' }
       ]
     },
     {
-      id: 'bai24', code: 'Bài 24', title: 'Alkene', expCount: '2 thí nghiệm', status: 'ready',
+      id: 'bai24', grade: 9, subject: 'chem', code: 'Bài 24', title: 'Alkene', expCount: '2 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN 1: Điều chế & Đốt C₂H₄', fullLabel: 'Thí nghiệm 1 · Điều chế và đốt cháy khí ethylene (tr.112)', quizKey: 'bai24_tn1', poeKey: 'bai24_tn1' },
         { id: 'tn2', shortLabel: 'TN 2: + Nước Bromine', fullLabel: 'Thí nghiệm 2 · Khí ethylene làm mất màu nước bromine (tr.112)', quizKey: 'bai24_tn2', poeKey: 'bai24_tn2' }
       ]
     },
     {
-      id: 'bai26', code: 'Bài 26', title: 'Ethylic alcohol', expCount: '2 thí nghiệm', status: 'ready',
+      id: 'bai26', grade: 9, subject: 'chem', code: 'Bài 26', title: 'Ethylic alcohol', expCount: '2 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN 1: Đốt cháy cồn', fullLabel: 'Thí nghiệm 1 · Phản ứng cháy của ethylic alcohol (tr.119)', quizKey: 'bai26_tn1', poeKey: 'bai26_tn1' },
         { id: 'tn2', shortLabel: 'TN 2: + Natri (Na)', fullLabel: 'Thí nghiệm 2 · Phản ứng giữa natri và ethylic alcohol (tr.120)', quizKey: 'bai26_tn2', poeKey: 'bai26_tn2' }
       ]
     },
     {
-      id: 'bai27', code: 'Bài 27', title: 'Acetic acid', expCount: '5 phép thử + Ester', status: 'ready',
+      id: 'bai27', grade: 9, subject: 'chem', code: 'Bài 27', title: 'Acetic acid', expCount: '5 phép thử + Ester', status: 'ready',
       experiments: [
         { id: 't1', shortLabel: '1. Quỳ tím', fullLabel: 'Phép thử 1 · Nhỏ acetic acid lên giấy quỳ tím (tr.124)', quizKey: 'bai27', poeKey: 'bai27_t1' },
         { id: 't2', shortLabel: '2. + Mg (2 mL)', fullLabel: 'Phép thử 2 · Cho 2 mL acetic acid 10% + mảnh Mg (tr.124)', quizKey: 'bai27', poeKey: 'bai27_t2' },
@@ -404,7 +404,7 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'bai29', code: 'Bài 29', title: 'Glucose & Saccharose', expCount: '1 TN + Đối chứng', status: 'ready',
+      id: 'bai29', grade: 9, subject: 'chem', code: 'Bài 29', title: 'Glucose & Saccharose', expCount: '1 TN + Đối chứng', status: 'ready',
       experiments: [
         { id: 't1', shortLabel: 'TN 1: Tráng bạc Glucose', fullLabel: 'Thí nghiệm · Glucose với AgNO₃ trong NH₃ ở 70–80 °C (tr.132)', quizKey: 'bai29', poeKey: 'bai29_t1' },
         { id: 't2', shortLabel: 'TN 2: So sánh Saccharose', fullLabel: 'Mở rộng · So sánh Glucose và Saccharose trong nước nóng', quizKey: 'bai29', poeKey: 'bai29_t2' }
@@ -1070,7 +1070,7 @@ const QUIZ_BANK = {
   bai29: {
     subtitle: 'Bài 29 · Carbohydrate: Glucose và Saccharose (tr.132)',
     conclusion: 'Glucose phản ứng với silver nitrate (AgNO₃) trong dung dịch ammonia (NH₃) ở 70–80 °C tạo ra bạc kim loại. Do saccharose thủy phân tạo glucose nên cả hai có các ứng dụng tương tự nhau.',
-    nextAction: { lesson: 'bai26', exp: 'tn1', label: 'Quay lại Bài 26: Ethylic alcohol' },
+    nextAction: { lesson: 'bai30', exp: 'tn1', label: 'Sang Bài 30: Tinh bột và cellulose' },
     questions: [
       {
         q: 'Trong thí nghiệm trang 132 SGK KHTN 9, thứ tự và lượng hóa chất đúng là gì?',
@@ -1330,7 +1330,7 @@ const QUIZ_BANK = {
   k8_acidbase: {
     subtitle: 'KHTN 8 · Bài 8 & 9: Nhận biết dung dịch Acid và Base',
     conclusion: 'Dung dịch Acid (như HCl) làm giấy quỳ tím chuyển sang màu đỏ. Dung dịch Base/Kiềm (như NaOH) làm giấy quỳ tím chuyển màu xanh và làm Phenolphthalein không màu chuyển sang màu hồng.',
-    nextAction: { lesson: 'bai23', exp: 'tn1', label: 'Khám phá tiếp Lớp 9' },
+    nextAction: { lesson: 'bai18', exp: 'tn1', label: 'Khám phá tiếp Lớp 9' },
     questions: [
       {
         q: 'Khi nhỏ dung dịch Phenolphthalein không màu vào ống nghiệm chứa dung dịch NaOH, hiện tượng gì xảy ra?',
@@ -1518,7 +1518,7 @@ const QUICK_PERIODIC_DATA = [
   { sym: 'Ca', Z: 20, mass: '40',   name: 'Calcium (Canxi)',      valence: 'II',        group: 'Kim loại', note: 'Có trong đá vôi CaCO₃ và cặn ấm đun nước, tan trong giấm ăn (Bài 27)' },
   { sym: 'Fe', Z: 26, mass: '56',   name: 'Iron (Sắt)',           valence: 'II, III',   group: 'Kim loại', note: 'Cháy trong khí chlorine tạo FeCl₃ nâu đỏ; đẩy H₂ khỏi HCl (Bài 18–19)' },
   { sym: 'Cu', Z: 29, mass: '64',   name: 'Copper (Đồng)',        valence: 'II (I)',    group: 'Kim loại', note: 'Bột CuO đen tan trong acetic acid đun nhẹ tạo dung dịch xanh (Bài 27)' },
-  { sym: 'Zn', Z: 30, mass: '65',   name: 'Zinc (Kẽm)',           valence: 'II',        group: 'Kim loại', note: 'Tác dụng với dung dịch HCl để điều chế khí H₂ (Bài 18)' },
+  { sym: 'Zn', Z: 30, mass: '65',   name: 'Zinc (Kẽm)',           valence: 'II',        group: 'Kim loại', note: 'Tác dụng với dung dịch HCl để điều chế khí H₂ (KHTN 8 · Bài 8)' },
   { sym: 'Br', Z: 35, mass: '80',   name: 'Bromine (Brôm)',       valence: 'I',         group: 'Phi kim',  note: 'Nước bromine mất màu khi dẫn khí ethylene qua (Bài 24)' },
   { sym: 'Ag', Z: 47, mass: '108',  name: 'Silver (Bạc)',         valence: 'I',         group: 'Kim loại', note: 'AgNO₃ 1% + NH₃ 5% + Glucose ở 70–80 °C tạo lớp bạc gương (Bài 29)' },
   { sym: 'I',  Z: 53, mass: '127',  name: 'Iodine (I-ốt)',        valence: 'I',         group: 'Phi kim',  note: 'Nhỏ vào hồ tinh bột tạo màu xanh tím đặc trưng (Bài 30)' },
@@ -1530,6 +1530,53 @@ const QUICK_PERIODIC_DATA = [
 // HƯỚNG DẪN MỤC TIÊU & NỘI DUNG TRƯỚC KHI LÀM THÍ NGHIỆM (DỄ HIỂU CHO HỌC SINH)
 // =========================================================================
 const EXP_INTRO_BANK = {
+  // --- KHTN 6, 7, 8 ---
+  k6_oxy_tn1: {
+    goal: 'Chứng minh tính chất duy trì sự cháy của khí oxygen (O₂).',
+    doing: 'Mở nắp kính đậy bình khí O₂ rồi đưa que đóm còn tàn đỏ vào sâu trong bình.',
+    outcome: 'Quan sát que đóm bùng cháy sáng rực, ghi nhớ dấu hiệu nhận biết khí oxygen.'
+  },
+  k6_dd_tn1: {
+    goal: 'Hiểu khái niệm dung dịch, chất tan và dung môi qua thí nghiệm hòa tan.',
+    doing: 'Rót 3 mL nước cất vào ống nghiệm rồi thả vài tinh thể thuốc tím (KMnO₄) vào.',
+    outcome: 'Thấy thuốc tím tan dần tạo thành dung dịch màu tím hồng đồng nhất.'
+  },
+  k6_tach_tn1: {
+    goal: 'Thực hành phương pháp cô cạn để tách chất rắn tan không bay hơi khỏi dung dịch.',
+    doing: 'Rót 2 mL nước muối ăn (NaCl) vào bát sứ rồi đun nóng trên đèn cồn cho nước bay hơi hết.',
+    outcome: 'Thu được các tinh thể muối ăn màu trắng ở đáy bát sứ sau khi nước đã bay hơi.'
+  },
+  k7_ion_tn1: {
+    goal: 'So sánh khả năng dẫn điện của dung dịch hợp chất ion và hợp chất cộng hóa trị.',
+    doing: 'Lần lượt nhúng bộ đầu đo gắn đèn LED vào cốc nước đường và cốc nước muối ăn (NaCl).',
+    outcome: 'Nhận biết nước muối (hợp chất ion) dẫn điện làm sáng đèn LED, còn nước đường thì không.'
+  },
+  k7_namcham_tn1: {
+    goal: 'Vận dụng tính chất từ của sắt để tách chất ra khỏi hỗn hợp rắn.',
+    doing: 'Di chuyển thanh nam châm qua đĩa hỗn hợp bột sắt (Fe) và lưu huỳnh (S) rồi đưa sang đĩa sạch.',
+    outcome: 'Tách riêng được toàn bộ mạt sắt có từ tính, để lại bột lưu huỳnh màu vàng.'
+  },
+  k7_hohap_tn1: {
+    goal: 'Chứng minh quá trình hô hấp ở hạt nảy mầm thải ra khí carbon dioxide (CO₂).',
+    doing: 'Rót 3 mL nước vôi trong Ca(OH)₂ vào ống nghiệm rồi mở khóa van dẫn khí từ bình hạt nảy mầm sang.',
+    outcome: 'Quan sát nước vôi trong chuyển vẩn đục trắng, chứng tỏ hạt nảy mầm hô hấp sinh khí CO₂.'
+  },
+  k8_puhh_tn1: {
+    goal: 'Phân biệt biến đổi hóa học (tạo chất mới) với hỗn hợp ban đầu.',
+    doing: 'Đun nóng ống nghiệm đựng hỗn hợp bột Fe và S trên đèn cồn rồi dùng nam châm thử lại sản phẩm.',
+    outcome: 'Thấy tạo thành chất rắn xám đen Iron(II) sulfide (FeS) không còn bị nam châm hút.'
+  },
+  k8_xuctac_tn1: {
+    goal: 'Tìm hiểu vai trò của chất xúc tác trong việc làm tăng tốc độ phản ứng hóa học.',
+    doing: 'Rót 3 mL H₂O₂ 5%, thêm ít bột MnO₂ vào ống nghiệm rồi đưa que đóm còn tàn đỏ lại miệng ống.',
+    outcome: 'Quan sát bọt khí O₂ thoát ra mãnh liệt làm bùng cháy que đóm nhờ xúc tác MnO₂.'
+  },
+  k8_acidbase_tn1: {
+    goal: 'Sử dụng giấy quỳ tím và phenolphthalein để nhận biết dung dịch acid và base.',
+    doing: 'Nhúng giấy quỳ tím vào ống HCl và NaOH, sau đó nhỏ dung dịch phenolphthalein vào ống NaOH.',
+    outcome: 'Ghi nhớ: acid (HCl) làm quỳ hóa đỏ; base (NaOH) làm quỳ hóa xanh và phenolphthalein hóa hồng.'
+  },
+
   // --- HÓA HỌC 9 ---
   bai18_tn1: {
     goal: 'Tìm hiểu phản ứng của kim loại natri (Na) với phi kim là khí chlorine (Cl₂).',
@@ -1704,7 +1751,7 @@ const EXP_INTRO_BANK = {
   },
   vl9_b12_tn1: {
     goal: 'Tìm hiểu đặc điểm của cường độ dòng điện trong đoạn mạch mắc nối tiếp.',
-    doing: 'Đóng K và lần lượt thử 3 cặp điện trở nối tiếp (R₁&R₂, R₁&R₃, R₂&R₃), so sánh số chỉ 2 ampe kế A₁ và A₂.',
+    doing: 'Đóng K và lần lượt thử 3 cặp điện trở nối tiếp (R₁ &amp; R₂, R₁ &amp; R₃, R₂ &amp; R₃), so sánh số chỉ 2 ampe kế A₁ và A₂.',
     outcome: 'Chứng minh trong đoạn mạch nối tiếp, cường độ dòng điện có giá trị như nhau tại mọi điểm: I = I₁ = I₂.'
   },
   vl9_b12_tn2: {

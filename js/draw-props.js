@@ -13,18 +13,42 @@ function damp(current, target, lambda, dt) {
   return current + (target - current) * (1 - Math.exp(-lambda * dt));
 }
 
+const _textWidthCache = new Map();
+function measureTextWidth(ctx, text) {
+  const key = `${ctx.font}|${text}`;
+  let w = _textWidthCache.get(key);
+  if (w === undefined) {
+    w = ctx.measureText(text).width;
+    if (_textWidthCache.size >= 256) _textWidthCache.clear();
+    _textWidthCache.set(key, w);
+  }
+  return w;
+}
+
+const _BOTTLE_TICKS = [50, 36, 22, 8];
+const _CACO3_CHIPS = [[-6, 80, 5.8], [5, 82, 5.2], [0, 74, 4.8]];
+
 function roundRectPath(ctx, x, y, w, h, r) {
-  const rr = Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+  const maxR = Math.min(Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+  let tl, tr, br, bl;
+  if (Array.isArray(r)) {
+    tl = Math.min(r[0] || 0, maxR);
+    tr = Math.min(r[1] || 0, maxR);
+    br = Math.min(r[2] || 0, maxR);
+    bl = Math.min(r[3] || 0, maxR);
+  } else {
+    tl = tr = br = bl = Math.min(r || 0, maxR);
+  }
   ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.lineTo(x + w - rr, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
-  ctx.lineTo(x + w, y + h - rr);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-  ctx.lineTo(x + rr, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
-  ctx.lineTo(x, y + rr);
-  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  ctx.lineTo(x + w, y + h - br);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+  ctx.lineTo(x + bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+  ctx.lineTo(x, y + tl);
+  ctx.quadraticCurveTo(x, y, x + tl, y);
   ctx.closePath();
 }
 
@@ -199,17 +223,16 @@ function drawActiveHalo(ctx, x, y, r) {
 // =========================================================================
 function drawReagentBottle(ctx, b, opts, isDark) {
   const safeOpts = opts || {};
-  const {
-    formula = 'C₂H₅OH',
-    accent = '#0284c7',
-    liquidColor = 'rgba(186,230,253,0.44)',
-    liquidDeep = 'rgba(125,211,252,0.28)',
-    amber = false,
-    capColor1 = '#0369a1',
-    capColor2 = '#38bdf8',
-    capColor3 = '#0c4a6e',
-    scale = 1.0
-  } = safeOpts;
+  const hasCustomLabel = Boolean(safeOpts.labelMain || safeOpts.title || safeOpts.label);
+  const formula = safeOpts.formula !== undefined ? safeOpts.formula : (hasCustomLabel ? '' : 'C₂H₅OH');
+  const accent = safeOpts.accent || safeOpts.capColor || '#0284c7';
+  const liquidColor = safeOpts.liquidColor || safeOpts.liquid || 'rgba(186,230,253,0.44)';
+  const liquidDeep = safeOpts.liquidDeep || safeOpts.liquid || 'rgba(125,211,252,0.28)';
+  const amber = !!safeOpts.amber;
+  const capColor1 = safeOpts.capColor1 || safeOpts.capColor || '#0369a1';
+  const capColor2 = safeOpts.capColor2 || safeOpts.capHighlight || safeOpts.capColor || '#38bdf8';
+  const capColor3 = safeOpts.capColor3 || safeOpts.capColor || '#0c4a6e';
+  const scale = safeOpts.scale || 1.0;
   const labelMain = safeOpts.labelMain || safeOpts.title || safeOpts.label || 'CỒN 96°';
   const subNote = safeOpts.subNote || safeOpts.sub || '100 mL';
 
@@ -236,7 +259,7 @@ function drawReagentBottle(ctx, b, opts, isDark) {
   }
 
   ctx.save();
-  const lifted = Math.hypot(b.x - b.hx, b.y - b.hy) > 12;
+  const lifted = Math.hypot(b.x - (b.hx ?? b.x), b.y - (b.hy ?? b.y)) > 12;
   if (!lifted) drawContactShadow(ctx, b.x, b.y + 77 * scale, 43 * scale, 10 * scale, false);
   ctx.translate(b.x, b.y);
   ctx.scale(scale, scale);
@@ -352,9 +375,12 @@ function drawReagentBottle(ctx, b, opts, isDark) {
   // Subtle graduation ticks on right side
   ctx.strokeStyle = amber ? 'rgba(254,243,199,0.36)' : (isDark ? 'rgba(226,232,240,0.32)' : 'rgba(71,85,105,0.26)');
   ctx.lineWidth = 1;
-  [50, 36, 22, 8].forEach((yy, idx) => {
-    ctx.beginPath(); ctx.moveTo(28, yy); ctx.lineTo(idx % 2 === 0 ? 35 : 33, yy); ctx.stroke();
-  });
+  ctx.beginPath();
+  for (let idx = 0; idx < _BOTTLE_TICKS.length; idx++) {
+    const yy = _BOTTLE_TICKS[idx];
+    ctx.moveTo(28, yy); ctx.lineTo(idx % 2 === 0 ? 35 : 33, yy);
+  }
+  ctx.stroke();
 
   // Realistic wrapped lab paper label (enlarged for crisp chemical formulas like CH₃COOH, C₂H₅OH)
   const lblG = ctx.createLinearGradient(-35, 0, 35, 0);
@@ -363,32 +389,44 @@ function drawReagentBottle(ctx, b, opts, isDark) {
   lblG.addColorStop(0.8, '#faf8f2');
   lblG.addColorStop(1, '#e6e2d8');
   ctx.fillStyle = lblG;
-  roundRect(ctx, -35, -15, 70, 62, 4.5, true, false);
   ctx.strokeStyle = 'rgba(100,116,139,0.28)';
   ctx.lineWidth = 0.95;
-  roundRect(ctx, -35, -15, 70, 62, 4.5, false, true);
+  roundRect(ctx, -35, -15, 70, 62, 4.5, true, true);
 
   // Color-coded top stripe
   ctx.fillStyle = accent;
   roundRect(ctx, -35, -15, 70, 6.5, 2.5, true, false);
 
-  ctx.fillStyle = '#334155';
-  const mainSz = labelMain.length > 10 ? 9.5 : (labelMain.length > 8 ? 10.5 : 11.5);
-  ctx.font = `800 ${mainSz}px ${FONT}`;
   ctx.textAlign = 'center';
-  ctx.fillText(labelMain, 0, 7);
+  if (formula) {
+    ctx.fillStyle = '#334155';
+    const mainSz = labelMain.length > 10 ? 9.5 : (labelMain.length > 8 ? 10.5 : 11.5);
+    ctx.font = `800 ${mainSz}px ${FONT}`;
+    ctx.fillText(labelMain, 0, 7);
 
-  ctx.fillStyle = '#0f172a';
-  const formSz = formula.length > 12 ? 9.5 : (formula.length > 8 ? 11.2 : 13);
-  ctx.font = `800 ${formSz}px ${FONT}`;
-  ctx.fillText(formula, 0, 25);
+    ctx.fillStyle = '#0f172a';
+    const formSz = formula.length > 12 ? 9.5 : (formula.length > 8 ? 11.2 : 13);
+    ctx.font = `800 ${formSz}px ${FONT}`;
+    ctx.fillText(formula, 0, 25);
 
-  ctx.fillStyle = '#475569';
-  ctx.font = `700 9.5px ${FONT}`;
-  ctx.fillText(subNote, 0, 40);
+    ctx.fillStyle = '#475569';
+    ctx.font = `700 9.5px ${FONT}`;
+    ctx.fillText(subNote, 0, 40);
+  } else {
+    ctx.fillStyle = '#0f172a';
+    const mainSz = labelMain.length > 10 ? 10.5 : (labelMain.length > 7 ? 11.8 : 13);
+    ctx.font = `800 ${mainSz}px ${FONT}`;
+    ctx.fillText(labelMain, 0, 17);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = `700 9.5px ${FONT}`;
+    ctx.fillText(subNote, 0, 34);
+  }
 
   // Rolled neck ring & screw threads (visible when open)
   ctx.fillStyle = amber ? 'rgba(217,119,6,0.62)' : (isDark ? 'rgba(226,232,240,0.38)' : 'rgba(255,255,255,0.88)');
+  ctx.strokeStyle = amber ? 'rgba(251,191,36,0.45)' : (isDark ? 'rgba(226,232,240,0.42)' : 'rgba(71,85,105,0.32)');
+  ctx.lineWidth = 1.1;
   roundRect(ctx, -15, -79, 30, 5.5, 2.5, true, true);
   if (b.capOpen) {
     ctx.strokeStyle = 'rgba(148,163,184,0.55)';
@@ -581,10 +619,12 @@ function drawPorcelainDish(ctx, d, isDark) {
 // =========================================================================
 function drawUtilityLighter(ctx, x, y, on, spark, sc = 1.0, angle = 0, scorched = 0, nowMs = 0) {
   ctx.save();
+  if (Math.abs(angle) < 0.05 && y > 350) {
+    drawContactShadow(ctx, x, y + 48 * sc, 20 * sc, 5.5 * sc, false);
+  }
   ctx.translate(x, y);
   ctx.scale(sc, sc);
   ctx.rotate(angle);
-  drawContactShadow(ctx, 0, 48, 20, 5.5, false);
 
   // Translucent butane body
   const bodyG = ctx.createLinearGradient(-13, 0, 13, 0);
@@ -634,10 +674,9 @@ function drawUtilityLighter(ctx, x, y, on, spark, sc = 1.0, angle = 0, scorched 
   metalG.addColorStop(0.85, '#cbd5e1');
   metalG.addColorStop(1, '#64748b');
   ctx.fillStyle = metalG;
-  roundRect(ctx, -12.5, -42, 16.5, 22, 3.5, true, false);
   ctx.strokeStyle = 'rgba(71,85,105,0.4)';
   ctx.lineWidth = 0.8;
-  roundRect(ctx, -12.5, -42, 16.5, 22, 3.5, false, true);
+  roundRect(ctx, -12.5, -42, 16.5, 22, 3.5, true, true);
 
   // Wind guard vent slots
   ctx.fillStyle = '#334155';
@@ -709,7 +748,7 @@ function drawUtilityLighter(ctx, x, y, on, spark, sc = 1.0, angle = 0, scorched 
 // =========================================================================
 function drawSpiritLamp(ctx, lamp, isDark, nowMs = 0) {
   ctx.save();
-  const lifted = Math.hypot(lamp.x - lamp.hx, lamp.y - lamp.hy) > 12;
+  const lifted = Math.hypot(lamp.x - (lamp.hx ?? lamp.x), lamp.y - (lamp.hy ?? lamp.y)) > 12;
   if (!lifted) drawContactShadow(ctx, lamp.x, lamp.y + 42, 42, 10, false);
   ctx.translate(lamp.x, lamp.y);
 
@@ -829,7 +868,9 @@ function drawWoodenSplint(ctx, x, y, lit, len = 140, fuel = 1.0, burntOut = fals
   const leftEdge = -half + burnedPx;
   const curLen = Math.max(38, len - burnedPx);
 
-  drawContactShadow(ctx, burnedPx * 0.5, 13, curLen * 0.42, 4.2, false);
+  if (y > 390) {
+    drawContactShadow(ctx, burnedPx * 0.5, 13, curLen * 0.42, 4.2, false);
+  }
 
   const woodG = ctx.createLinearGradient(0, -3.5, 0, 3.5);
   woodG.addColorStop(0, '#ebd0a7');
@@ -899,7 +940,7 @@ function drawWoodenSplint(ctx, x, y, lit, len = 140, fuel = 1.0, burntOut = fals
 function drawLabThermometer(ctx, x, y, temp, isDark, cracked = false) {
   ctx.save();
   ctx.translate(x, y);
-  drawContactShadow(ctx, 0, 96, 13, 4.5, false);
+  if (y > 315) drawContactShadow(ctx, 0, 96, 13, 4.5, false);
 
   // Top glass hanging ring loop
   ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.52)' : 'rgba(71,85,105,0.42)';
@@ -1127,17 +1168,25 @@ function drawTestTubeContents(ctx, tu, isDark) {
     ctx.fillStyle = lg;
     ctx.fillRect(-20, topY, 40, liqH + 16);
 
-    // Cloudy precipitate suspension (for AgNO3 + NH3 stage 1!)
+    // Cloudy precipitate suspension (brown Ag₂O in Bài 29, or white CaCO₃ when tu.cloudColor === 'white')
     if (tu.cloudiness > 0.01) {
-      ctx.fillStyle = `rgba(120, 108, 96, ${Math.min(0.75, tu.cloudiness * 0.72)})`;
+      const isWhiteCloud = tu.cloudColor === 'white';
+      ctx.fillStyle = isWhiteCloud
+        ? `rgba(248, 250, 252, ${Math.min(0.86, tu.cloudiness * 0.84)})`
+        : `rgba(120, 108, 96, ${Math.min(0.75, tu.cloudiness * 0.72)})`;
       ctx.fillRect(-20, topY + 2, 40, liqH + 14);
       // Fine precipitate specks
-      ctx.fillStyle = `rgba(90, 78, 66, ${Math.min(0.65, tu.cloudiness * 0.55)})`;
+      ctx.fillStyle = isWhiteCloud
+        ? `rgba(226, 232, 240, ${Math.min(0.8, tu.cloudiness * 0.75)})`
+        : `rgba(90, 78, 66, ${Math.min(0.65, tu.cloudiness * 0.55)})`;
+      ctx.beginPath();
       for (let i = 0; i < 14; i++) {
         const px = ((i * 19) % 30) - 15;
         const py = topY + 12 + ((i * 23) % Math.max(18, liqH - 10));
-        ctx.beginPath(); ctx.arc(px, py, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.moveTo(px + 1.5, py);
+        ctx.arc(px, py, 1.5, 0, Math.PI * 2);
       }
+      ctx.fill();
     }
 
     // Curved meniscus highlight
@@ -1180,7 +1229,8 @@ function drawTestTubeContents(ctx, tu, isDark) {
       ctx.fillStyle = '#f1f5f9';
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 0.8;
-      [[-6, 80, 5.8], [5, 82, 5.2], [0, 74, 4.8]].forEach(([ox, oy, r]) => {
+      for (let i = 0; i < _CACO3_CHIPS.length; i++) {
+        const [ox, oy, r] = _CACO3_CHIPS[i];
         ctx.beginPath();
         ctx.moveTo(ox - r * sc, oy);
         ctx.lineTo(ox - r * 0.3 * sc, oy - r * 0.9 * sc);
@@ -1188,7 +1238,7 @@ function drawTestTubeContents(ctx, tu, isDark) {
         ctx.lineTo(ox + r * 0.4 * sc, oy + r * 0.7 * sc);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
-      });
+      }
     }
   }
 
@@ -1296,7 +1346,7 @@ function drawTestTubeContents(ctx, tu, isDark) {
 
     const tagTxt = tu.targetTag || `${Number(tu.targetMl.toFixed(1))} mL`;
     ctx.font = `800 9.5px ${FONT}`;
-    const tw = ctx.measureText(tagTxt).width + 10;
+    const tw = measureTextWidth(ctx, tagTxt) + 10;
     ctx.fillStyle = reached ? 'rgba(5,150,105,0.92)' : (over ? 'rgba(217,119,6,0.92)' : 'rgba(2,132,199,0.90)');
     roundRect(ctx, 23, ty - 8, tw, 16, 5, true, false);
     ctx.fillStyle = '#ffffff';
@@ -1613,7 +1663,7 @@ function drawSolidDish(ctx, dish, isDark) {
 function drawStainlessForceps(ctx, x, y, holdingKind = null) {
   ctx.save();
   ctx.translate(x, y);
-  drawContactShadow(ctx, 0, 15, 48, 4.5, false);
+  if (y > 395) drawContactShadow(ctx, 0, 15, 48, 4.5, false);
 
   const spread = holdingKind ? 4.5 : 1.5;
   const steelG = ctx.createLinearGradient(-56, -10, 56, 10);
@@ -1667,10 +1717,10 @@ function drawStainlessForceps(ctx, x, y, holdingKind = null) {
   ctx.restore();
 }
 
-function drawGlassSpatula(ctx, x, y, hasCuO, isDark) {
+function drawGlassSpatula(ctx, x, y, hasCuO, isDark, powderColor = '#18181b') {
   ctx.save();
   ctx.translate(x, y);
-  drawContactShadow(ctx, 0, 14, 52, 4.5, false);
+  if (y > 395) drawContactShadow(ctx, 0, 14, 52, 4.5, false);
 
   // Sleek translucent glass handle
   const g = ctx.createLinearGradient(0, -4, 0, 4);
@@ -1689,7 +1739,7 @@ function drawGlassSpatula(ctx, x, y, hasCuO, isDark) {
   ctx.fill(); ctx.stroke();
 
   if (hasCuO) {
-    ctx.fillStyle = '#18181b';
+    ctx.fillStyle = typeof hasCuO === 'string' ? hasCuO : powderColor;
     ctx.beginPath();
     ctx.ellipse(-48, -1.5, 11, 5, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1785,7 +1835,7 @@ function drawHotWaterBeakerFront(ctx, bk, isDark) {
 function drawReadoutPill(ctx, x, y, text, mode = 'normal', isDark = false, minW = 72) {
   ctx.save();
   ctx.font = `700 12.5px ${FONT}`;
-  const w = Math.max(minW, ctx.measureText(text).width + 24);
+  const w = Math.max(minW, measureTextWidth(ctx, text) + 24);
   const h = 25;
   let bg = isDark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.94)';
   let fg = isDark ? '#f8fafc' : '#0f172a';
@@ -1793,13 +1843,12 @@ function drawReadoutPill(ctx, x, y, text, mode = 'normal', isDark = false, minW 
   if (mode === 'danger') { bg = 'rgba(225,29,72,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
   else if (mode === 'hot') { bg = 'rgba(234,88,12,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
   else if (mode === 'warn') { bg = 'rgba(217,119,6,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
-  else if (mode === 'success') { bg = 'rgba(5,150,105,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
+  else if (mode === 'success' || mode === 'ok') { bg = 'rgba(5,150,105,0.92)'; fg = '#ffffff'; brd = 'rgba(255,255,255,0.32)'; }
 
   ctx.fillStyle = bg;
-  roundRect(ctx, x - w * 0.5, y - h * 0.5, w, h, 12.5, true, false);
   ctx.strokeStyle = brd;
   ctx.lineWidth = 1;
-  roundRect(ctx, x - w * 0.5, y - h * 0.5, w, h, 12.5, false, true);
+  roundRect(ctx, x - w * 0.5, y - h * 0.5, w, h, 12.5, true, true);
   ctx.fillStyle = fg;
   ctx.textAlign = 'center';
   ctx.fillText(text, x, y + 4.3);
@@ -1812,6 +1861,7 @@ function drawParticlesFast(ctx, particles) {
   ctx.save();
   for (let i = 0; i < particles.length; i++) {
     const pt = particles[i];
+    if (!(pt.size > 0)) continue;
     const alpha = Math.max(0, Math.min(1, pt.life));
     if (alpha <= 0.01) continue;
     ctx.globalAlpha = alpha;
@@ -1841,13 +1891,11 @@ function drawParticlesFast(ctx, particles) {
       ctx.fillRect(-pt.size * 0.65, -pt.size * 0.35, pt.size * 1.3, pt.size * 0.7);
       ctx.restore();
     } else if (pt.type === 'aroma') {
-      ctx.save();
       ctx.strokeStyle = pt.color || 'rgba(245, 158, 11, 0.72)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.restore();
     } else if (pt.type === 'glassShard') {
       ctx.save();
       ctx.translate(pt.x, pt.y);
@@ -1895,14 +1943,13 @@ function drawGuidanceOverlay(ctx, step, nowMs) {
 function drawTooltip(ctx, tip, isDark, vw) {
   ctx.save();
   ctx.font = `600 12.5px ${FONT}`;
-  const w = ctx.measureText(tip.text).width + 22;
+  const w = measureTextWidth(ctx, tip.text) + 22;
   const x = Math.max(12, Math.min(vw - w - 12, tip.x - w * 0.5));
   const y = Math.max(12, tip.y - 16);
   ctx.fillStyle = isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.96)';
-  roundRect(ctx, x, y, w, 27, 13.5, true, false);
   ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.12)';
   ctx.lineWidth = 1;
-  roundRect(ctx, x, y, w, 27, 13.5, false, true);
+  roundRect(ctx, x, y, w, 27, 13.5, true, true);
   ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
   ctx.textAlign = 'center';
   ctx.fillText(tip.text, x + w * 0.5, y + 17.5);
@@ -1913,7 +1960,8 @@ function drawTooltip(ctx, tip, isDark, vw) {
 function drawLimewaterRod(ctx, rod, isDark) {
   ctx.save();
   ctx.translate(rod.x, rod.y);
-  drawContactShadow(ctx, 0, 15, 52, 4.5, false);
+  const lifted = Math.hypot(rod.x - (rod.hx ?? rod.x), rod.y - (rod.hy ?? rod.y)) > 12;
+  if (!lifted) drawContactShadow(ctx, 0, 15, 52, 4.5, false);
 
   const g = ctx.createLinearGradient(0, -3.5, 0, 3.5);
   g.addColorStop(0, isDark ? 'rgba(241,245,249,0.68)' : 'rgba(255,255,255,0.95)');
@@ -1998,11 +2046,12 @@ function drawBenchSpill(ctx, spill) {
   const ry = 7 + spill.ml * 9;
   const c0 = spill.burning ? 'rgba(251,146,60,0.68)' : (spill.color || 'rgba(186,230,253,0.72)');
   const c1 = spill.burning ? 'rgba(239,68,68,0.42)' : (spill.edgeColor || 'rgba(125,211,252,0.38)');
+  const cOut = spill.burning ? 'rgba(239,68,68,0)' : (spill.edgeColor ? spill.edgeColor.replace(/[\d.]+\)\s*$/, '0)') : 'rgba(125,211,252,0)');
   ctx.save();
   const pg = ctx.createRadialGradient(x, y, 4, x, y, rx);
   pg.addColorStop(0, c0);
   pg.addColorStop(0.72, c1);
-  pg.addColorStop(1, 'rgba(125,211,252,0)');
+  pg.addColorStop(1, cOut);
   ctx.fillStyle = pg;
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
@@ -2011,5 +2060,88 @@ function drawBenchSpill(ctx, spill) {
   ctx.beginPath();
   ctx.ellipse(x - rx * 0.2, y - ry * 0.18, rx * 0.34, ry * 0.25, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
+}
+
+// =========================================================================
+// 16. SHARED PHYSICS CIRCUIT PRIMITIVES (VẬT LÍ 7, 8, 9)
+// =========================================================================
+function drawPhysSwitch(ctx, x, y, on, label, isDark) {
+  ctx.save();
+  ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
+  ctx.beginPath(); ctx.arc(x - 28, y, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 28, y, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = on ? '#10b981' : '#f59e0b';
+  ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 28, y);
+  if (on) ctx.lineTo(x + 28, y); else ctx.lineTo(x + 20, y - 34);
+  ctx.stroke();
+  ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
+  ctx.font = `700 12.5px ${FONT}`; ctx.textAlign = 'center';
+  ctx.fillText(label || (on ? 'Công tắc K (Đóng)' : 'Công tắc K (Mở)'), x, y + 28);
+  ctx.restore();
+}
+
+function drawPhysBattery(ctx, x, y, label, isDark) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = '#1e293b';
+  roundRect(ctx, -42, -26, 84, 52, 8, true, false);
+  ctx.fillStyle = '#f59e0b';
+  roundRect(ctx, -42, -26, 18, 52, [8, 0, 0, 8], true, false);
+  ctx.fillStyle = '#ffffff'; ctx.font = `800 13px ${FONT}`; ctx.textAlign = 'center';
+  ctx.fillText(label, 6, 4);
+  ctx.fillStyle = '#ef4444'; ctx.font = `800 14px ${FONT}`; ctx.fillText('+', -50, -14);
+  ctx.fillStyle = '#3b82f6'; ctx.fillText('–', 50, -14);
+  ctx.restore();
+}
+
+function drawPhysBulb(ctx, x, y, brightness, label, isDark, labelPos = 'top') {
+  ctx.save(); ctx.translate(x, y);
+  if (brightness > 0.03) {
+    const r = 34 + brightness * 56;
+    if (ParticleSprites.warmFlame) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.95, 0.3 + brightness * 0.65);
+      ctx.drawImage(ParticleSprites.warmFlame, -r, -4 - r, r * 2, r * 2);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = `rgba(250, 204, 21, ${Math.min(0.5, brightness * 0.45)})`;
+      ctx.beginPath(); ctx.arc(0, -4, r * 0.75, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.fillStyle = brightness > 0.05 ? `rgba(254, 240, 138, ${0.35 + brightness * 0.55})` : (isDark ? 'rgba(226,232,240,0.14)' : 'rgba(255,255,255,0.75)');
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.72)' : 'rgba(51,65,85,0.62)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(0, -6, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = brightness > 0.05 ? '#f59e0b' : '#64748b'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(-10, 14); ctx.lineTo(-6, -8); ctx.lineTo(0, -14); ctx.lineTo(6, -8); ctx.lineTo(10, 14); ctx.stroke();
+  ctx.fillStyle = '#64748b';
+  roundRect(ctx, -14, 18, 28, 16, 4, true, false);
+  if (label) {
+    ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
+    ctx.font = `700 12.5px ${FONT}`;
+    if (labelPos === 'left') {
+      ctx.textAlign = 'right';
+      ctx.fillText(label, -36, 0);
+    } else if (labelPos === 'right') {
+      ctx.textAlign = 'left';
+      ctx.fillText(label, 36, 0);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 0, -44);
+    }
+  }
+  ctx.restore();
+}
+
+function drawPhysMeter(ctx, x, y, symbol, valueText, color, isDark) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = isDark ? 'rgba(15,23,42,0.9)' : 'rgba(255,255,255,0.95)';
+  ctx.strokeStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color; ctx.font = `800 17px ${FONT}`; ctx.textAlign = 'center';
+  ctx.fillText(symbol, 0, -4);
+  ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = `800 12.5px ${FONT}`;
+  ctx.fillText(valueText, 0, 16);
   ctx.restore();
 }

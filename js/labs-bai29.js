@@ -11,15 +11,15 @@ const LabBai29 = {
   init(expId) {
     if (!expId || expId === 't1') {
       this.s.t1 = {
-        agno3: { x: 148, y: 362, hx: 148, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 148, capY: 280 },
-        nh3: { x: 278, y: 362, hx: 278, hy: 362, angle: 0, capOpen: false, capX: 278, capY: 280, dropCooldown: 0 },
-        glucose: { x: 408, y: 362, hx: 408, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 408, capY: 280 },
+        agno3: { x: 142, y: 362, hx: 142, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 142, capY: 288 },
+        nh3: { x: 276, y: 362, hx: 276, hy: 362, angle: 0, capOpen: false, capX: 276, capY: 288, dropCooldown: 0 },
+        glucose: { x: 410, y: 362, hx: 410, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 410, capY: 288 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         tube: {
           x: 590, y: 342, hx: 590, hy: 342,
           ml: 0, targetMl: 1.0, targetTag: '1 mL', agno3Ml: 0, nh3Drops: 0, glucoseMl: 0,
           cloudiness: 0, targetCloud: 0, tollensReady: false,
-          inBath: false, bathTime: 0, silverMirror: 0, done: false, shakeWarned: false,
+          inBath: false, bathTime: 0, silverMirror: 0, done: false, shakeWarned: false, disturbedMidBath: false,
           pxPerMl: 34
         },
         beaker: { x: 822, y: 378, temp: 76 },
@@ -28,8 +28,8 @@ const LabBai29 = {
     }
     if (!expId || expId === 't2') {
       this.s.t2 = {
-        glucose: { x: 155, y: 362, hx: 155, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 155, capY: 280 },
-        saccharose: { x: 292, y: 362, hx: 292, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 292, capY: 280 },
+        glucose: { x: 155, y: 362, hx: 155, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 155, capY: 288 },
+        saccharose: { x: 292, y: 362, hx: 292, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 292, capY: 288 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         tube1: {
           x: 495, y: 342, hx: 495, hy: 342,
@@ -76,7 +76,7 @@ const LabBai29 = {
   getNextStep(expId) {
     if (expId === 't2') {
       const d = this.s.t2, r = d.run;
-      if (!d.glucose.capOpen && d.tube1.addedMl < 0.8) return { text: 'Chạm nắp lọ Glucose 10% để mở nắp.', from: { x: d.glucose.capX, y: d.glucose.capY }, to: null };
+      if (!d.glucose.capOpen && d.tube1.addedMl < 0.85) return { text: 'Chạm nắp lọ Glucose 10% để mở nắp.', from: { x: d.glucose.capX, y: d.glucose.capY }, to: null };
       if (d.tube1.addedMl < 0.85) return { text: `Kéo lọ Glucose 10% lên miệng Ống 1 rót thêm 1,0 mL (hiện thêm ${d.tube1.addedMl.toFixed(1)} / 1,0 mL).`, from: { x: d.glucose.x, y: d.glucose.y }, to: { x: d.tube1.x - 42, y: d.tube1.y - 148 } };
       if (!d.saccharose.capOpen && d.tube2.addedMl < 0.85) return { text: 'Chạm nắp tím lọ Saccharose 10% để mở nắp.', from: { x: d.saccharose.capX, y: d.saccharose.capY }, to: null };
       if (d.tube2.addedMl < 0.85) return { text: `Kéo lọ Saccharose 10% lên miệng Ống 2 rót thêm 1,0 mL (hiện thêm ${d.tube2.addedMl.toFixed(1)} / 1,0 mL).`, from: { x: d.saccharose.x, y: d.saccharose.y }, to: { x: d.tube2.x - 42, y: d.tube2.y - 148 } };
@@ -162,8 +162,8 @@ const LabBai29 = {
       const d = this.s.t2, bk = d.beaker;
       const tu = target === 'b29_2_t1' ? d.tube1 : d.tube2;
       if (helpers.hitBox(tu.x, tu.y + 40, bk.x, bk.y, 142, 168)) {
-        if (tu.addedMl < 0.6) {
-          helpers.showToast('Hãy rót dung dịch đường vào ống nghiệm trước khi ngâm nước nóng!', 'warn');
+        if (tu.addedMl < 0.85) {
+          helpers.showToast('Hãy rót đủ ~1 mL dung dịch đường vào ống nghiệm trước khi ngâm nước nóng!', 'warn');
         } else {
           tu.inBath = true;
           LabAudio.playDrop();
@@ -180,11 +180,11 @@ const LabBai29 = {
         helpers.unlockEasterEgg('silver_shake_disturb');
       }
       if (helpers.hitBox(tu.x, tu.y + 40, bk.x, bk.y, 132, 165)) {
-        tu.inBath = true;
-        LabAudio.playDrop();
-        if (!tu.tollensReady || tu.glucoseMl < 0.7) {
+        if (!tu.tollensReady || tu.glucoseMl < 0.85) {
           helpers.showToast('Ống nghiệm chưa đủ AgNO₃ + NH₃ trong suốt + Glucose để tráng bạc!', 'warn');
         } else {
+          tu.inBath = true;
+          LabAudio.playDrop();
           helpers.showToast('Đã đặt yên ống nghiệm trong cốc nước nóng 76 °C...', 'info');
         }
       }
@@ -271,8 +271,8 @@ const LabBai29 = {
   },
 
   update(expId, dt, dragTarget, autoActive, helpers) {
-    const updateBottleCap = (b, dx = -42) => {
-      if (b.capOpen) { b.capX = damp(b.capX, b.hx + dx, 6.0, dt); b.capY = damp(b.capY, b.hy + 58, 6.0, dt); }
+    const updateBottleCap = (b, dx = -46) => {
+      if (b.capOpen) { b.capX = damp(b.capX, b.hx + dx, 6.0, dt); b.capY = damp(b.capY, b.hy + 62, 6.0, dt); }
       else { b.capX = b.x + Math.sin(b.angle || 0) * 74; b.capY = b.y - Math.cos(b.angle || 0) * 74; }
     };
 
@@ -302,7 +302,7 @@ const LabBai29 = {
         onPour: () => {
           t1.addedMl = Math.min(1.2, t1.addedMl + dt * 0.9);
           t1.ml = 1.5 + t1.addedMl;
-          if (t1.addedMl >= 0.8) d.run.gluAdded = true;
+          if (t1.addedMl >= 0.85) d.run.gluAdded = true;
         }
       });
 
@@ -316,7 +316,7 @@ const LabBai29 = {
         onPour: () => {
           t2.addedMl = Math.min(1.2, t2.addedMl + dt * 0.9);
           t2.ml = 1.5 + t2.addedMl;
-          if (t2.addedMl >= 0.8) d.run.sacAdded = true;
+          if (t2.addedMl >= 0.85) d.run.sacAdded = true;
         }
       });
 
@@ -332,7 +332,7 @@ const LabBai29 = {
         });
       }
 
-      if (t1.inBath && t2.inBath && t1.addedMl >= 0.6 && t2.addedMl >= 0.6) {
+      if (t1.inBath && t2.inBath && t1.addedMl >= 0.85 && t2.addedMl >= 0.85) {
         d.run.bothInBath = true;
         d.bathTime = Math.min(5.0, d.bathTime + dt * 0.88);
         t1.silverMirror = Math.min(1.0, Math.max(0, (d.bathTime - 0.5) / 4.0));
@@ -374,13 +374,13 @@ const LabBai29 = {
       spillDesc: 'Dung dịch AgNO₃ làm đen da tay và bẩn mặt bàn — hãy nhấc chai lên cao qua miệng ống nghiệm rồi mới rót!',
       onPour: () => {
         tu.agno3Ml = Math.min(1.3, tu.agno3Ml + dt * 0.85);
-        tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.1 + tu.glucoseMl);
-        if (tu.agno3Ml >= 0.8) d.run.agno3 = true;
+        tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.12 + tu.glucoseMl);
+        if (tu.agno3Ml >= 0.85) d.run.agno3 = true;
       }
     });
 
     nh.dropCooldown = Math.max(0, nh.dropCooldown - dt);
-    const overNh = !tu.inBath && nh.x > tu.x - 118 && nh.x < tu.x + 82 && nh.y < tu.y - 74;
+    const overNh = !tu.inBath && Math.abs(nh.x - tu.x) < 95 && nh.y < tu.y - 74 && nh.y > 70;
     if (overNh && nh.capOpen && useMg && dragTarget === 'b29_nh3' && tu.agno3Ml >= 0.6 && !tu.tollensReady && !LabMinigame.active) {
       helpers.cancelDrag();
       nh.x = nh.hx; nh.y = nh.hy; nh.angle = 0;
@@ -415,8 +415,9 @@ const LabBai29 = {
     }
 
     if (overNh && nh.capOpen) {
-      nh.angle = damp(nh.angle, 0.92, 5.2, dt);
-      if (nh.angle > 0.58 && nh.dropCooldown <= 0 && tu.nh3Drops < 8) {
+      const dir = nh.x <= tu.x ? 1 : -1;
+      nh.angle = damp(nh.angle, dir * 0.92, 5.2, dt);
+      if (Math.abs(nh.angle) > 0.58 && nh.dropCooldown <= 0 && tu.nh3Drops < 8) {
         nh.dropCooldown = 0.44;
         tu.nh3Drops++;
         tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.12 + tu.glucoseMl);
@@ -459,7 +460,7 @@ const LabBai29 = {
         }
         tu.glucoseMl = Math.min(1.3, tu.glucoseMl + dt * 0.85);
         tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.12 + tu.glucoseMl);
-        if (tu.glucoseMl >= 0.8) d.run.glucose = true;
+        if (tu.glucoseMl >= 0.85) d.run.glucose = true;
       }
     });
 
@@ -497,7 +498,7 @@ const LabBai29 = {
       tu.volumeMode = 'success';
     }
 
-    if (tu.inBath && tu.tollensReady && tu.glucoseMl >= 0.7 && tu.silverMirror < 1.0) {
+    if (tu.inBath && tu.tollensReady && tu.glucoseMl >= 0.85 && tu.silverMirror < 1.0) {
       tu.bathTime = Math.min(5.0, tu.bathTime + dt * 0.82);
       tu.silverMirror = Math.min(1.0, Math.max(0, (tu.bathTime - 0.6) / 4.2));
       if (tu.silverMirror >= 0.85 && !tu.done) {
@@ -604,11 +605,11 @@ const LabBai29 = {
 
     drawHotWaterBeakerFront(ctx, bk, isDark);
 
-    if (tu.inBath && tu.tollensReady && tu.glucoseMl >= 0.7) {
-      const lbl = tu.silverMirror >= 0.95
+    if (tu.inBath && tu.tollensReady && tu.glucoseMl >= 0.85) {
+      const lbl = tu.silverMirror >= 0.85
         ? 'Tráng bạc hoàn tất (Ag↓)'
         : `Đun cách thủy · ${tu.bathTime.toFixed(1)} / 5,0 phút`;
-      drawReadoutPill(ctx, bk.x, bk.y - 122, lbl, tu.silverMirror >= 0.95 ? 'success' : 'hot', isDark, 180);
+      drawReadoutPill(ctx, bk.x, bk.y - 122, lbl, tu.silverMirror >= 0.85 ? 'success' : 'hot', isDark, 180);
     }
 
     drawBenchSpill(ctx, d.spill);

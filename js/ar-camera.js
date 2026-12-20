@@ -43,6 +43,7 @@ class AROneEuroFilter {
     return 1.0 / (1.0 + tau / dt);
   }
   filter(value, nowMs) {
+    if (!Number.isFinite(value)) return this.xFilter.s;
     if (this.lastTime === null) {
       this.lastTime = nowMs;
       return this.xFilter.filter(value, 1.0);
@@ -69,12 +70,20 @@ const AR_HAND_CONNECTIONS = [
   [13,17],[17,18],[18,19],[19,20],[0,17]
 ];
 const AR_TIP_INDICES = new Set([4, 8, 12, 16, 20]);
-const AR_UI_CLICK_SEL = 'button, a, summary, input, select, textarea, [role="button"], [role="tab"], [onclick], .lesson-sub-btn, .lesson-wip-row, .mini-player-info, .quiz-option, .poe-option';
-const AR_UI_SCROLL_SEL = '#sidebarList, #knowledgeContent, .modal-body, #blueprintWrapper, #expSegmentedBar, #achievementContent, .music-playlist-list';
+const AR_OTHER_TIPS = [12, 16, 20];
+const AR_PINCH_TIPS = [4, 8];
+const AR_UI_CLICK_SEL = 'button, a, summary, input, select, textarea, [role="button"], [role="tab"], [onclick], .lesson-sub-btn, .lesson-wip-row, .mini-player-info, .quiz-opt';
+const AR_UI_SCROLL_SEL = '#sidebarList, #knowledgeContent, .modal-body, #blueprintWrapper, #expSegmentedBar, #achievementContent, .music-playlist-list, .checklist-panel-body, .knowledge-table-wrap';
 
 const LabARCamera = {
   active: false,
   starting: false,
+  _startSession: 0,
+  _trackEndedHandler: null,
+  _videoTrack: null,
+  _blockingEls: null,
+  _lastPillTop: '',
+  _lastDwellOpacity: '',
   facingMode: 'user',        // 'user' | 'environment'
   engineMode: 'off',         // 'off' | 'tasks_gpu' | 'tasks_cpu' | 'mediapipe' | 'cv_fallback'
   modelComplexity: 0,        // 0 (Mượt / GPU auto) | 1 (Cao)
@@ -307,8 +316,8 @@ const LabARCamera = {
 
   normToScreen(nx, ny) {
     return {
-      x: nx * window.innerWidth,
-      y: ny * window.innerHeight
+      x: view.left + nx * (view.w || window.innerWidth),
+      y: view.top + ny * (view.h || window.innerHeight)
     };
   },
 
@@ -329,8 +338,11 @@ const LabARCamera = {
   },
 
   // Tier 1: Local Offline-First GPU-Accelerated MediaPipe Tasks Vision HandLandmarker
-  async loadTasksVisionHandLandmarker(timeoutMs = 8500) {
+  async loadTasksVisionHandLandmarker(timeoutMs = 8500, session = this._startSession) {
     if (this.handLandmarker) return true;
+    let timedOut = false;
+    let timerId = null;
+
     const loadPromise = (async () => {
       const localBundle = new URL('./assets/mediapipe/vision_bundle.mjs', window.location.href).href;
       const localWasm = new URL('./assets/mediapipe/wasm', window.location.href).href;
@@ -370,33 +382,53 @@ const LabARCamera = {
         });
       };
 
-      try {
-        this.handLandmarker = await createWithDelegate('GPU', modelUrl);
-        this.taskDelegate = 'GPU';
+      const tryCreate = async (delegate, mUrl) => {
+        const lm = await createWithDelegate(delegate, mUrl);
+        if (timedOut || session !== this._startSession || !this.active) {
+          try { lm.close(); } catch (_) {}
+          return false;
+        }
+        this.handLandmarker = lm;
+        this.taskDelegate = delegate;
         return true;
+      };
+
+      try {
+        return await tryCreate('GPU', modelUrl);
       } catch (_) {
         try {
-          this.handLandmarker = await createWithDelegate('CPU', modelUrl);
-          this.taskDelegate = 'CPU';
-          return true;
+          return await tryCreate('CPU', modelUrl);
         } catch (__) {
           if (modelUrl !== cdnModel) {
-            this.handLandmarker = await createWithDelegate('GPU', cdnModel).catch(() => createWithDelegate('CPU', cdnModel));
-            this.taskDelegate = 'GPU';
-            return true;
+            try {
+              return await tryCreate('GPU', cdnModel);
+            } catch (___) {
+              try {
+                return await tryCreate('CPU', cdnModel);
+              } catch (____) {
+                return false;
+              }
+            }
           }
           return false;
         }
       }
-    })();
+    })().catch(() => false);
 
     try {
       return await Promise.race([
         loadPromise,
-        new Promise((resolve) => setTimeout(() => resolve(false), timeoutMs))
+        new Promise((resolve) => {
+          timerId = setTimeout(() => {
+            timedOut = true;
+            resolve(false);
+          }, timeoutMs);
+        })
       ]);
     } catch (e) {
       return false;
+    } finally {
+      clearTimeout(timerId);
     }
   },
 
@@ -408,33 +440,31 @@ const LabARCamera = {
         return;
       }
       let finished = false;
-      const timer = setTimeout(() => {
-        if (!finished) { finished = true; resolve(false); }
-      }, timeoutMs);
+      const done = (ok) => {
+        if (!finished) {
+          finished = true;
+          clearTimeout(timer);
+          resolve(ok);
+        }
+      };
+      const timer = setTimeout(() => done(false), timeoutMs);
 
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js';
-      script.crossOrigin = 'anonymous';
-      script.onload = () => {
-        if (!finished) {
-          finished = true;
-          clearTimeout(timer);
-          resolve(typeof window.Hands !== 'undefined');
-        }
-      };
-      script.onerror = () => {
-        if (!finished) {
-          finished = true;
-          clearTimeout(timer);
-          resolve(false);
-        }
-      };
-      document.head.appendChild(script);
+      let script = document.getElementById('arLegacyMediaPipeScript');
+      if (!script) {
+        script = document.createElement('script');
+        script.id = 'arLegacyMediaPipeScript';
+        script.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js';
+        script.crossOrigin = 'anonymous';
+        document.head.appendChild(script);
+      }
+      script.addEventListener('load', () => done(typeof window.Hands !== 'undefined'), { once: true });
+      script.addEventListener('error', () => done(false), { once: true });
     });
   },
 
   async start() {
     if (this.active || this.starting) return true;
+    const session = ++this._startSession;
     this.starting = true;
     this.videoEl = document.getElementById('arWebcamVideo');
 
@@ -457,12 +487,26 @@ const LabARCamera = {
     let stream = null;
     let lastErr = null;
     for (const c of constraintsList) {
+      if (session !== this._startSession) {
+        this.starting = false;
+        return false;
+      }
       try {
         stream = await navigator.mediaDevices.getUserMedia(c);
         if (stream) break;
       } catch (err) {
         lastErr = err;
+        const name = err && err.name ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'NotFoundError' || name === 'SecurityError') {
+          break;
+        }
       }
+    }
+
+    if (session !== this._startSession) {
+      if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      this.starting = false;
+      return false;
     }
 
     if (!stream) {
@@ -478,6 +522,23 @@ const LabARCamera = {
 
     try {
       this.stream = stream;
+      const vTrack = stream.getVideoTracks()[0] || null;
+      if (vTrack) {
+        const settings = typeof vTrack.getSettings === 'function' ? vTrack.getSettings() : null;
+        if (settings && (settings.facingMode === 'user' || settings.facingMode === 'environment')) {
+          this.facingMode = settings.facingMode;
+        }
+        this._videoTrack = vTrack;
+        this._trackEndedHandler = () => {
+          if (this.active && session === this._startSession) {
+            if (typeof setInputMode === 'function') setInputMode('mouse', true);
+            else this.stop();
+            showToast('Camera đã ngắt kết nối. Đã quay về chế độ Chuột.', 'warn');
+          }
+        };
+        vTrack.addEventListener('ended', this._trackEndedHandler, { once: true });
+      }
+
       const v = this.videoEl;
       v.setAttribute('playsinline', 'true');
       v.setAttribute('autoplay', 'true');
@@ -489,15 +550,31 @@ const LabARCamera = {
       await new Promise((resolve) => {
         if (v.videoWidth > 0) resolve();
         else {
-          const onMeta = () => { v.removeEventListener('loadedmetadata', onMeta); resolve(); };
-          v.addEventListener('loadedmetadata', onMeta);
-          setTimeout(resolve, 1500);
+          let metaTimer = null;
+          const onMeta = () => {
+            clearTimeout(metaTimer);
+            resolve();
+          };
+          v.addEventListener('loadedmetadata', onMeta, { once: true });
+          metaTimer = setTimeout(() => {
+            v.removeEventListener('loadedmetadata', onMeta);
+            resolve();
+          }, 1500);
         }
       });
 
+      if (session !== this._startSession) {
+        this.stop();
+        return false;
+      }
+
       await v.play();
+      if (session !== this._startSession) {
+        this.stop();
+        return false;
+      }
+
       this.active = true;
-      this.starting = false;
       this.lastVideoTime = -1;
       this.lastInferenceAt = 0;
       this.lastCvRunAt = 0;
@@ -508,24 +585,33 @@ const LabARCamera = {
       // Sync cover transform immediately so UI mapping works even if canvas is covered
       this.videoTransform = this.computeCoverTransform(
         v.videoWidth || 640, v.videoHeight || 360,
-        window.innerWidth || view.w, window.innerHeight || view.h
+        view.w || window.innerWidth, view.h || window.innerHeight
       );
 
       this.engineMode = 'cv_fallback';
       this.updateHUD('Đang nạp bộ tăng tốc GPU cho AR Cam...');
 
       // Tier 1: Try GPU-accelerated @mediapipe/tasks-vision HandLandmarker
-      const tasksOk = await this.loadTasksVisionHandLandmarker(7500);
-      if (tasksOk && this.active && this.handLandmarker) {
+      const tasksOk = await this.loadTasksVisionHandLandmarker(7500, session);
+      if (!this.active || session !== this._startSession) {
+        this.starting = false;
+        return false;
+      }
+
+      if (tasksOk && this.handLandmarker) {
         this.engineMode = this.taskDelegate === 'GPU' ? 'tasks_gpu' : 'tasks_cpu';
         this.targetIntervalMs = this.taskDelegate === 'GPU' ? 0 : 24;
         this.updateHUD();
         this.pumpToken++;
         this.startTasksVisionLoop(this.pumpToken);
-      } else if (this.active) {
+      } else {
         // Tier 2: Fallback to legacy @mediapipe/hands
         const mpLoaded = await this.loadLegacyMediaPipeHands(6000);
-        if (mpLoaded && this.active) {
+        if (!this.active || session !== this._startSession) {
+          this.starting = false;
+          return false;
+        }
+        if (mpLoaded) {
           try {
             if (!this.mpHands) {
               this.mpHands = new window.Hands({
@@ -558,6 +644,9 @@ const LabARCamera = {
         }
       }
 
+      this.starting = false;
+      if (!this.active || session !== this._startSession) return false;
+
       const modeText = this.engineMode === 'tasks_gpu'
         ? 'AR Cam (GPU) sẵn sàng! Chụm ngón (👌) để bấm mọi nút UI, kéo dụng cụ hoặc cuộn trang.'
         : this.engineMode === 'tasks_cpu' || this.engineMode === 'mediapipe'
@@ -574,6 +663,14 @@ const LabARCamera = {
   },
 
   stop() {
+    this._startSession++;
+    clearTimeout(this._clickPulseTimer);
+    this._clickPulseTimer = null;
+    if (this._videoTrack && this._trackEndedHandler) {
+      try { this._videoTrack.removeEventListener('ended', this._trackEndedHandler); } catch (e) {}
+    }
+    this._videoTrack = null;
+    this._trackEndedHandler = null;
     if (this.hand.grabTarget) {
       this.releaseHandGrab(performance.now());
     }
@@ -679,6 +776,9 @@ const LabARCamera = {
           const handed = (res.handedness || []).map(arr => ({ score: arr && arr[0] ? arr[0].score : 0.9 }));
           this.processLandmarks(lms, handed);
         } catch (err) {
+          try { this.handLandmarker?.close(); } catch (_) {}
+          this.handLandmarker = null;
+          this.resetHand();
           this.engineMode = 'cv_fallback';
           this.updateHUD();
           return;
@@ -730,6 +830,7 @@ const LabARCamera = {
         } catch (e) {
           this.mpReady = false;
           this.isSendingFrame = false;
+          this.resetHand();
           this.engineMode = 'cv_fallback';
           this.updateHUD();
           break;
@@ -778,8 +879,8 @@ const LabARCamera = {
     const v = this.videoEl;
     const vw = (v && v.videoWidth) || 640;
     const vh = (v && v.videoHeight) || 360;
-    const W = window.innerWidth || view.w || 1000;
-    const H = window.innerHeight || view.h || 580;
+    const W = view.w || window.innerWidth || 1000;
+    const H = view.h || window.innerHeight || 580;
     if (this.videoTransform.vw !== vw || this.videoTransform.vh !== vh || this.videoTransform.canvasW !== W || this.videoTransform.canvasH !== H) {
       this.videoTransform = this.computeCoverTransform(vw, vh, W, H);
     }
@@ -1025,6 +1126,14 @@ const LabARCamera = {
       }
     }
 
+    const vw = this.videoEl.videoWidth || 640;
+    const vh = this.videoEl.videoHeight || 360;
+    const W = view.w || window.innerWidth || 1000;
+    const H = view.h || window.innerHeight || 580;
+    if (this.videoTransform.vw !== vw || this.videoTransform.vh !== vh || this.videoTransform.canvasW !== W || this.videoTransform.canvasH !== H) {
+      this.videoTransform = this.computeCoverTransform(vw, vh, W, H);
+    }
+
     const hand = this.hand;
     if (bestCluster > 8) {
       const mapped = this.mapVideoNormToCanvasNorm((bestGx + 0.5) / gridW, (bestGy + 0.5) / gridH);
@@ -1048,7 +1157,7 @@ const LabARCamera = {
 
       this.applyHandInteraction(prevG, fistFired, now);
       this.updateHUD();
-    } else if (hand.active) {
+    } else if (hand.active && (now - hand.lastSeenTime) >= this.GRACE_MS) {
       if (hand.grabTarget) this.releaseHandGrab(now);
       this.resetHand();
       this.updateHUD();
@@ -1058,16 +1167,22 @@ const LabARCamera = {
   // ==================== FULL DOM UI INTERACTION HELPERS ====================
   isModalOrPageBlocking() {
     if (app.activeWipLessonId || app.quiz.open || app.incidentLocked) return true;
-    const kp = document.getElementById('knowledgePage');
-    if (kp && !kp.classList.contains('hidden')) return true;
-    const sb = document.getElementById('leftSidebar');
-    if (sb && sb.classList.contains('open')) return true;
-    const ach = document.getElementById('achievementSheet');
-    if (ach && ach.classList.contains('open')) return true;
-    const modalIds = ['poeModal', 'periodicModal', 'reportModal', 'musicModal', 'arGuideModal', 'settingsModal', 'incidentModal', 'quizModal'];
-    for (let i = 0; i < modalIds.length; i++) {
-      const el = document.getElementById(modalIds[i]);
-      if (el && !el.classList.contains('hidden')) return true;
+    if (!this._blockingEls) {
+      this._blockingEls = {
+        kp: document.getElementById('knowledgePage'),
+        sb: document.getElementById('leftSidebar'),
+        ach: document.getElementById('achievementSheet'),
+        modals: ['expIntroModal', 'poeModal', 'periodicModal', 'reportModal', 'musicModal', 'arGuideModal', 'settingsModal', 'incidentModal', 'quizModal']
+          .map(id => document.getElementById(id))
+          .filter(Boolean)
+      };
+    }
+    const b = this._blockingEls;
+    if (b.kp && !b.kp.classList.contains('hidden')) return true;
+    if (b.sb && b.sb.classList.contains('open')) return true;
+    if (b.ach && b.ach.classList.contains('open')) return true;
+    for (let i = 0; i < b.modals.length; i++) {
+      if (!b.modals[i].classList.contains('hidden')) return true;
     }
     return false;
   },
@@ -1093,20 +1208,20 @@ const LabARCamera = {
       // Still allow click on locked quiz button so toast feedback works
       if (clickEl.id !== 'quizDockBtn') clickEl = null;
     }
-    // Allow clicking modal backdrop to dismiss
-    if (!clickEl && rawEl.classList && rawEl.classList.contains('backdrop') && !rawEl.classList.contains('hidden')) {
+    // Allow clicking dismissible modal backdrop
+    if (!clickEl && rawEl.classList && rawEl.classList.contains('backdrop') && !rawEl.classList.contains('hidden') && rawEl.hasAttribute('onclick')) {
       clickEl = rawEl;
     }
     // Check scrollable container
     const scrollEl = rawEl.closest(AR_UI_SCROLL_SEL);
     const canScroll = scrollEl && (scrollEl.scrollHeight > scrollEl.clientHeight + 6 || scrollEl.scrollWidth > scrollEl.clientWidth + 6);
-    const overUi = Boolean(clickEl || canScroll || rawEl.closest('.modal-box, .drawer-left, .drawer-right, .knowledge-page, .top-header, .lab-dock, .dock-more-menu, .checklist-panel, .hint-banner, .mini-player, .ar-hud-bar, #blueprintWrapper'));
+    const overUi = Boolean(clickEl || canScroll || rawEl.closest('.modal-box, .drawer-left, .drawer-right, .knowledge-page, .top-header, .lab-dock, .dock-more-menu, .checklist-panel, .top-banner, .mini-player, .ar-hud-bar, #blueprintWrapper'));
     return { clickEl, scrollEl: canScroll ? scrollEl : null, overUi };
   },
 
-  updateSliderFromScreenX(sliderEl, screenX) {
+  updateSliderFromScreenX(sliderEl, screenX, cachedRect = null) {
     if (!sliderEl) return;
-    const rect = sliderEl.getBoundingClientRect();
+    const rect = cachedRect || sliderEl.getBoundingClientRect();
     if (rect.width <= 0) return;
     const ratio = Math.max(0, Math.min(1, (screenX - rect.left) / rect.width));
     const min = parseFloat(sliderEl.min || '0');
@@ -1154,6 +1269,7 @@ const LabARCamera = {
       if (h.uiSliderEl) {
         h.uiSliderEl.dispatchEvent(new Event('change', { bubbles: true }));
         h.uiSliderEl = null;
+        h.uiSliderRect = null;
         h.lastDropTime = now;
       }
       if (h.uiScrollEl) {
@@ -1208,7 +1324,8 @@ const LabARCamera = {
       if (uiHit.clickEl && uiHit.clickEl.tagName === 'INPUT' && uiHit.clickEl.type === 'range') {
         LabAudio.init();
         h.uiSliderEl = uiHit.clickEl;
-        this.updateSliderFromScreenX(h.uiSliderEl, sp.x);
+        h.uiSliderRect = uiHit.clickEl.getBoundingClientRect();
+        this.updateSliderFromScreenX(h.uiSliderEl, sp.x, h.uiSliderRect);
         this.flashCursorClick();
         return;
       }
@@ -1216,6 +1333,7 @@ const LabARCamera = {
         if ((now - h.lastUiClickAt) >= this.UI_CLICK_COOLDOWN_MS) {
           h.lastUiClickAt = now;
           LabAudio.init();
+          this.clearUiHover();
           this.flashCursorClick();
           if (uiHit.clickEl.tagName === 'INPUT' || uiHit.clickEl.tagName === 'TEXTAREA') {
             uiHit.clickEl.focus();
@@ -1272,11 +1390,14 @@ const LabARCamera = {
     if (h.gesture === 'PINCH' && !h.grabTarget && prevGesture !== 'PINCH') {
       LabAudio.init();
       if (app.autoDemo.active) stopAutoDemo();
+      if (typeof isBlockedByStrictGuidedMode === 'function' && isBlockedByStrictGuidedMode(vp, 1.55)) {
+        return;
+      }
       const res = mod.onPointerDown(app.activeExp, vp, 1.55, labHelpers);
       if (res && res.target && res.obj) {
         h.grabTarget = res.target;
-        h.grabOffX = res.obj.x - vp.x;
-        h.grabOffY = res.obj.y - vp.y;
+        h.grabOffX = Number.isFinite(res.obj.x) ? res.obj.x - vp.x : 0;
+        h.grabOffY = Number.isFinite(res.obj.y) ? res.obj.y - vp.y : 0;
         h.grabStartX = vp.x;
         h.grabStartY = vp.y;
         h.grabMoved = false;
@@ -1286,31 +1407,23 @@ const LabARCamera = {
       updateHintText();
     }
 
-    // Fist dwell (✊ 0.46s) -> Quick-toggle heat source (lighter / spirit lamp)
+    // Fist dwell (✊ 0.46s) -> Quick-toggle heat source (lighter / spirit lamp) across all labs
     if (fistFired && !h.grabTarget) {
       LabAudio.init();
-      if (app.activeLessonId === 'bai26') {
-        const s = app.activeExp === 'tn1' ? LabBai26.tn1 : LabBai26.tn2;
-        if (s && s.lighter) {
-          s.lighter.on = !s.lighter.on;
-          s.lighter.spark = 0.28;
-          LabAudio.playLighter();
-          showToast(s.lighter.on ? '✊ Đã bật bật lửa bằng AR Cam!' : '✊ Đã tắt bật lửa', 'info');
-        }
-      } else if (app.activeLessonId === 'bai27' && app.activeExp === 't3' && LabBai27.s.t3) {
-        LabBai27.s.t3.lamp.on = !LabBai27.s.t3.lamp.on;
-        LabAudio.playIgnite();
-        showToast(LabBai27.s.t3.lamp.on ? '✊ Đã bật đèn cồn!' : '✊ Đã tắt đèn cồn', 'info');
-      } else if (app.activeLessonId === 'bai23' && LabBai23.s.tn1?.lighter) {
-        LabBai23.s.tn1.lighter.on = !LabBai23.s.tn1.lighter.on;
-        LabBai23.s.tn1.lighter.spark = 0.28;
+      if (app.autoDemo.active) stopAutoDemo();
+      const stateSlot = app.activeLessonId === 'bai26'
+        ? (app.activeExp === 'tn1' ? LabBai26.tn1 : LabBai26.tn2)
+        : (mod.s?.[app.activeLessonId] || mod.s?.[app.activeExp] || mod.s);
+      if (stateSlot && stateSlot.lighter) {
+        stateSlot.lighter.on = !stateSlot.lighter.on;
+        stateSlot.lighter.spark = 0.28;
         LabAudio.playLighter();
-        showToast(LabBai23.s.tn1.lighter.on ? '✊ Đã bật bật lửa!' : '✊ Đã tắt bật lửa', 'info');
-      } else if (app.activeLessonId === 'bai24' && LabBai24.s[app.activeExp]?.lamp) {
-        const lamp = LabBai24.s[app.activeExp].lamp;
-        lamp.on = !lamp.on;
-        LabAudio.playIgnite();
-        showToast(lamp.on ? '✊ Đã bật đèn cồn!' : '✊ Đã tắt đèn cồn', 'info');
+        showToast(stateSlot.lighter.on ? '✊ Đã bật bật lửa bằng AR Cam!' : '✊ Đã tắt bật lửa', 'info');
+      } else if (stateSlot && stateSlot.lamp) {
+        stateSlot.lamp.on = !stateSlot.lamp.on;
+        if (stateSlot.lamp.on) LabAudio.playIgnite();
+        else LabAudio.playGlassClick();
+        showToast(stateSlot.lamp.on ? '✊ Đã bật đèn cồn bằng AR Cam!' : '✊ Đã tắt đèn cồn', 'info');
       }
     }
   },
@@ -1380,17 +1493,26 @@ const LabARCamera = {
 
     // 2. Update continuous Range Slider scrubbing at full 60/144 FPS!
     if (h.uiSliderEl && h.gesture === 'PINCH') {
-      this.updateSliderFromScreenX(h.uiSliderEl, sp.x);
+      if (!h.uiSliderEl.isConnected || h.uiSliderEl.offsetParent === null) {
+        h.uiSliderEl = null;
+        h.uiSliderRect = null;
+      } else {
+        this.updateSliderFromScreenX(h.uiSliderEl, sp.x, h.uiSliderRect);
+      }
     }
 
     // 3. Update continuous UI Scroll dragging at full 60/144 FPS!
     if (h.uiScrollEl && h.gesture === 'PINCH') {
-      const dx = sp.x - h.uiScrollLastX;
-      const dy = sp.y - h.uiScrollLastY;
-      h.uiScrollLastX = sp.x;
-      h.uiScrollLastY = sp.y;
-      if (Math.abs(dy) > 0.2) h.uiScrollEl.scrollTop -= dy * 1.65;
-      if (Math.abs(dx) > 0.2) h.uiScrollEl.scrollLeft -= dx * 1.65;
+      if (!h.uiScrollEl.isConnected || h.uiScrollEl.offsetParent === null) {
+        h.uiScrollEl = null;
+      } else {
+        const dx = sp.x - h.uiScrollLastX;
+        const dy = sp.y - h.uiScrollLastY;
+        h.uiScrollLastX = sp.x;
+        h.uiScrollLastY = sp.y;
+        if (Math.abs(dy) > 0.2) h.uiScrollEl.scrollTop -= dy * 1.65;
+        if (Math.abs(dx) > 0.2) h.uiScrollEl.scrollLeft -= dx * 1.65;
+      }
     }
 
     // 4. Update global GPU-composited DOM cursor (always visible above ALL UI & Modals!)
@@ -1411,9 +1533,13 @@ const LabARCamera = {
       // Fist dwell progress arc
       if (ce.dwellSvg && ce.dwellArc) {
         if (h.fistProgress > 0 && h.fistProgress < 1) {
-          ce.dwellSvg.style.opacity = '1';
+          if (this._lastDwellOpacity !== '1') {
+            this._lastDwellOpacity = '1';
+            ce.dwellSvg.style.opacity = '1';
+          }
           ce.dwellArc.style.strokeDashoffset = (176 * (1 - h.fistProgress)).toFixed(1);
-        } else if (ce.dwellSvg.style.opacity !== '0') {
+        } else if (this._lastDwellOpacity !== '0') {
+          this._lastDwellOpacity = '0';
           ce.dwellSvg.style.opacity = '0';
         }
       }
@@ -1435,7 +1561,13 @@ const LabARCamera = {
           }
         }
         // Flip pill below cursor if near very top edge so it never clips off-screen
-        ce.pill.style.top = sp.y < 64 ? '28px' : '-46px';
+        if (pillText) {
+          const nextTop = sp.y < 64 ? '28px' : '-46px';
+          if (this._lastPillTop !== nextTop) {
+            this._lastPillTop = nextTop;
+            ce.pill.style.top = nextTop;
+          }
+        }
       }
     }
   },
@@ -1528,7 +1660,8 @@ const LabARCamera = {
 
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    for (const idx of [12, 16, 20]) {
+    for (let i = 0; i < AR_OTHER_TIPS.length; i++) {
+      const idx = AR_OTHER_TIPS[i];
       const px = lm[idx].x * w, py = lm[idx].y * h;
       ctx.moveTo(px + 3.8, py);
       ctx.arc(px, py, 3.8, 0, Math.PI * 2);
@@ -1537,7 +1670,8 @@ const LabARCamera = {
 
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
-    for (const idx of [4, 8]) {
+    for (let i = 0; i < AR_PINCH_TIPS.length; i++) {
+      const idx = AR_PINCH_TIPS[i];
       const px = lm[idx].x * w, py = lm[idx].y * h;
       ctx.moveTo(px + 5.2, py);
       ctx.arc(px, py, 5.2, 0, Math.PI * 2);

@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="start-menu-active">
 
   <!-- Optical SVG Refraction Filter (activated only when 3D glass refraction > 0) -->
   <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
@@ -333,7 +333,7 @@
           <svg width="16" height="16" fill="none" stroke="var(--indigo-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
           <span>Phiếu bài làm</span>
         </span>
-        <span id="reportMenuBadge" class="badge-pill badge-indigo">0/10</span>
+        <span id="reportMenuBadge" class="badge-pill badge-indigo">0/44</span>
       </button>
 
       <button onclick="toggleDockMoreMenu(false); toggleAchievementSheet(true);" class="cc-row">
@@ -537,7 +537,7 @@
 
       <div class="glass-card" style="padding:11px 14px;">
         <label class="lg-slider-item" style="margin:0;">
-          <div class="lg-slider-head"><span>Âm lượng nhạc nền</span><span id="musicModalVolVal" class="lg-val">2%</span></div>
+          <div class="lg-slider-head"><span>Âm lượng nhạc nền</span><span id="musicModalVolVal" class="lg-val">3%</span></div>
           <input id="musicModalVolRange" type="range" min="0" max="100" step="1" value="3" oninput="setBgmVolume(this.value)" class="lg-range" />
         </label>
       </div>
@@ -674,7 +674,7 @@
           <button id="setBgmToggle" onclick="toggleBgm()" class="toggle-pill btn-press on">Đang bật</button>
         </div>
         <label class="lg-slider-item" style="margin:0;">
-          <div class="lg-slider-head"><span>Âm lượng nhạc nền</span><span id="bgmVolVal" class="lg-val">2%</span></div>
+          <div class="lg-slider-head"><span>Âm lượng nhạc nền</span><span id="bgmVolVal" class="lg-val">3%</span></div>
           <input id="bgmVolRange" type="range" min="0" max="100" step="1" value="3" oninput="setBgmVolume(this.value)" class="lg-range" />
         </label>
       </div>
@@ -971,6 +971,76 @@
       <button id="mgActionBtn" onclick="LabMinigame.trigger()" class="primary-cta btn-press" style="padding:10px 20px;font-size:0.88rem;flex-shrink:0;">NHỎ 1 GIỌT</button>
     </div>
   </div>
+
+  <!-- ==================== GAME-STYLE START MENU / WELCOME SCREEN ==================== -->
+  <section id="startMenuOverlay" class="start-menu-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="startMenuTitle">
+    <div class="start-menu-bg" aria-hidden="true">
+      <div class="start-orb start-orb-a"></div>
+      <div class="start-orb start-orb-b"></div>
+      <div class="start-grid"></div>
+    </div>
+    <div class="start-menu-card">
+      <div class="start-menu-logo" aria-hidden="true">
+        <svg width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M9 3h6"></path>
+          <path d="M10 3v6.5L5.2 18a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 9.5V3"></path>
+          <path d="M8.5 14h7"></path>
+          <circle cx="10.2" cy="17.2" r="0.9" fill="currentColor" stroke="none"></circle>
+          <circle cx="13.8" cy="16.4" r="1.2" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </div>
+      <div class="start-menu-kicker">KHTN 6 – 9 · Kết nối tri thức</div>
+      <h1 id="startMenuTitle" class="start-menu-title">AR LAB</h1>
+      <p class="start-menu-sub">Phòng thí nghiệm Hóa học &amp; Vật lí ảo<br />Thực hành an toàn, trực quan &amp; hỗ trợ AR Cam</p>
+
+      <div class="start-menu-actions">
+        <button id="startLabBtn" onclick="startLabFromMenu()" class="start-cta-primary btn-press">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v14l11-7-11-7z"></path>
+          </svg>
+          <span>Bắt đầu thí nghiệm</span>
+        </button>
+
+        <div class="start-cta-row">
+          <button onclick="startLabFromMenu('chem')" class="start-cta-secondary btn-press">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 3h6"></path>
+              <path d="M10 3v6.5L5.5 17.5A2 2 0 0 0 7.2 20.5h9.6a2 2 0 0 0 1.7-3L14 9.5V3"></path>
+              <path d="M8 14.5h8"></path>
+            </svg>
+            <span>Hóa học</span>
+          </button>
+          <button onclick="startLabFromMenu('phys')" class="start-cta-secondary btn-press">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span>Vật lí</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="start-menu-links">
+        <button onclick="startLabFromMenu('browse')" class="start-link-btn btn-press">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="4" y1="12" x2="16" y2="12"></line>
+            <line x1="4" y1="18" x2="12" y2="18"></line>
+          </svg>
+          <span>Chọn bài học</span>
+        </button>
+        <span class="start-link-dot" aria-hidden="true">·</span>
+        <button id="startThemeBtn" onclick="toggleStartMenuTheme()" class="start-link-btn btn-press">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <span id="startThemeLabel">Giao diện tối</span>
+        </button>
+      </div>
+
+      <div class="start-menu-meta">19 bài học · 44 thí nghiệm mô phỏng · An toàn &amp; Ngoại tuyến</div>
+    </div>
+  </section>
 
   <!-- ==================== TOAST ==================== -->
   <div id="toast" class="hidden glass-strong toast-pill no-print" role="status" aria-live="polite">

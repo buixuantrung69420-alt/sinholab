@@ -5,74 +5,6 @@
    - LabVL8B24: Bài 24 — Cường độ dòng điện & Hiệu điện thế
    ========================================================================== */
 
-function drawPhysSwitch(ctx, x, y, on, label, isDark) {
-  ctx.save();
-  ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
-  ctx.beginPath(); ctx.arc(x - 28, y, 6, 0, Math.PI * 2); ctx.arc(x + 28, y, 6, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = on ? '#10b981' : '#f59e0b';
-  ctx.lineWidth = 5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x - 28, y);
-  if (on) ctx.lineTo(x + 28, y); else ctx.lineTo(x + 20, y - 34);
-  ctx.stroke();
-  ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
-  ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(label || (on ? 'Công tắc K (Đóng)' : 'Công tắc K (Mở)'), x, y + 28);
-  ctx.restore();
-}
-
-function drawPhysBattery(ctx, x, y, label, isDark) {
-  ctx.save(); ctx.translate(x, y);
-  ctx.fillStyle = '#1e293b';
-  ctx.beginPath(); ctx.roundRect(-42, -26, 84, 52, 8); ctx.fill();
-  ctx.fillStyle = '#f59e0b';
-  ctx.beginPath(); ctx.roundRect(-42, -26, 18, 52, [8, 0, 0, 8]); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.font = '800 13px Inter, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(label, 6, 4);
-  ctx.fillStyle = '#ef4444'; ctx.font = '800 14px Inter, sans-serif'; ctx.fillText('+', -50, -14);
-  ctx.fillStyle = '#3b82f6'; ctx.fillText('–', 50, -14);
-  ctx.restore();
-}
-
-function drawPhysBulb(ctx, x, y, brightness, label, isDark) {
-  ctx.save(); ctx.translate(x, y);
-  if (brightness > 0.03) {
-    const r = 34 + brightness * 56;
-    const g = ctx.createRadialGradient(0, -4, 4, 0, -4, r);
-    g.addColorStop(0, `rgba(254, 249, 195, ${Math.min(0.95, 0.35 + brightness * 0.65)})`);
-    g.addColorStop(0.5, `rgba(250, 204, 21, ${Math.min(0.6, brightness * 0.55)})`);
-    g.addColorStop(1, 'rgba(250, 204, 21, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, -4, r, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = brightness > 0.05 ? `rgba(254, 240, 138, ${0.35 + brightness * 0.55})` : (isDark ? 'rgba(226,232,240,0.14)' : 'rgba(255,255,255,0.75)');
-  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.72)' : 'rgba(51,65,85,0.62)';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(0, -6, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // Filament
-  ctx.strokeStyle = brightness > 0.05 ? '#f59e0b' : '#64748b'; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.moveTo(-10, 14); ctx.lineTo(-6, -8); ctx.lineTo(0, -14); ctx.lineTo(6, -8); ctx.lineTo(10, 14); ctx.stroke();
-  // Base
-  ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.roundRect(-14, 18, 28, 16, 4); ctx.fill();
-  if (label) {
-    ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
-    ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(label, 0, -44);
-  }
-  ctx.restore();
-}
-
-function drawPhysMeter(ctx, x, y, symbol, valueText, color, isDark) {
-  ctx.save(); ctx.translate(x, y);
-  ctx.fillStyle = isDark ? 'rgba(15,23,42,0.9)' : 'rgba(255,255,255,0.95)';
-  ctx.strokeStyle = color; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = color; ctx.font = '800 17px Inter, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(symbol, 0, -4);
-  ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = '800 12.5px Inter, sans-serif';
-  ctx.fillText(valueText, 0, 16);
-  ctx.restore();
-}
-
 /* --------------------------------------------------------------------------
    BÀI 22: MẠCH ĐIỆN ĐƠN GIẢN
    -------------------------------------------------------------------------- */
@@ -93,6 +25,7 @@ const LabVL8B22 = {
   isCompleted(expId, unlocked) { return !!unlocked.vl8_b22_circuit; },
   getNextStep() {
     const d = this.s.tn1;
+    if (d.run.lit) return { text: 'Hoàn thành! Khi nối kín mạch và đóng công tắc K, dòng điện chạy qua làm bóng đèn sáng.', from: null, to: null };
     if (!d.wired) return { text: 'Chạm vào khoảng dây đứt bên trái để nối kín dây dẫn của mạch điện.', from: { x: 250, y: 295 }, to: null };
     if (!d.switchOn) return { text: 'Chạm vào công tắc K để đóng mạch điện và xem bóng đèn sáng lên.', from: { x: 650, y: 395 }, to: null };
     return { text: 'Hoàn thành! Khi nối kín mạch và đóng công tắc K, dòng điện chạy qua làm bóng đèn sáng.', from: null, to: null };
@@ -126,8 +59,16 @@ const LabVL8B22 = {
   },
   updateAutoDemo(expId, ad, dt, helpers) {
     const d = this.s.tn1;
-    if (!d.wired) { d.wired = true; d.run.wired = true; LabAudio.playGlassClick(); return; }
-    if (!d.switchOn) { d.switchOn = true; d.run.lit = true; LabAudio.playGlassClick(); helpers.unlock('vl8_b22_circuit', 'Mạch điện kín! Bóng đèn phát sáng.'); return; }
+    if (!d.wired) {
+      if (ad.t < 0.65) return;
+      d.wired = true; d.run.wired = true; LabAudio.playGlassClick(); return;
+    }
+    if (!d.switchOn) {
+      if (ad.t < 1.55) return;
+      d.switchOn = true; d.run.lit = true; LabAudio.playGlassClick();
+      helpers.unlock('vl8_b22_circuit', 'Mạch điện kín! Bóng đèn phát sáng.');
+      return;
+    }
     helpers.stopAutoDemo();
   },
   update() {},
@@ -149,7 +90,7 @@ const LabVL8B22 = {
       ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([7, 7]); ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(250, 395); ctx.lineTo(250, 210); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#f59e0b'; ctx.font = '700 13px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#f59e0b'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText('Chạm nối dây', 250, 304);
     }
 
@@ -170,7 +111,7 @@ const LabVL8B23 = {
       this.s.tn1 = { switchOn: false, heat: 0, paperBurned: false, paperY: 225, run: { closed: false, burned: false } };
     }
     if (!expId || expId === 'tn2') {
-      this.s.tn2 = { switchOn: false, reversed: false, run: { litForward: false, testedReverse: false } };
+      this.s.tn2 = { switchOn: false, reversed: false, run: { litForward: false, testedReverse: false, unlocked: false } };
     }
     if (!expId || expId === 'tn3') {
       this.s.tn3 = { switchOn: false, plateT: 0, run: { closed: false, plated: false } };
@@ -205,20 +146,21 @@ const LabVL8B23 = {
   getNextStep(expId) {
     if (expId === 'tn1') {
       const d = this.s.tn1;
-      if (!d.switchOn && !d.paperBurned) return { text: 'Chạm đóng công tắc K để dòng điện đi qua dây hợp kim Nicrom AB.', from: { x: 650, y: 400 }, to: null };
-      if (!d.paperBurned) return { text: 'Quan sát dây Nicrom nóng đỏ lên làm cháy đứt mảnh giấy...', from: null, to: null };
-      return { text: 'Hoàn thành! Dòng điện chạy qua vật dẫn làm vật nóng lên — đó là tác dụng nhiệt.', from: null, to: null };
+      if (d.paperBurned) return { text: 'Hoàn thành! Dòng điện chạy qua vật dẫn làm vật nóng lên — đó là tác dụng nhiệt.', from: null, to: null };
+      if (!d.switchOn) return { text: 'Chạm đóng công tắc K để dòng điện đi qua dây hợp kim Nicrom AB.', from: { x: 650, y: 400 }, to: null };
+      return { text: 'Quan sát dây Nicrom nóng đỏ lên làm cháy đứt mảnh giấy...', from: null, to: null };
     }
     if (expId === 'tn2') {
       const d = this.s.tn2;
+      if (d.run.litForward && d.run.testedReverse) return { text: 'Hoàn thành! Đèn LED chỉ phát sáng khi dòng điện đi theo một chiều nhất định.', from: null, to: null };
       if (!d.switchOn) return { text: 'Chạm đóng công tắc K để kiểm tra đèn LED phát sáng.', from: { x: 650, y: 400 }, to: null };
-      if (!d.run.testedReverse) return { text: 'Chạm trực tiếp vào đèn LED D ở phía trên để đảo ngược hai cực của đèn.', from: { x: 500, y: 210 }, to: null };
-      return { text: 'Hoàn thành! Đèn LED chỉ phát sáng khi dòng điện đi theo một chiều nhất định.', from: null, to: null };
+      if (!d.run.litForward) return { text: 'Chạm vào đèn LED D ở phía trên để lắp lại đúng chiều thuận cực và thấy đèn phát sáng.', from: { x: 500, y: 210 }, to: null };
+      return { text: 'Chạm trực tiếp vào đèn LED D ở phía trên để đảo ngược hai cực của đèn.', from: { x: 500, y: 210 }, to: null };
     }
     const d = this.s.tn3;
-    if (!d.switchOn && !d.run.plated) return { text: 'Chạm đóng công tắc K để dòng điện đi qua bình dung dịch CuSO₄.', from: { x: 660, y: 410 }, to: null };
-    if (!d.run.plated) return { text: 'Quan sát đèn Đ phát sáng và lớp đồng màu đỏ dần bám lên thỏi than cực âm...', from: null, to: null };
-    return { text: 'Hoàn thành! Dòng điện qua dung dịch muối đồng tách đồng (Cu) bám vào cực âm — tác dụng hóa học.', from: null, to: null };
+    if (d.run.plated) return { text: 'Hoàn thành! Dòng điện qua dung dịch muối đồng tách đồng (Cu) bám vào cực âm — tác dụng hóa học.', from: null, to: null };
+    if (!d.switchOn) return { text: 'Chạm đóng công tắc K để dòng điện đi qua bình dung dịch CuSO₄.', from: { x: 660, y: 410 }, to: null };
+    return { text: 'Quan sát đèn Đ phát sáng và lớp đồng màu đỏ dần bám lên thỏi than cực âm...', from: null, to: null };
   },
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s[expId];
@@ -236,7 +178,12 @@ const LabVL8B23 = {
         d.reversed = !d.reversed; LabAudio.playGlassClick();
         if (d.switchOn && d.reversed) d.run.testedReverse = true;
         if (d.switchOn && !d.reversed) d.run.litForward = true;
-        helpers.showToast(d.reversed ? 'Đã đảo ngược cực đèn LED → đèn không sáng!' : 'Đã lắp đúng chiều đèn LED!', 'info');
+        helpers.showToast(
+          d.reversed
+            ? (d.switchOn ? 'Đã đảo ngược cực đèn LED → đèn không sáng!' : 'Đã đảo ngược cực đèn LED — hãy đóng công tắc K để thử!')
+            : (d.switchOn ? 'Đã lắp đúng chiều đèn LED → đèn phát sáng!' : 'Đã lắp đúng chiều đèn LED — hãy đóng công tắc K để thử!'),
+          'info'
+        );
         return { consumed: true };
       }
     }
@@ -283,7 +230,8 @@ const LabVL8B23 = {
       }
       if (d.paperBurned) d.paperY = Math.min(350, d.paperY + dt * 140);
     } else if (expId === 'tn2') {
-      if (d.run.litForward && d.run.testedReverse) {
+      if (d.run.litForward && d.run.testedReverse && !d.run.unlocked) {
+        d.run.unlocked = true;
         helpers.unlock('vl8_b23_led', 'Đèn LED phát sáng khi mắc đúng cực và tắt khi đảo cực!');
       }
     } else {
@@ -313,17 +261,17 @@ const LabVL8B23 = {
       ctx.strokeStyle = d.heat > 0.2 ? `rgb(${Math.round(140 + d.heat * 115)}, ${Math.round(100 - d.heat * 40)}, ${Math.round(90 - d.heat * 70)})` : '#64748b';
       ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(390, 225); ctx.lineTo(610, 225); ctx.stroke();
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 13px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText('Dây hợp kim Nicrom AB', 500, 194);
 
       // Paper strip
       ctx.fillStyle = d.paperBurned ? '#44403c' : '#fef3c7';
       ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.5;
       if (!d.paperBurned) {
-        ctx.beginPath(); ctx.roundRect(486, 212, 28, 44, 3); ctx.fill(); ctx.stroke();
+        roundRect(ctx, 486, 212, 28, 44, 3, true, true);
       } else {
-        ctx.beginPath(); ctx.roundRect(482, d.paperY, 14, 22, 2); ctx.fill();
-        ctx.beginPath(); ctx.roundRect(504, d.paperY + 6, 14, 22, 2); ctx.fill();
+        roundRect(ctx, 482, d.paperY, 14, 22, 2, true, false);
+        roundRect(ctx, 504, d.paperY + 6, 14, 22, 2, true, false);
       }
       drawPhysBattery(ctx, 362, 400, 'Nguồn 9 V', isDark);
       drawPhysSwitch(ctx, 650, 400, d.switchOn, null, isDark);
@@ -341,9 +289,10 @@ const LabVL8B23 = {
       // LED D
       ctx.save(); ctx.translate(500, 210);
       if (lit) {
-        const g = ctx.createRadialGradient(0, 0, 5, 0, 0, 68);
-        g.addColorStop(0, 'rgba(52, 211, 153, 0.92)'); g.addColorStop(1, 'rgba(52, 211, 153, 0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.22)';
+        ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.44)';
+        ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
       }
       ctx.fillStyle = lit ? '#10b981' : (isDark ? '#334155' : '#cbd5e1');
       ctx.strokeStyle = isDark ? '#e2e8f0' : '#334155'; ctx.lineWidth = 2.4;
@@ -354,7 +303,7 @@ const LabVL8B23 = {
       if (!d.reversed) { ctx.moveTo(-10, -10); ctx.lineTo(10, 0); ctx.lineTo(-10, 10); }
       else { ctx.moveTo(10, -10); ctx.lineTo(-10, 0); ctx.lineTo(10, 10); }
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 13px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText(d.reversed ? 'Đèn LED D (Ngược cực — Tắt)' : (lit ? 'Đèn LED D (Thuận cực — Sáng!)' : 'Đèn LED D (Chạm đảo cực)'), 0, -44);
       ctx.restore();
 
@@ -374,9 +323,9 @@ const LabVL8B23 = {
       // CuSO4 beaker
       ctx.save(); ctx.translate(500, 295);
       ctx.fillStyle = 'rgba(14, 165, 233, 0.36)';
-      ctx.beginPath(); ctx.roundRect(-84, -22, 168, 92, [4, 4, 16, 16]); ctx.fill();
+      roundRect(ctx, -84, -22, 168, 92, [4, 4, 16, 16], true, false);
       ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.68)' : 'rgba(51,65,85,0.58)'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.roundRect(-86, -46, 172, 118, [4, 4, 18, 18]); ctx.stroke();
+      roundRect(ctx, -86, -46, 172, 118, [4, 4, 18, 18], false, true);
 
       // Left carbon rod (+)
       ctx.fillStyle = '#334155'; ctx.fillRect(-62, -48, 14, 96);
@@ -386,13 +335,13 @@ const LabVL8B23 = {
         ctx.fillStyle = `rgba(217, 70, 39, ${d.plateT * 0.92})`;
         ctx.fillRect(46, -16, 18, 66);
       }
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 12.5px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText('Bình dung dịch CuSO₄', 0, 92);
-      ctx.fillStyle = '#d97706'; ctx.font = '700 11.5px Inter, sans-serif';
-      if (d.plateT > 0.35) ctx.fillText('Lớp đồng đỏ bám cực (–)', 58, -56);
+      ctx.fillStyle = '#d97706'; ctx.font = `700 11.5px ${FONT}`;
+      if (d.plateT > 0.35) ctx.fillText('Lớp đồng đỏ bám cực (–)', 0, -64);
       ctx.restore();
 
-      drawPhysBulb(ctx, 235, 305, d.switchOn ? 0.85 : 0, 'Đèn Đ', isDark);
+      drawPhysBulb(ctx, 235, 305, d.switchOn ? 0.85 : 0, 'Đèn Đ', isDark, 'left');
       drawPhysBattery(ctx, 368, 410, 'Nguồn 6 V', isDark);
       drawPhysSwitch(ctx, 660, 410, d.switchOn, null, isDark);
     }
@@ -407,7 +356,7 @@ const LabVL8B24 = {
   s: {},
   init(expId) {
     if (!expId || expId === 'tn1') {
-      this.s.tn1 = { switchOn: false, slider: 0.4, movedSlider: false, run: { closed: false, varied: false } };
+      this.s.tn1 = { switchOn: false, slider: 0.4, _lastTapX: null, run: { closed: false, varied: false, unlocked: false } };
     }
     if (!expId || expId === 'tn2') {
       this.s.tn2 = { switchOn: false, voltageIdx: 0, tested: [false, false, false], run: { allTested: false } };
@@ -434,14 +383,14 @@ const LabVL8B24 = {
   getNextStep(expId) {
     if (expId === 'tn1') {
       const d = this.s.tn1;
+      if (d.run.closed && d.run.varied) return { text: 'Hoàn thành! Cường độ dòng điện I càng lớn thì đèn sáng càng mạnh và số chỉ ampe kế càng lớn.', from: null, to: null };
       if (!d.switchOn) return { text: 'Chạm đóng công tắc K để dòng điện chạy qua bóng đèn và ampe kế.', from: { x: 685, y: 405 }, to: null };
-      if (!d.run.varied) return { text: 'Kéo con chạy biến trở sang trái hoặc phải để thay đổi cường độ dòng điện I.', from: { x: 400 + d.slider * 200, y: 195 }, to: { x: 580, y: 195 } };
-      return { text: 'Hoàn thành! Cường độ dòng điện I càng lớn thì đèn sáng càng mạnh và số chỉ ampe kế càng lớn.', from: null, to: null };
+      return { text: 'Kéo con chạy biến trở sang trái hoặc phải để thay đổi cường độ dòng điện I.', from: { x: 500, y: 195 }, to: { x: 580, y: 195 }, allowRadius: 150 };
     }
     const d = this.s.tn2;
+    if (d.run.allTested) return { text: 'Hoàn thành! Hiệu điện thế đặt vào hai đầu bóng đèn càng lớn thì dòng điện càng lớn và đèn càng sáng.', from: null, to: null };
     if (!d.switchOn) return { text: 'Chạm đóng công tắc K để đo hiệu điện thế và cường độ dòng điện.', from: { x: 685, y: 405 }, to: null };
-    if (!d.run.allTested) return { text: 'Chạm vào bộ nguồn pin (1,5 V / 3,0 V / 4,5 V) để thay đổi hiệu điện thế nguồn.', from: { x: 350, y: 405 }, to: null };
-    return { text: 'Hoàn thành! Hiệu điện thế đặt vào hai đầu bóng đèn càng lớn thì dòng điện càng lớn và đèn càng sáng.', from: null, to: null };
+    return { text: 'Chạm vào bộ nguồn pin (1,5 V / 3,0 V / 4,5 V) để thay đổi hiệu điện thế nguồn.', from: { x: 350, y: 405 }, to: null };
   },
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s[expId];
@@ -452,7 +401,8 @@ const LabVL8B24 = {
       return { consumed: true };
     }
     if (expId === 'tn1' && helpers.hitBox(p.x, p.y, 500, 195, 240 * pad, 75 * pad)) {
-      return { target: 'vl8_b24_slider', obj: { x: 400 + d.slider * 200, y: 195 } };
+      d._lastTapX = p.x;
+      return { target: 'vl8_b24_slider', obj: { x: p.x, y: p.y } };
     }
     if (expId === 'tn2' && helpers.hitBox(p.x, p.y, 350, 405, 140 * pad, 85 * pad)) {
       d.voltageIdx = (d.voltageIdx + 1) % 3; LabAudio.playGlassClick();
@@ -468,7 +418,15 @@ const LabVL8B24 = {
       if (d.switchOn && Math.abs(d.slider - 0.4) > 0.22) d.run.varied = true;
     }
   },
-  onPointerUp() {},
+  onPointerUp(target, moved) {
+    if (target === 'vl8_b24_slider' && !moved) {
+      const d = this.s.tn1;
+      const tapVal = Number.isFinite(d._lastTapX) ? Math.max(0, Math.min(1, (d._lastTapX - 400) / 200)) : 0.85;
+      d.slider = Math.abs(tapVal - d.slider) < 0.08 ? (d.slider < 0.5 ? 0.88 : 0.12) : tapVal;
+      if (d.switchOn && Math.abs(d.slider - 0.4) > 0.22) d.run.varied = true;
+      LabAudio.playGlassClick();
+    }
+  },
   onHover(expId, p, helpers) {
     const d = this.s[expId];
     if (helpers.hitBox(p.x, p.y, 685, 405, 110, 80)) return { text: d.switchOn ? 'Công tắc K (Chạm mở)' : 'Công tắc K (Chạm đóng)', x: 685, y: 355, grab: true };
@@ -492,7 +450,8 @@ const LabVL8B24 = {
   update(expId, dt, dragTarget, autoActive, helpers) {
     const d = this.s[expId];
     if (expId === 'tn1') {
-      if (d.run.closed && d.run.varied) {
+      if (d.run.closed && d.run.varied && !d.run.unlocked) {
+        d.run.unlocked = true;
         helpers.unlock('vl8_b24_current', 'Cường độ dòng điện I càng lớn thì đèn sáng càng mạnh!');
       }
     } else {
@@ -519,14 +478,14 @@ const LabVL8B24 = {
 
       // Rheostat
       ctx.fillStyle = isDark ? '#334155' : '#cbd5e1';
-      ctx.beginPath(); ctx.roundRect(400, 183, 200, 24, 6); ctx.fill();
+      roundRect(ctx, 400, 183, 200, 24, 6, true, false);
       const kx = 400 + d.slider * 200;
       ctx.fillStyle = '#0ea5e9';
-      ctx.beginPath(); ctx.roundRect(kx - 14, 168, 28, 54, 8); ctx.fill();
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
+      roundRect(ctx, kx - 14, 168, 28, 54, 8, true, false);
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 12.5px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText('Biến trở (Kéo con chạy)', 500, 154);
 
-      drawPhysBulb(ctx, 220, 300, bright, 'Đèn 2,5 V', isDark);
+      drawPhysBulb(ctx, 220, 300, bright, 'Bóng đèn pin', isDark, 'left');
       drawPhysMeter(ctx, 780, 300, 'A', `${current.toFixed(2)} A`, '#0ea5e9', isDark);
       drawPhysBattery(ctx, 352, 405, 'Nguồn 3 V', isDark);
       drawPhysSwitch(ctx, 685, 405, d.switchOn, null, isDark);
@@ -538,15 +497,16 @@ const LabVL8B24 = {
       ctx.strokeStyle = d.switchOn ? '#ef4444' : (isDark ? '#94a3b8' : '#475569');
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(220, 405); ctx.lineTo(220, 225); ctx.lineTo(780, 225); ctx.lineTo(780, 405); ctx.lineTo(713, 405);
+      ctx.moveTo(220, 405); ctx.lineTo(220, 225); ctx.lineTo(472, 225);
+      ctx.moveTo(528, 225); ctx.lineTo(780, 225); ctx.lineTo(780, 405); ctx.lineTo(713, 405);
       ctx.moveTo(657, 405); ctx.lineTo(395, 405); ctx.moveTo(305, 405); ctx.lineTo(220, 405);
       // Voltmeter parallel branches around bulb
       ctx.moveTo(420, 225); ctx.lineTo(420, 145); ctx.lineTo(580, 145); ctx.lineTo(580, 225);
       ctx.stroke();
 
       drawPhysBulb(ctx, 500, 222, bright, '', isDark);
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Đèn 2,5 V', 500, 272);
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 12.5px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText('Bóng đèn pin', 500, 272);
       drawPhysMeter(ctx, 500, 145, 'V', `${u.toFixed(1)} V`, '#8b5cf6', isDark);
       drawPhysMeter(ctx, 780, 310, 'A', `${cur.toFixed(2)} A`, '#0ea5e9', isDark);
       drawPhysBattery(ctx, 350, 405, `Pin ${volts.toFixed(1)} V`, isDark);

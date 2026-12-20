@@ -4,6 +4,12 @@
    - LabVL7B19: Bài 19 — Từ trường (I. Oersted, II. Từ phổ, III. Đường sức từ)
    ========================================================================== */
 
+function _vl7DipoleAngle(rx, ry, poleX = 115, soft = 450) {
+  const dx1 = rx + poleX, dy1 = ry, r1 = Math.pow(dx1 * dx1 + dy1 * dy1 + soft, 1.5);
+  const dx2 = rx - poleX, dy2 = ry, r2 = Math.pow(dx2 * dx2 + dy2 * dy2 + soft, 1.5);
+  return Math.atan2(dy1 / r1 - dy2 / r2, dx1 / r1 - dx2 / r2);
+}
+
 const LabVL7B18 = {
   s: {},
 
@@ -13,10 +19,10 @@ const LabVL7B18 = {
         cx: 500, cy: 318,
         angle: 0,       // 0 rad = Bắc (trên) - Nam (dưới)
         vel: 0,
-        dragging: false,
+        dragAngOffset: 0,
+        _dragCalibrated: false,
         pushed: false,
-        settledCount: 0,
-        run: { observed: false, pushed: false, returned: false }
+        run: { pushed: false, returned: false }
       };
     }
   },
@@ -41,7 +47,8 @@ const LabVL7B18 = {
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s.tn1;
     if (helpers.hitBox(p.x, p.y, d.cx, d.cy, 240 * pad, 240 * pad)) {
-      d.dragging = true;
+      d._dragCalibrated = false;
+      d.dragAngOffset = 0;
       return { target: 'vl7_b18_needle', obj: { x: p.x, y: p.y } };
     }
     return null;
@@ -51,22 +58,36 @@ const LabVL7B18 = {
     if (target !== 'vl7_b18_needle') return;
     if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
     const d = this.s.tn1;
-    const ang = Math.atan2(nx - d.cx, -(ny - d.cy));
-    if (!Number.isFinite(ang)) return;
-    d.angle = ang;
+    const dx = nx - d.cx, dy = -(ny - d.cy);
+    if (dx * dx + dy * dy < 36) return;
+    const ptrAng = Math.atan2(dx, dy);
+    if (!Number.isFinite(ptrAng)) return;
+    if (!d._dragCalibrated) {
+      d._dragCalibrated = true;
+      d.dragAngOffset = d.angle - ptrAng;
+    }
+    const raw = ptrAng + d.dragAngOffset;
+    d.angle = ((raw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     d.vel = 0;
-    if (Math.abs(ang) > 0.25) { d.pushed = true; d.run.pushed = true; }
+    if (Math.abs(d.angle) > 0.25) d.run.pushed = true;
   },
 
   onPointerUp(target, moved) {
     if (target !== 'vl7_b18_needle') return;
     const d = this.s.tn1;
-    d.dragging = false;
+    d._dragCalibrated = false;
     if (!moved) {
       d.vel = 4.6;
       d.pushed = true;
       d.run.pushed = true;
       LabAudio.playGlassClick();
+    } else {
+      const normA = Math.abs(((d.angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+      if (normA > 0.25) {
+        d.pushed = true;
+        d.run.pushed = true;
+        if (normA > Math.PI - 0.08) d.vel += 0.45;
+      }
     }
   },
 
@@ -89,10 +110,12 @@ const LabVL7B18 = {
 
   update(expId, dt, dragTarget, autoActive, helpers) {
     const d = this.s.tn1;
-    d.run.observed = true;
-    if (!d.dragging) {
+    if (dragTarget !== 'vl7_b18_needle') {
       // Restoring magnetic torque toward angle = 0 (North-South)
       let a = ((d.angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+      if (Math.abs(Math.abs(a) - Math.PI) < 0.04 && Math.abs(d.vel) < 0.05) {
+        d.vel += 0.35;
+      }
       const accel = -14.0 * Math.sin(a) - 2.3 * d.vel;
       d.vel += accel * dt;
       a += d.vel * dt;
@@ -118,7 +141,7 @@ const LabVL7B18 = {
     ctx.setLineDash([]);
 
     // Cardinal directions
-    ctx.font = '800 15px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `800 15px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ef4444'; ctx.fillText('BẮC (N)', 0, -166);
     ctx.fillStyle = '#3b82f6'; ctx.fillText('NAM (S)', 0, 166);
     ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
@@ -138,7 +161,7 @@ const LabVL7B18 = {
     ctx.fillStyle = '#2563eb';
     ctx.beginPath(); ctx.moveTo(0, 124); ctx.lineTo(16, 0); ctx.lineTo(-16, 0); ctx.closePath(); ctx.fill();
     // Letters on needle
-    ctx.fillStyle = '#ffffff'; ctx.font = '800 13px Inter, sans-serif';
+    ctx.fillStyle = '#ffffff'; ctx.font = `800 13px ${FONT}`;
     ctx.fillText('N', 0, -52); ctx.fillText('S', 0, 54);
     // Pivot pin
     ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
@@ -161,17 +184,13 @@ const LabVL7B19 = {
       };
     }
     if (!expId || expId === 'tn2') {
-      // Pre-generate iron filings positions
+      // Pre-generate iron filings positions with modulo-π normalized target angles
       const filings = [];
       for (let i = 0; i < 240; i++) {
         const rx = (Math.random() - 0.5) * 440;
         const ry = (Math.random() - 0.5) * 230;
-        // Dipole field angle from poles at (-110, 0) and (+110, 0)
-        const dx1 = rx + 110, dy1 = ry, r1 = Math.pow(dx1 * dx1 + dy1 * dy1 + 400, 1.5);
-        const dx2 = rx - 110, dy2 = ry, r2 = Math.pow(dx2 * dx2 + dy2 * dy2 + 400, 1.5);
-        const bx = dx1 / r1 - dx2 / r2;
-        const by = dy1 / r1 - dy2 / r2;
-        const targetAng = Math.atan2(by, bx);
+        const rawAng = _vl7DipoleAngle(rx, ry, 110, 400);
+        const targetAng = ((rawAng % Math.PI) + Math.PI) % Math.PI;
         filings.push({ x: rx, y: ry, ang: Math.random() * Math.PI, targetAng });
       }
       this.s.tn2 = {
@@ -184,14 +203,18 @@ const LabVL7B19 = {
       };
     }
     if (!expId || expId === 'tn3') {
+      // Compute 3 measurement spots directly on the outer top cubic Bézier curve (h = -115)
+      // and compute each spot's arrow angle with the exact same dipole formula as the live compass
+      const curvePt = (t) => {
+        const u = 1 - t;
+        const rx = u * u * u * (-115) + 3 * u * u * t * (-180) + 3 * u * t * t * 180 + t * t * t * 115;
+        const ry = u * u * u * (-18) + 3 * u * u * t * (-115 * 1.45) + 3 * u * t * t * (-115 * 1.45) + t * t * t * (-18);
+        return { x: 500 + rx, y: 310 + ry, ang: _vl7DipoleAngle(rx, ry, 115, 450), visited: false };
+      };
       this.s.tn3 = {
         traced: false,
         compass: { x: 820, y: 330, hx: 820, hy: 330, angle: 0 },
-        spots: [
-          { x: 355, y: 242, ang: -0.78, visited: false },
-          { x: 500, y: 196, ang: 0, visited: false },
-          { x: 645, y: 242, ang: 0.78, visited: false }
-        ],
+        spots: [curvePt(0.24), curvePt(0.5), curvePt(0.76)],
         run: { traced: false, allMarked: false }
       };
     }
@@ -215,7 +238,7 @@ const LabVL7B19 = {
     }
     const r = this.s.tn3.run;
     return [
-      { label: 'Chạm vào nút tô bút màu để vẽ các đường sức từ nối 2 cực nam châm', done: !!r.traced },
+      { label: 'Chạm vào tấm nhựa có từ phổ để tô bút màu các đường sức từ nối 2 cực', done: !!r.traced },
       { label: 'Kéo kim nam châm nhỏ qua 3 vị trí trên đường sức từ để đánh dấu chiều', done: !!r.allMarked }
     ];
   },
@@ -229,20 +252,21 @@ const LabVL7B19 = {
   getNextStep(expId) {
     if (expId === 'tn1') {
       const d = this.s.tn1;
-      if (!d.switchOn) return { text: 'Chạm vào công tắc K để đóng mạch điện và quan sát kim nam châm dưới dây AB.', from: { x: 650, y: 390 }, to: null };
-      return { text: 'Hoàn thành! Khi đóng công tắc K, dòng điện sinh ra từ trường làm kim nam châm bị lệch.', from: null, to: null };
+      if (d.run.deflected) return { text: 'Hoàn thành! Khi đóng công tắc K, dòng điện sinh ra từ trường làm kim nam châm bị lệch.', from: null, to: null };
+      if (!d.switchOn) return { text: 'Chạm vào công tắc K để đóng mạch điện và quan sát kim nam châm dưới dây AB.', from: { x: 648, y: 390 }, to: null };
+      return { text: 'Quan sát kim nam châm bên dưới dây dẫn AB đang bị lệch...', from: null, to: null };
     }
     if (expId === 'tn2') {
       const d = this.s.tn2;
-      if (!d.plateOn) return { text: 'Chạm vào thanh nam châm ở giữa bàn để đặt tấm nhựa trong lên trên.', from: { x: 460, y: 310 }, to: null };
+      if (!d.plateOn) return { text: 'Chạm vào thanh nam châm ở giữa bàn để đặt tấm nhựa trong lên trên.', from: { x: 460, y: 310 }, to: null, allowRadius: 235 };
       if (!d.sprinkled) return { text: 'Kéo lọ mạt sắt sang phía trên tấm nhựa trong để rắc đều mạt sắt.', from: { x: d.shaker.x, y: d.shaker.y }, to: { x: 460, y: 260 } };
-      if (!d.run.tapped) return { text: 'Chạm vào tấm nhựa để gõ nhẹ cho các mạt sắt sắp xếp thành hình ảnh từ phổ.', from: { x: 460, y: 310 }, to: null };
+      if (!d.run.tapped) return { text: 'Chạm vào tấm nhựa để gõ nhẹ cho các mạt sắt sắp xếp thành hình ảnh từ phổ.', from: { x: 460, y: 310 }, to: null, allowRadius: 235 };
       return { text: 'Hoàn thành! Mạt sắt xếp thành các đường cong nối hai cực, dày đặc ở gần hai cực nam châm.', from: null, to: null };
     }
     const d = this.s.tn3;
-    if (!d.traced) return { text: 'Chạm vào tấm nhựa có từ phổ để dùng bút màu tô các đường sức từ.', from: { x: 500, y: 310 }, to: null };
+    if (!d.traced) return { text: 'Chạm vào tấm nhựa có từ phổ để dùng bút màu tô các đường sức từ.', from: { x: 500, y: 310 }, to: null, allowRadius: 245 };
     const nextSpot = d.spots.find(sp => !sp.visited);
-    if (nextSpot) return { text: 'Kéo kim nam châm nhỏ đặt vào vị trí đánh dấu trên đường sức từ để xác định chiều (S → N).', from: { x: d.compass.x, y: d.compass.y }, to: { x: nextSpot.x, y: nextSpot.y } };
+    if (nextSpot) return { text: 'Kéo kim nam châm nhỏ đặt vào vị trí đánh dấu trên đường sức từ để xác định chiều (ra Bắc N, vào Nam S).', from: { x: d.compass.x, y: d.compass.y }, to: { x: nextSpot.x, y: nextSpot.y } };
     return { text: 'Hoàn thành! Chiều đường sức từ đi ra từ cực Bắc (N) và đi vào cực Nam (S) của nam châm.', from: null, to: null };
   },
 
@@ -317,18 +341,39 @@ const LabVL7B19 = {
   updateAutoDemo(expId, ad, dt, helpers) {
     const d = this.s[expId];
     if (expId === 'tn1') {
-      if (!d.switchOn) { d.switchOn = true; d.run.closed = true; LabAudio.playGlassClick(); return; }
+      if (!d.switchOn && ad.t >= 0.45) { d.switchOn = true; d.run.closed = true; LabAudio.playGlassClick(); return; }
       if (d.run.deflected) helpers.stopAutoDemo();
     } else if (expId === 'tn2') {
-      if (!d.plateOn) { d.plateOn = true; d.run.plateOn = true; LabAudio.playGlassClick(); return; }
-      if (!d.sprinkled) { d.shaker.x = damp(d.shaker.x, 460, 4.5, dt); d.shaker.y = damp(d.shaker.y, 260, 4.5, dt); return; }
-      if (!d.run.tapped) { d.tapped = 1; d.run.tapped = true; helpers.unlock('vl7_b19_spectrum', 'Các mạt sắt sắp xếp tạo thành hình ảnh từ phổ!'); return; }
+      if (!d.plateOn) {
+        if (ad.t < 0.45) return;
+        d.plateOn = true; d.run.plateOn = true; LabAudio.playGlassClick(); return;
+      }
+      if (!d.sprinkled) {
+        d.shaker.x = damp(d.shaker.x, 460, 4.5, dt); d.shaker.y = damp(d.shaker.y, 260, 4.5, dt);
+        return;
+      }
+      d.shaker.x = damp(d.shaker.x, d.shaker.hx, 5.5, dt); d.shaker.y = damp(d.shaker.y, d.shaker.hy, 5.5, dt);
+      if (!d.run.tapped) {
+        if (Math.hypot(d.shaker.x - d.shaker.hx, d.shaker.y - d.shaker.hy) > 36) return;
+        d.tapped = Math.min(1, d.tapped + dt * 1.4);
+        if (d.tapped >= 0.99) {
+          d.tapped = 1; d.run.tapped = true; LabAudio.playGlassClick();
+          helpers.unlock('vl7_b19_spectrum', 'Các mạt sắt sắp xếp thành những đường cong nối hai cực tạo thành từ phổ!');
+        }
+        return;
+      }
       helpers.stopAutoDemo();
     } else {
-      if (!d.traced) { d.traced = true; d.run.traced = true; LabAudio.playGlassClick(); return; }
+      if (!d.traced) {
+        if (ad.t < 0.5) return;
+        d.traced = true; d.run.traced = true; LabAudio.playGlassClick(); return;
+      }
       const sp = d.spots.find(s => !s.visited);
       if (sp) { d.compass.x = damp(d.compass.x, sp.x, 4.8, dt); d.compass.y = damp(d.compass.y, sp.y, 4.8, dt); return; }
-      helpers.stopAutoDemo();
+      d.compass.x = damp(d.compass.x, d.compass.hx, 5.5, dt); d.compass.y = damp(d.compass.y, d.compass.hy, 5.5, dt);
+      if (Math.hypot(d.compass.x - d.compass.hx, d.compass.y - d.compass.hy) < 16) {
+        helpers.stopAutoDemo();
+      }
     }
   },
 
@@ -352,10 +397,7 @@ const LabVL7B19 = {
     } else {
       const c = d.compass;
       // Align mini compass with magnetic dipole field at its position
-      const rx = c.x - 500, ry = c.y - 310;
-      const dx1 = rx + 115, dy1 = ry, r1 = Math.pow(dx1 * dx1 + dy1 * dy1 + 450, 1.5);
-      const dx2 = rx - 115, dy2 = ry, r2 = Math.pow(dx2 * dx2 + dy2 * dy2 + 450, 1.5);
-      c.angle = Math.atan2(dy1 / r1 - dy2 / r2, dx1 / r1 - dx2 / r2);
+      c.angle = _vl7DipoleAngle(c.x - 500, c.y - 310, 115, 450);
 
       if (d.traced) {
         d.spots.forEach(sp => {
@@ -384,29 +426,17 @@ const LabVL7B19 = {
       ctx.lineWidth = 4; ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(250, 390); ctx.lineTo(250, 225); ctx.lineTo(750, 225);
-      ctx.lineTo(750, 390); ctx.lineTo(680, 390);
-      ctx.moveTo(615, 390); ctx.lineTo(395, 390);
-      ctx.moveTo(315, 390); ctx.lineTo(250, 390);
+      ctx.lineTo(750, 390); ctx.lineTo(676, 390);
+      ctx.moveTo(620, 390); ctx.lineTo(397, 390);
+      ctx.moveTo(313, 390); ctx.lineTo(250, 390);
       ctx.stroke();
 
-      // Battery (Source)
-      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(315, 362, 80, 56, 8); ctx.fill();
-      ctx.fillStyle = '#f59e0b'; ctx.fillRect(315, 362, 18, 56);
-      ctx.fillStyle = '#ffffff'; ctx.font = '800 13px Inter, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Pin (+  -)', 362, 395);
-
-      // Switch K
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
-      ctx.beginPath(); ctx.arc(615, 390, 6, 0, Math.PI * 2); ctx.arc(680, 390, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = d.switchOn ? '#10b981' : '#f59e0b'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(615, 390);
-      if (d.switchOn) ctx.lineTo(680, 390); else ctx.lineTo(670, 355);
-      ctx.stroke();
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = '700 13px Inter, sans-serif';
-      ctx.fillText(d.switchOn ? 'Công tắc K (Đóng)' : 'Công tắc K (Mở)', 648, 424);
+      drawPhysBattery(ctx, 355, 390, 'Pin 3 V', isDark);
+      drawPhysSwitch(ctx, 648, 390, d.switchOn, null, isDark);
 
       // Wire AB label
       ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+      ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText('A', 350, 210); ctx.fillText('B', 650, 210);
       ctx.fillText(d.switchOn ? 'Dòng điện chạy qua dây dẫn AB → có từ trường!' : 'Dây dẫn AB song song kim nam châm', 500, 195);
 
@@ -417,6 +447,8 @@ const LabVL7B19 = {
       ctx.rotate(d.needleAngle);
       ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(-64, 0); ctx.lineTo(0, -11); ctx.lineTo(0, 11); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.moveTo(64, 0); ctx.lineTo(0, -11); ctx.lineTo(0, 11); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 10px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('N', -26, 0); ctx.fillText('S', 26, 0);
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
@@ -427,9 +459,9 @@ const LabVL7B19 = {
     const cx = expId === 'tn2' ? 460 : 500, cy = 310;
     // Bar magnet
     ctx.save(); ctx.translate(cx, cy);
-    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.roundRect(-130, -24, 130, 48, [8, 0, 0, 8]); ctx.fill();
-    ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.roundRect(0, -24, 130, 48, [0, 8, 8, 0]); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.font = '800 18px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ef4444'; roundRect(ctx, -130, -24, 130, 48, [8, 0, 0, 8], true, false);
+    ctx.fillStyle = '#2563eb'; roundRect(ctx, 0, -24, 130, 48, [0, 8, 8, 0], true, false);
+    ctx.fillStyle = '#ffffff'; ctx.font = `800 18px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('N', -68, 0); ctx.fillText('S', 68, 0);
 
     if (expId === 'tn2') {
@@ -437,16 +469,22 @@ const LabVL7B19 = {
         ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.14)' : 'rgba(255, 255, 255, 0.52)';
         ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.5)' : 'rgba(100, 116, 139, 0.45)';
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(-245, -135, 490, 270, 14); ctx.fill(); ctx.stroke();
+        roundRect(ctx, -245, -135, 490, 270, 14, true, true);
       }
       if (d.sprinkled) {
         ctx.strokeStyle = isDark ? '#cbd5e1' : '#334155';
         ctx.lineWidth = 2;
-        d.filings.forEach(f => {
-          const ang = f.ang * (1 - d.tapped) + f.targetAng * d.tapped;
+        ctx.beginPath();
+        const filings = d.filings, tap = d.tapped;
+        for (let i = 0; i < filings.length; i++) {
+          const f = filings[i];
+          const diff = (((f.targetAng - f.ang) % Math.PI) + Math.PI * 1.5) % Math.PI - Math.PI * 0.5;
+          const ang = f.ang + diff * tap;
           const dx = Math.cos(ang) * 5.5, dy = Math.sin(ang) * 5.5;
-          ctx.beginPath(); ctx.moveTo(f.x - dx, f.y - dy); ctx.lineTo(f.x + dx, f.y + dy); ctx.stroke();
-        });
+          ctx.moveTo(f.x - dx, f.y - dy);
+          ctx.lineTo(f.x + dx, f.y + dy);
+        }
+        ctx.stroke();
       }
       ctx.restore();
 
@@ -455,9 +493,9 @@ const LabVL7B19 = {
       ctx.save(); ctx.translate(sh.x, sh.y);
       ctx.fillStyle = isDark ? '#334155' : '#e2e8f0';
       ctx.strokeStyle = isDark ? '#94a3b8' : '#475569'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.roundRect(-28, -42, 56, 86, 12); ctx.fill(); ctx.stroke();
+      roundRect(ctx, -28, -42, 56, 86, 12, true, true);
       ctx.fillStyle = '#475569'; ctx.fillRect(-20, -56, 40, 16);
-      ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText('Mạt sắt', 0, 5);
       ctx.restore();
     } else {
@@ -465,7 +503,7 @@ const LabVL7B19 = {
       ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.12)' : 'rgba(255, 255, 255, 0.45)';
       ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.45)' : 'rgba(100, 116, 139, 0.4)';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(-255, -145, 510, 290, 14); ctx.fill(); ctx.stroke();
+      roundRect(ctx, -255, -145, 510, 290, 14, true, true);
 
       // Field lines (dashed before traced, solid colorful after traced)
       ctx.strokeStyle = d.traced ? '#0ea5e9' : (isDark ? 'rgba(148,163,184,0.45)' : 'rgba(71,85,105,0.38)');
@@ -503,8 +541,10 @@ const LabVL7B19 = {
       ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.rotate(c.angle);
-      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(0, -6); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(0, -6); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(0, -6.5); ctx.lineTo(0, 6.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(0, -6.5); ctx.lineTo(0, 6.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 8px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('N', 8, 0); ctx.fillText('S', -8, 0);
       ctx.restore();
     }
   }

@@ -19,6 +19,24 @@ const LabMinigame = {
   dropAnim: 0,       // falling droplet animation inside top-down view
   lastResult: '',
   completeTimer: null,
+  _els: null,
+
+  _getEls() {
+    if (!this._els) {
+      this._els = {
+        overlay: document.getElementById('minigameOverlay'),
+        title: document.getElementById('mgTitle'),
+        sub: document.getElementById('mgSub'),
+        btn: document.getElementById('mgActionBtn'),
+        prog: document.getElementById('mgProgress'),
+        zone: document.getElementById('mgGreenZone'),
+        status: document.getElementById('mgStatusText'),
+        needle: document.getElementById('mgNeedle'),
+        track: document.getElementById('mgTrack')
+      };
+    }
+    return this._els;
+  },
 
   open(cfg) {
     if (this.active) return;
@@ -39,7 +57,7 @@ const LabMinigame = {
     this.dropAnim = 0;
     this.lastResult = '';
 
-    const overlay = document.getElementById('minigameOverlay');
+    const { overlay } = this._getEls();
     if (overlay) {
       overlay.classList.remove('hidden', 'anim-toast-out');
       overlay.classList.add('anim-toast-in');
@@ -54,19 +72,14 @@ const LabMinigame = {
     if (!this.active) return;
     this.active = false;
     this.config = null;
-    const overlay = document.getElementById('minigameOverlay');
+    const { overlay } = this._getEls();
     if (overlay) overlay.classList.add('hidden');
     if (!silent) LabAudio.playGlassClick();
   },
 
   syncDOM() {
     if (!this.config) return;
-    const titleEl = document.getElementById('mgTitle');
-    const subEl = document.getElementById('mgSub');
-    const btnEl = document.getElementById('mgActionBtn');
-    const progEl = document.getElementById('mgProgress');
-    const zoneEl = document.getElementById('mgGreenZone');
-    const statusEl = document.getElementById('mgStatusText');
+    const { title: titleEl, sub: subEl, btn: btnEl, prog: progEl, zone: zoneEl, status: statusEl } = this._getEls();
 
     if (titleEl) titleEl.textContent = this.config.title;
     if (subEl) subEl.textContent = this.config.subtitle;
@@ -125,11 +138,10 @@ const LabMinigame = {
     if (this.cursor >= 1) { this.cursor = 1; this.dir = -1; }
     else if (this.cursor <= 0) { this.cursor = 0; this.dir = 1; }
 
-    const needle = document.getElementById('mgNeedle');
+    const { needle, track } = this._getEls();
     if (needle) {
       needle.style.left = `${(this.cursor * 100).toFixed(2)}%`;
     }
-    const track = document.getElementById('mgTrack');
     if (track) {
       track.classList.toggle('mg-hit', this.flash > 0.15);
       track.classList.toggle('mg-miss', this.flash < -0.15);
@@ -248,13 +260,35 @@ const LabMinigame = {
     this._drawTopDownDropper(ctx, isDark, this.config.dropColor || 'rgba(186,230,253,0.92)');
   },
 
+  _MG_STRIPS: [[-28, -14, -0.3], [18, 12, 0.4], [-8, 28, 0.1]],
+  _CACO3_CHUNKS: [[-24, -14, 18], [20, 8, 16], [-6, 26, 17]],
+  _NA_CHUNKS: [[-22, -16, 1.35], [20, 12, 1.25], [-10, 26, 1.2]],
+
   _drawSolidDishTopDown(ctx, isDark) {
     const kind = this.config.solidKind || 'cuo';
-    // Petri dish from directly above
-    ctx.fillStyle = isDark ? 'rgba(226,232,240,0.10)' : 'rgba(255,255,255,0.78)';
-    ctx.beginPath(); ctx.arc(0, 0, 114, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.48)' : 'rgba(100,116,139,0.38)';
-    ctx.lineWidth = 3; ctx.stroke();
+    // Petri dish or amber kerosene jar viewed from directly above
+    if (kind === 'na') {
+      ctx.fillStyle = 'rgba(180,83,9,0.28)';
+      ctx.beginPath(); ctx.arc(0, 0, 114, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(254,243,199,0.42)';
+      ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(217,119,6,0.72)';
+      ctx.lineWidth = 6; ctx.stroke();
+      for (let i = 0; i < this._NA_CHUNKS.length; i++) {
+        const [ox, oy, sc] = this._NA_CHUNKS[i];
+        if (typeof drawSodiumChunk === 'function') {
+          drawSodiumChunk(ctx, ox, oy, sc);
+        } else {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath(); ctx.arc(ox, oy, 14, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else {
+      ctx.fillStyle = isDark ? 'rgba(226,232,240,0.10)' : 'rgba(255,255,255,0.78)';
+      ctx.beginPath(); ctx.arc(0, 0, 114, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.48)' : 'rgba(100,116,139,0.38)';
+      ctx.lineWidth = 3; ctx.stroke();
+    }
 
     if (kind === 'cuo') {
       const cg = ctx.createRadialGradient(0, 0, 8, 0, 0, 68);
@@ -262,20 +296,22 @@ const LabMinigame = {
       ctx.fillStyle = cg;
       ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.fill();
     } else if (kind === 'mg') {
-      [[-28, -14, -0.3], [18, 12, 0.4], [-8, 28, 0.1]].forEach(([ox, oy, ang]) => {
+      for (let i = 0; i < this._MG_STRIPS.length; i++) {
+        const [ox, oy, ang] = this._MG_STRIPS[i];
         ctx.save(); ctx.translate(ox, oy); ctx.rotate(ang);
         ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2;
         roundRect(ctx, -32, -7, 64, 14, 3, true, true);
         ctx.restore();
-      });
+      }
     } else if (kind === 'caco3') {
       ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4;
-      [[-24, -14, 18], [20, 8, 16], [-6, 26, 17]].forEach(([ox, oy, r]) => {
+      for (let i = 0; i < this._CACO3_CHUNKS.length; i++) {
+        const [ox, oy, r] = this._CACO3_CHUNKS[i];
         ctx.beginPath();
         ctx.moveTo(ox - r, oy); ctx.lineTo(ox - r * 0.2, oy - r * 0.9);
         ctx.lineTo(ox + r * 0.85, oy - r * 0.2); ctx.lineTo(ox + r * 0.4, oy + r * 0.75);
         ctx.closePath(); ctx.fill(); ctx.stroke();
-      });
+      }
     }
 
     // Tool tip approaching from right

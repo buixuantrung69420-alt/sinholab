@@ -6,6 +6,64 @@
    - k7_hohap   (tn1): Hô hấp tế bào — Hạt nảy mầm thải khí CO₂ làm đục nước vôi trong
    ========================================================================== */
 
+function _drawK7PowderDish(ctx, cx, cy, yellowAmt, feAmt, label, ok, isDark) {
+  drawContactShadow(ctx, cx, 422, 58, 9, false);
+  ctx.save();
+  ctx.fillStyle = isDark ? '#334155' : '#ffffff';
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 12, 56, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (yellowAmt > 0) {
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 11, 38, 9, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (feAmt > 0.05) {
+    ctx.fillStyle = '#334155';
+    const count = Math.round(26 * feAmt);
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const dx = ((i * 29) % 64) - 32;
+      const dy = ((i * 17) % 12) - 5;
+      ctx.moveTo(cx + dx + 2.2, cy + 10 + dy);
+      ctx.arc(cx + dx, cy + 10 + dy, 2.2, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
+  drawReadoutPill(ctx, cx, 448, label, ok ? 'success' : 'normal', isDark, 150);
+}
+
+function _drawK7Beaker(ctx, cup, color, ions, isDark) {
+  drawContactShadow(ctx, cup.x, 422, 52, 9, false);
+  ctx.save();
+  roundRectPath(ctx, cup.x - 46, 305, 92, 115, 10);
+  ctx.fillStyle = isDark ? 'rgba(203,213,225,0.08)' : 'rgba(255,255,255,0.55)';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = color;
+  ctx.fillRect(cup.x - 46, 342, 92, 80);
+  ctx.restore();
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.7)' : 'rgba(71,85,105,0.68)';
+  ctx.lineWidth = 2.2;
+  roundRectPath(ctx, cup.x - 46, 305, 92, 115, 10);
+  ctx.stroke();
+
+  if (ions) {
+    ctx.font = `800 10px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isDark ? '#38bdf8' : '#0369a1';
+    ctx.fillText('Na⁺   Cl⁻', cup.x, 375);
+    ctx.fillText('Cl⁻   Na⁺', cup.x, 396);
+  } else {
+    ctx.font = `700 10px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+    ctx.fillText('C₁₂H₂₂O₁₁', cup.x, 386);
+  }
+  ctx.restore();
+  drawReadoutPill(ctx, cup.x, 448, cup.label, 'normal', isDark, 150);
+}
+
 const LabK7 = {
   s: {},
 
@@ -13,10 +71,10 @@ const LabK7 = {
     const only = expId ? (typeof app !== 'undefined' ? app.activeLessonId : null) : null;
     // 1. Bài 6: Liên kết ion vs cộng hóa trị (Thử độ dẫn điện bằng đầu đo đèn LED)
     if (!only || only === 'k7_ion') this.s.k7_ion = {
-      cupSugar: { x: 280, y: 365, label: 'Cốc 1: Nước đường', sub: 'Hợp chất cộng hóa trị' },
-      cupSalt:  { x: 520, y: 365, label: 'Cốc 2: Nước muối NaCl', sub: 'Hợp chất ion (Na⁺, Cl⁻)' },
-      probe:    { x: 780, y: 290, hx: 780, hy: 290, inCup: 0, ledOn: false },
-      run: { testedSugar: false, testedSalt: false }
+      cupSugar: { x: 280, y: 365, label: 'Cốc 1: Nước đường' },
+      cupSalt:  { x: 520, y: 365, label: 'Cốc 2: Nước muối NaCl' },
+      probe:    { x: 780, y: 290, hx: 780, hy: 290, ledOn: false },
+      run: { testedSugar: false, testedSalt: false, unlocked: false }
     };
 
     // 2. Bài 18: Dùng nam châm tách bột sắt Fe khỏi bột lưu huỳnh S
@@ -33,7 +91,7 @@ const LabK7 = {
       tube: {
         x: 565, y: 342, hx: 565, hy: 342,
         ml: 0, targetMl: 3.0, targetTag: '3 mL', pxPerMl: 30,
-        turbid: 0, done: false
+        turbid: 0, cloudColor: 'white', done: false
       },
       lime: { x: 800, y: 362, hx: 800, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 800, capY: 280 },
       spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
@@ -111,7 +169,7 @@ const LabK7 = {
         d.lime.capOpen = !d.lime.capOpen; LabAudio.playGlassClick(); return { consumed: true };
       }
       if (helpers.hitBox(p.x, p.y, 405, 215, 56 * pad, 44 * pad)) {
-        if (d.tube.ml < 2.5) {
+        if (d.tube.ml < 2.6) {
           helpers.showToast('Hãy rót đủ 3 mL nước vôi trong vào ống nghiệm trước khi mở khóa!', 'warn');
           return { consumed: true };
         }
@@ -137,7 +195,7 @@ const LabK7 = {
   onPointerUp(target, moved, helpers) {
     if (target === 'k7_magnet') {
       const d = this.s.k7_namcham, m = d.magnet;
-      if (m.holdingFe > 0.8 && Math.hypot(m.x - d.cleanDish.x, m.y - (d.cleanDish.y - 42)) < 90) {
+      if (d.run.attracted && m.holdingFe >= 0.9 && Math.hypot(m.x - d.cleanDish.x, m.y - (d.cleanDish.y - 42)) < 90) {
         d.cleanDish.feCollected = m.holdingFe;
         m.holdingFe = 0;
         d.run.separated = true;
@@ -156,8 +214,8 @@ const LabK7 = {
     }
     if (lid === 'k7_hohap') {
       const d = this.s.k7_hohap;
-      if (helpers.hitBox(p.x, p.y, 405, 215, 52, 40)) return { text: 'Khóa van dẫn khí hô hấp (Chạm mở)', x: 405, y: 185, grab: true };
-      if (helpers.hitBox(p.x, p.y, d.lime.capX, d.lime.capY, 44, 34)) return { text: 'Nắp lọ Ca(OH)₂', x: d.lime.capX, y: d.lime.capY - 22, grab: true };
+      if (helpers.hitBox(p.x, p.y, 405, 215, 52, 40)) return { text: d.seedFlask.valveOpen ? 'Khóa van dẫn khí hô hấp (Chạm khóa)' : 'Khóa van dẫn khí hô hấp (Chạm mở)', x: 405, y: 185, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.lime.capX, d.lime.capY, 44, 34)) return { text: d.lime.capOpen ? 'Nắp lọ Ca(OH)₂ (Chạm đậy)' : 'Nắp lọ Ca(OH)₂ (Chạm mở)', x: d.lime.capX, y: d.lime.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.lime.x, d.lime.y, 78, 150)) return { text: 'Nước vôi trong Ca(OH)₂', x: d.lime.x, y: d.lime.y - 92, grab: true };
       return null;
     }
@@ -187,7 +245,11 @@ const LabK7 = {
         }
         return;
       }
-      helpers.stopAutoDemo();
+      d.magnet.x = damp(d.magnet.x, d.magnet.hx, 5.5, dt);
+      d.magnet.y = damp(d.magnet.y, d.magnet.hy, 5.5, dt);
+      if (Math.hypot(d.magnet.x - d.magnet.hx, d.magnet.y - d.magnet.hy) < 14) {
+        helpers.stopAutoDemo();
+      }
       return;
     }
     if (lid === 'k7_hohap') {
@@ -198,6 +260,9 @@ const LabK7 = {
         d.lime.y = damp(d.lime.y, d.tube.y - 135, 4.5, dt);
         return;
       }
+      if (d.lime.capOpen) d.lime.capOpen = false;
+      d.lime.x = damp(d.lime.x, d.lime.hx, 5.5, dt);
+      d.lime.y = damp(d.lime.y, d.lime.hy, 5.5, dt);
       if (!d.seedFlask.valveOpen) {
         d.seedFlask.valveOpen = true;
         r.valveOpened = true;
@@ -248,7 +313,7 @@ const LabK7 = {
     if (lid === 'k7_hohap') {
       const d = this.s.k7_hohap, li = d.lime, tu = d.tube, r = d.run;
       if (li.capOpen) { li.capX = damp(li.capX, li.hx + 52, 8, dt); li.capY = damp(li.capY, 412, 8, dt); }
-      else { li.capX = damp(li.capX, li.x, 10, dt); li.capY = damp(li.capY, li.y - 82, 10, dt); }
+      else { li.capX = li.x; li.capY = li.y - 82; }
 
       if (dragTarget !== 'k7_lime' && !isAutoDemo) { li.x = damp(li.x, li.hx, 5.5, dt); li.y = damp(li.y, li.hy, 5.5, dt); }
 
@@ -269,27 +334,35 @@ const LabK7 = {
       });
       LabAudio.setPour(pouring);
 
-      if (d.seedFlask.valveOpen && tu.ml >= 2.5) {
+      if (d.seedFlask.valveOpen && tu.ml >= 2.6 && !r.turbidDone) {
         LabAudio.setFizz(true, false);
         tu.turbid = Math.min(1, tu.turbid + dt * 0.38);
         if (Math.random() < 0.45) {
-          helpers.spawn({ type: 'bubble', x: tu.x + (Math.random() - 0.5) * 14, y: 394, vx: (Math.random() - 0.5) * 10, vy: -42 - Math.random() * 20, surfaceY: 350, size: 2.3, life: 0.7, decay: 1.0 });
+          const surfaceY = Math.max(tu.y - 90, tu.y + 86 - tu.ml * 30);
+          helpers.spawn({ type: 'bubble', x: tu.x + (Math.random() - 0.5) * 14, y: 394, vx: (Math.random() - 0.5) * 10, vy: -42 - Math.random() * 20, surfaceY, size: 2.3, life: 0.7, decay: 1.0 });
         }
-        if (tu.turbid >= 0.92 && !r.turbidDone) {
+        if (tu.turbid >= 0.92) {
           r.turbidDone = true;
           tu.done = true;
+          LabAudio.setFizz(false);
           helpers.unlockDiscovery('k7_seedCo2', 'Khí CO₂ do hạt nảy mầm hô hấp thải ra làm vẩn đục trắng nước vôi trong!');
         }
       } else {
         LabAudio.setFizz(false);
       }
+
+      tu.cloudiness = tu.turbid * 0.92;
+      tu.liquidTop = `rgba(${Math.round(226 + tu.turbid * 29)},${Math.round(242 + tu.turbid * 13)},255,${(0.55 + tu.turbid * 0.38).toFixed(2)})`;
+      tu.liquidBot = `rgba(255,255,255,${(0.42 + tu.turbid * 0.52).toFixed(2)})`;
+      tu.volumeLabel = tu.done ? 'Vẩn đục trắng CaCO₃' : `Ca(OH)₂ (${tu.ml.toFixed(1)} / 3,0 mL)`;
+      tu.volumeMode = tu.done ? 'success' : (r.limePoured ? 'success' : 'normal');
       return;
     }
 
     // k7_ion: Conductivity probe in Sugar vs Salt beaker
     const d = this.s.k7_ion, pr = d.probe, r = d.run;
-    const inSugar = Math.abs(pr.x - d.cupSugar.x) < 46 && pr.y > 282 && pr.y < 360;
-    const inSalt  = Math.abs(pr.x - d.cupSalt.x) < 46 && pr.y > 282 && pr.y < 360;
+    const inSugar = Math.abs(pr.x - d.cupSugar.x) < 46 && pr.y > 282 && pr.y < 395;
+    const inSalt  = Math.abs(pr.x - d.cupSalt.x) < 46 && pr.y > 282 && pr.y < 395;
 
     if (dragTarget !== 'k7_probe' && !isAutoDemo) {
       if (inSugar) { pr.x = damp(pr.x, d.cupSugar.x, 7, dt); pr.y = damp(pr.y, d.cupSugar.y - 52, 7, dt); }
@@ -309,46 +382,27 @@ const LabK7 = {
       if (!r.testedSalt) {
         r.testedSalt = true;
         LabAudio.playQuizChime(true);
-        helpers.unlockDiscovery('k7_ionicLed', 'Dung dịch NaCl (hợp chất ion) chứa ion Na⁺, Cl⁻ tự do nên dẫn điện làm đèn LED sáng rực!');
+        if (!r.testedSugar) {
+          helpers.showToast('Nước muối NaCl dẫn điện làm đèn LED sáng! Hãy thử tiếp Cốc 1 (Nước đường) để so sánh.', 'info');
+        }
       }
     } else {
       pr.ledOn = false;
+    }
+
+    if (r.testedSugar && r.testedSalt && !r.unlocked) {
+      r.unlocked = true;
+      helpers.unlockDiscovery('k7_ionicLed', 'Dung dịch NaCl (hợp chất ion) chứa ion Na⁺, Cl⁻ tự do nên dẫn điện làm đèn LED sáng rực!');
     }
   },
 
   draw(ctx, expId, dragTarget, isDark, nowMs) {
     const lid = this._key();
-    const step = this.getNextStep();
-    drawLabBench(ctx, isDark);
 
     if (lid === 'k7_namcham') {
       const d = this.s.k7_namcham, m = d.magnet;
-      // Left dish: Sulfur (yellow) + remaining Iron filings (dark grey)
-      const drawPowderDish = (cx, cy, yellowAmt, feAmt, label, ok) => {
-        drawContactShadow(ctx, cx, 422, 58, 9, false);
-        ctx.save();
-        ctx.fillStyle = isDark ? '#334155' : '#ffffff';
-        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.ellipse(cx, cy + 12, 56, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        if (yellowAmt > 0) {
-          ctx.fillStyle = '#facc15';
-          ctx.beginPath(); ctx.ellipse(cx, cy + 11, 38, 9, 0, 0, Math.PI * 2); ctx.fill();
-        }
-        if (feAmt > 0.05) {
-          ctx.fillStyle = '#334155';
-          const count = Math.round(26 * feAmt);
-          for (let i = 0; i < count; i++) {
-            const dx = ((i * 29) % 64) - 32;
-            const dy = ((i * 17) % 12) - 5;
-            ctx.beginPath(); ctx.arc(cx + dx, cy + 10 + dy, 2.2, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-        ctx.restore();
-        drawReadoutPill(ctx, cx, 448, label, ok ? 'ok' : 'normal', isDark, 150);
-      };
-
-      drawPowderDish(d.mixDish.x, d.mixDish.y, 1, d.mixDish.feLeft, d.mixDish.feLeft <= 0.05 ? 'Còn lại: Bột Lưu huỳnh (S)' : 'Hỗn hợp bột Fe + S', d.mixDish.feLeft <= 0.05);
-      drawPowderDish(d.cleanDish.x, d.cleanDish.y, 0, d.cleanDish.feCollected, d.cleanDish.feCollected > 0.5 ? 'Đã thu: Bột Sắt (Fe)' : 'Đĩa thu bột Sắt (Fe)', d.cleanDish.feCollected > 0.5);
+      _drawK7PowderDish(ctx, d.mixDish.x, d.mixDish.y, 1, d.mixDish.feLeft, d.mixDish.feLeft <= 0.05 ? 'Còn lại: Bột Lưu huỳnh (S)' : 'Hỗn hợp bột Fe + S', d.mixDish.feLeft <= 0.05, isDark);
+      _drawK7PowderDish(ctx, d.cleanDish.x, d.cleanDish.y, 0, d.cleanDish.feCollected, d.cleanDish.feCollected > 0.5 ? 'Đã thu: Bột Sắt (Fe)' : 'Đĩa thu bột Sắt (Fe)', d.cleanDish.feCollected > 0.5, isDark);
 
       // Bar magnet (N red / S blue)
       if (dragTarget === 'k7_magnet') drawActiveHalo(ctx, m.x, m.y, 58);
@@ -359,19 +413,21 @@ const LabK7 = {
       roundRectPath(ctx, 0, -15, 54, 30, 5);
       ctx.fillStyle = '#2563eb'; ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 14px "Be Vietnam Pro", system-ui, sans-serif';
+      ctx.font = `800 14px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.fillText('N', -27, 5);
       ctx.fillText('S', 27, 5);
       if (m.holdingFe > 0.05) {
         ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
         for (let i = -8; i <= 8; i++) {
-          ctx.beginPath(); ctx.arc(i * 5.5, 19 + (Math.abs(i) % 3) * 2.5, 2.6, 0, Math.PI * 2); ctx.fill();
+          const fx = i * 5.5, fy = 19 + (Math.abs(i) % 3) * 2.5;
+          ctx.moveTo(fx + 2.6, fy);
+          ctx.arc(fx, fy, 2.6, 0, Math.PI * 2);
         }
+        ctx.fill();
       }
       ctx.restore();
-
-      drawGuidanceOverlay(ctx, step, nowMs);
       return;
     }
 
@@ -410,61 +466,25 @@ const LabK7 = {
       ctx.fillStyle = sf.valveOpen ? '#10b981' : '#ef4444';
       roundRect(ctx, 405 - 14, 215 - 8, 28, 16, 5, true, false);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 9px "Be Vietnam Pro", system-ui, sans-serif';
+      ctx.font = `800 9px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.fillText(sf.valveOpen ? 'MỞ' : 'KHÓA', 405, 218);
       ctx.restore();
       drawReadoutPill(ctx, sf.x, 448, 'Bình hạt đậu nảy mầm', 'normal', isDark, 145);
 
-      tu.cloudiness = tu.turbid * 0.85;
-      tu.liquidTop = `rgba(226,242,254,${(0.55 + tu.turbid * 0.38).toFixed(2)})`;
-      tu.liquidBot = `rgba(255,255,255,${(0.4 + tu.turbid * 0.52).toFixed(2)})`;
       drawTestTubeInRack(ctx, tu, isDark, true);
-      drawReadoutPill(ctx, tu.x, 448, tu.done ? 'Vẩn đục trắng CaCO₃ (CO₂)' : `Nước vôi trong (${tu.ml.toFixed(1)} / 3 mL)`, tu.done ? 'ok' : 'normal', isDark, 150);
 
       drawBenchSpill(ctx, d.spill);
-      drawContactShadow(ctx, li.x, 422, 34, 7, dragTarget === 'k7_lime');
       if (dragTarget === 'k7_lime') drawActiveHalo(ctx, li.x, li.y, 50);
       drawBottlePourEffects(ctx, li, nowMs);
-      drawReagentBottle(ctx, li, { label: 'Ca(OH)₂', sub: 'Nước vôi trong', liquid: 'rgba(224,242,254,0.72)', capColor: '#0284c7', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff' }, isDark);
-
-      drawGuidanceOverlay(ctx, step, nowMs);
+      drawReagentBottle(ctx, li, { labelMain: 'NƯỚC VÔI TRONG', formula: 'Ca(OH)₂', subNote: 'Nhận biết CO₂', accent: '#0284c7', liquidColor: 'rgba(224,242,254,0.72)', liquidDeep: 'rgba(186,230,253,0.48)', capColor1: '#0369a1', capColor2: '#38bdf8', capColor3: '#0c4a6e' }, isDark);
       return;
     }
 
     // k7_ion: Sugar beaker vs Salt beaker + LED conductivity probe
     const d = this.s.k7_ion, pr = d.probe;
-    const drawBeakerSimple = (cup, color, ions) => {
-      drawContactShadow(ctx, cup.x, 422, 52, 9, false);
-      ctx.save();
-      roundRectPath(ctx, cup.x - 46, 305, 92, 115, 10);
-      ctx.fillStyle = isDark ? 'rgba(203,213,225,0.08)' : 'rgba(255,255,255,0.55)';
-      ctx.fill();
-      ctx.fillStyle = color;
-      ctx.fillRect(cup.x - 44, 342, 88, 76);
-      ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.7)' : 'rgba(71,85,105,0.68)';
-      ctx.lineWidth = 2.2;
-      roundRectPath(ctx, cup.x - 46, 305, 92, 115, 10);
-      ctx.stroke();
-
-      if (ions) {
-        ctx.font = '800 10px "Be Vietnam Pro", system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = isDark ? '#38bdf8' : '#0369a1';
-        ctx.fillText('Na⁺   Cl⁻', cup.x, 375);
-        ctx.fillText('Cl⁻   Na⁺', cup.x, 396);
-      } else {
-        ctx.font = '700 10px "Be Vietnam Pro", system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-        ctx.fillText('C₁₂H₂₂O₁₁', cup.x, 386);
-      }
-      ctx.restore();
-      drawReadoutPill(ctx, cup.x, 448, cup.label, 'normal', isDark, 150);
-    };
-
-    drawBeakerSimple(d.cupSugar, 'rgba(224,242,254,0.52)', false);
-    drawBeakerSimple(d.cupSalt,  'rgba(186,230,253,0.62)', true);
+    _drawK7Beaker(ctx, d.cupSugar, 'rgba(224,242,254,0.52)', false, isDark);
+    _drawK7Beaker(ctx, d.cupSalt,  'rgba(186,230,253,0.62)', true, isDark);
 
     // Conductivity tester with LED bulb + 2 electrodes
     if (dragTarget === 'k7_probe') drawActiveHalo(ctx, pr.x, pr.y, 62);
@@ -481,23 +501,22 @@ const LabK7 = {
     ctx.fillStyle = '#1e293b'; ctx.fill();
     // LED dome
     if (pr.ledOn) {
-      const g = ctx.createRadialGradient(0, -36, 3, 0, -36, 36);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.35, '#fde047');
-      g.addColorStop(0.75, 'rgba(250,204,21,0.55)');
-      g.addColorStop(1, 'rgba(250,204,21,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(0, -36, 36, 0, Math.PI * 2); ctx.fill();
+      if (ParticleSprites.warmFlame) {
+        ctx.save(); ctx.globalAlpha = 0.88;
+        ctx.drawImage(ParticleSprites.warmFlame, -38, -36 - 38, 76, 76);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(250,204,21,0.55)';
+        ctx.beginPath(); ctx.arc(0, -36, 30, 0, Math.PI * 2); ctx.fill();
+      }
     }
     ctx.fillStyle = pr.ledOn ? '#fde047' : '#475569';
     ctx.beginPath(); ctx.arc(0, -34, 13, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 10px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.font = `800 10px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText(pr.ledOn ? 'SÁNG!' : 'TẮT', 0, 3);
     ctx.restore();
     if (pr.x > 660) drawReadoutPill(ctx, pr.x, 448, 'Đầu thử độ dẫn điện', 'normal', isDark, 135);
-
-    drawGuidanceOverlay(ctx, step, nowMs);
   }
 };

@@ -45,7 +45,7 @@ const LabBai27 = {
       this.s.t4 = {
         naoh: { x: 165, y: 360, hx: 165, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 165, capY: 274 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
-        pheno: { x: 315, y: 374, hx: 315, hy: 374, angle: 0, capOpen: false, capX: 315, capY: 298, dropCooldown: 0 },
+        pheno: { x: 315, y: 374, hx: 315, hy: 374, angle: 0, capOpen: false, capX: 315, capY: 306, dropCooldown: 0 },
         tube: { x: 505, y: 334, ml: 0, targetMl: 1.0, targetTag: '1 mL NaOH', naohMl: 0, acidMl: 0, hasPheno: false, pinkLevel: 0, neutralized: false, temp: 25 },
         acid: { x: 705, y: 360, hx: 705, hy: 360, angle: 0, capOpen: false, capX: 705, capY: 274 },
         pipette: { x: 855, y: 366, hx: 855, hy: 366, fill: 0, squeezing: false, dropCooldown: 0 },
@@ -65,10 +65,10 @@ const LabBai27 = {
     }
     if (!expId || expId === 't6') {
       this.s.t6 = {
-        alcohol: { x: 145, y: 362, hx: 145, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 145, capY: 280 },
-        acid: { x: 268, y: 362, hx: 268, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 268, capY: 280 },
+        alcohol: { x: 132, y: 362, hx: 132, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 132, capY: 288 },
+        acid: { x: 266, y: 362, hx: 266, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 266, capY: 288 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
-        h2so4: { x: 390, y: 374, hx: 390, hy: 374, angle: 0, capOpen: false, capX: 390, capY: 298, dropCooldown: 0 },
+        h2so4: { x: 400, y: 374, hx: 400, hy: 374, angle: 0, capOpen: false, capX: 400, capY: 308, dropCooldown: 0 },
         tube: {
           x: 575, y: 334, ml: 0, targetMl: 1.5, targetTag: '1,5 mL', alcMl: 0, acidMl: 0, h2so4Drops: 0,
           temp: 25, esterLayer: 0, noCatTimer: 0, noCatWarned: false, done: false
@@ -301,7 +301,7 @@ const LabBai27 = {
       }
     } else if (target === 'b27_3_lamp' && !moved) {
       this.s.t3.lamp.on = !this.s.t3.lamp.on;
-      LabAudio.playIgnite();
+      if (this.s.t3.lamp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
     } else if (target === 'b27_5_forceps' && this.s.t5.forceps.holding === 'caco3') {
       const f = this.s.t5.forceps, tu = this.s.t5.tube;
       if (helpers.hitBox(f.x - 52, f.y, tu.x, tu.y - 90, 82, 110) && !tu.stoneIn) {
@@ -311,7 +311,7 @@ const LabBai27 = {
       }
     } else if (target === 'b27_6_lamp' && !moved) {
       this.s.t6.lamp.on = !this.s.t6.lamp.on;
-      LabAudio.playIgnite();
+      if (this.s.t6.lamp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
     }
   },
 
@@ -524,6 +524,7 @@ const LabBai27 = {
         if (useMg && dragTarget === 'b27_1_pip' && w.drops < 3 && !LabMinigame.active) {
           helpers.cancelDrag();
           pip.x = pip.hx; pip.y = pip.hy;
+          pip.fill = Math.max(pip.fill, 0.85);
           LabMinigame.open({
             mode: 'litmus_topdown',
             title: 'Nhỏ giọt CH₃COOH lên giấy quỳ tím',
@@ -619,6 +620,7 @@ const LabBai27 = {
         if (tu.solid.y < botY) tu.solid.y = Math.min(botY, tu.solid.y + dt * 190);
         else if (tu.ml >= 0.8 && !tu.done) {
           tu.reacting = true;
+          d.run.poured = true;
           d.run.reacted = true;
           LabAudio.setFizz(true, true);
           helpers.unlockDiscovery('b27_mg', 'Acetic acid tác dụng với kim loại Magnesium (Mg) giải phóng khí H₂');
@@ -703,6 +705,7 @@ const LabBai27 = {
             helpers.spawn({ type: 'steam', x: tu.x + (Math.random() - 0.5) * 14, y: tu.y - 102, vx: (Math.random() - 0.5) * 8, vy: -(22 + Math.random() * 14), size: 7 + Math.random() * 4, life: 0.7, decay: 0.65 });
           }
           if (tu.blueProgress >= 0.55) {
+            d.run.poured = true;
             d.run.blueDone = true;
             helpers.unlockDiscovery('b27_cuo', 'Bột CuO đen tan tạo dung dịch (CH₃COO)₂Cu màu xanh lam');
           }
@@ -717,10 +720,13 @@ const LabBai27 = {
       }
 
       const p = tu.blueProgress;
-      const r1 = Math.round(186 - p * 168), g1 = Math.round(230 - p * 84), b1 = Math.round(253 - p * 28);
-      const r2 = Math.round(125 - p * 115), g2 = Math.round(211 - p * 98), b2 = Math.round(252 - p * 44);
-      tu.liquidTop = `rgba(${r1},${g1},${b1},${0.54 + p * 0.28})`;
-      tu.liquidBot = `rgba(${r2},${g2},${b2},${0.36 + p * 0.44})`;
+      if (tu._lastBlue !== p) {
+        tu._lastBlue = p;
+        const r1 = Math.round(186 - p * 168), g1 = Math.round(230 - p * 84), b1 = Math.round(253 - p * 28);
+        const r2 = Math.round(125 - p * 115), g2 = Math.round(211 - p * 98), b2 = Math.round(252 - p * 44);
+        tu.liquidTop = `rgba(${r1},${g1},${b1},${0.54 + p * 0.28})`;
+        tu.liquidBot = `rgba(${r2},${g2},${b2},${0.36 + p * 0.44})`;
+      }
       return;
     }
 
@@ -750,10 +756,11 @@ const LabBai27 = {
       LabAudio.setPour(pouringNaOH);
 
       pheno.dropCooldown = Math.max(0, pheno.dropCooldown - dt);
-      const overPheno = pheno.x > tu.x - 115 && pheno.x < tu.x + 85 && pheno.y < tu.y - 76;
+      const overPheno = Math.abs(pheno.x - tu.x) < 95 && pheno.y < tu.y - 76 && pheno.y > 70;
       if (overPheno && pheno.capOpen) {
-        pheno.angle = damp(pheno.angle, 0.95, 5.2, dt);
-        if (pheno.angle > 0.6 && pheno.dropCooldown <= 0) {
+        const dir = pheno.x <= tu.x ? 1 : -1;
+        pheno.angle = damp(pheno.angle, dir * 0.95, 5.2, dt);
+        if (Math.abs(pheno.angle) > 0.6 && pheno.dropCooldown <= 0) {
           pheno.dropCooldown = 0.45;
           LabAudio.playDrop();
           const sx = pheno.x + Math.sin(pheno.angle) * 68, sy = pheno.y - Math.cos(pheno.angle) * 68;
@@ -770,17 +777,25 @@ const LabBai27 = {
         }
       } else {
         pheno.angle = damp(pheno.angle, 0, 5.8, dt);
+        if (overPheno && !pheno.capOpen && dragTarget === 'b27_4_pheno' && helpers.canEaster()) {
+          helpers.setEasterCooldown(1.8);
+          helpers.showToast('Chạm nắp hồng lọ Phenolphthalein để mở nắp trước khi nhỏ!', 'warn');
+        }
       }
 
       pip.dropCooldown = Math.max(0, pip.dropCooldown - dt);
       pip.squeezing = false;
       if (acid.capOpen && helpers.hitBox(pip.x, pip.y + 66, acid.x, acid.y - 44, 48, 86)) {
         if (pip.fill < 1.0) { pip.fill = Math.min(1.0, pip.fill + dt * 1.15); pip.squeezing = true; }
+      } else if (!acid.capOpen && dragTarget === 'b27_4_pip' && helpers.hitBox(pip.x, pip.y + 66, acid.x, acid.y - 78, 52, 46) && helpers.canEaster()) {
+        helpers.setEasterCooldown(1.8);
+        helpers.showToast('Chạm nắp lọ Acetic acid để mở nắp trước khi hút!', 'warn');
       }
       if (pip.fill > 0.05 && helpers.hitBox(pip.x, pip.y + 68, tu.x, tu.y - 98, 66, 70)) {
         if (useMg && dragTarget === 'b27_4_pip' && tu.hasPheno && !tu.neutralized && !LabMinigame.active) {
           helpers.cancelDrag();
           pip.x = pip.hx; pip.y = pip.hy;
+          pip.fill = Math.max(pip.fill, 0.85);
           LabMinigame.open({
             mode: 'tube_topdown',
             title: 'Chuẩn độ CH₃COOH vào NaOH',
@@ -828,8 +843,11 @@ const LabBai27 = {
       }
 
       const pk = tu.pinkLevel;
-      tu.liquidTop = `rgba(${Math.round(186 + pk * 58)}, ${Math.round(230 - pk * 168)}, ${Math.round(253 - pk * 105)}, ${0.55 + pk * 0.28})`;
-      tu.liquidBot = `rgba(${Math.round(125 + pk * 100)}, ${Math.round(211 - pk * 182)}, ${Math.round(252 - pk * 124)}, ${0.38 + pk * 0.44})`;
+      if (tu._lastPink !== pk) {
+        tu._lastPink = pk;
+        tu.liquidTop = `rgba(${Math.round(186 + pk * 58)}, ${Math.round(230 - pk * 168)}, ${Math.round(253 - pk * 105)}, ${0.55 + pk * 0.28})`;
+        tu.liquidBot = `rgba(${Math.round(125 + pk * 100)}, ${Math.round(211 - pk * 182)}, ${Math.round(252 - pk * 124)}, ${0.38 + pk * 0.44})`;
+      }
       // Update exact mL readout pill for NaOH -> Titration stages
       if (!tu.hasPheno) {
         tu.targetMl = 1.0;
@@ -944,9 +962,9 @@ const LabBai27 = {
     if (dragTarget !== 'b27_6_h2so4' && !autoActive) { h2.x = damp(h2.x, h2.hx, 4.2, dt); h2.y = damp(h2.y, h2.hy, 4.2, dt); }
     if (dragTarget !== 'b27_6_lamp' && !autoActive) { lamp.x = damp(lamp.x, lamp.hx, 4.0, dt); lamp.y = damp(lamp.y, lamp.hy, 4.0, dt); }
 
-    updateCap(alc, -42, 58, 74);
-    updateCap(ac, -42, 58, 74);
-    updateCap(h2, -40, 52, 66);
+    updateCap(alc, -48, 62, 74);
+    updateCap(ac, -48, 62, 74);
+    updateCap(h2, -46, 56, 66);
 
     const overAlc = Math.abs(alc.x - tu.x) < 88 && alc.y < tu.y - 74 && alc.y > 70;
     helpers.updateBottlePour({
@@ -978,8 +996,8 @@ const LabBai27 = {
 
     // Dynamic target mL readout for Esterification (1.5 mL C2H5OH + 1.5 mL CH3COOH + H2SO4)
     if (tu.alcMl < 1.3) {
-      tu.targetMl = 1.5;
-      tu.targetTag = '1,5 mL Cồn';
+      tu.targetMl = Number((tu.acidMl + 1.5).toFixed(1));
+      tu.targetTag = tu.acidMl > 0.1 ? '+1,5 mL Cồn' : '1,5 mL Cồn';
       tu.volumeLabel = `Cồn: ${tu.alcMl.toFixed(1)} / 1,5 mL`;
       tu.volumeMode = 'normal';
     } else if (tu.acidMl < 1.3) {
@@ -998,10 +1016,11 @@ const LabBai27 = {
     }
 
     h2.dropCooldown = Math.max(0, h2.dropCooldown - dt);
-    const overH2 = h2.x > tu.x - 115 && h2.x < tu.x + 82 && h2.y < tu.y - 74;
+    const overH2 = Math.abs(h2.x - tu.x) < 95 && h2.y < tu.y - 74 && h2.y > 70;
     if (overH2 && h2.capOpen) {
-      h2.angle = damp(h2.angle, 0.94, 5.2, dt);
-      if (h2.angle > 0.58 && h2.dropCooldown <= 0 && tu.h2so4Drops < 5) {
+      const dir = h2.x <= tu.x ? 1 : -1;
+      h2.angle = damp(h2.angle, dir * 0.94, 5.2, dt);
+      if (Math.abs(h2.angle) > 0.58 && h2.dropCooldown <= 0 && tu.h2so4Drops < 5) {
         h2.dropCooldown = 0.45;
         tu.h2so4Drops++;
         tu.ml = tu.alcMl + tu.acidMl + tu.h2so4Drops * 0.08;
@@ -1012,6 +1031,10 @@ const LabBai27 = {
       }
     } else {
       h2.angle = damp(h2.angle, 0, 5.8, dt);
+      if (overH2 && !h2.capOpen && dragTarget === 'b27_6_h2so4' && helpers.canEaster()) {
+        helpers.setEasterCooldown(1.8);
+        helpers.showToast('Chạm nắp vàng lọ H₂SO₄ đặc để mở nắp trước khi nhỏ!', 'warn');
+      }
     }
 
     LabAudio.setPour(alc.pouring || ac.pouring);
@@ -1041,6 +1064,8 @@ const LabBai27 = {
       }
       if (tu.esterLayer >= 0.75 && !tu.done) {
         tu.done = true;
+        d.run.mixed = true;
+        d.run.catalyst = true;
         d.run.esterFormed = true;
         LabAudio.playQuizChime(true);
         helpers.unlockDiscovery('b27_ester', 'Phản ứng Ester hóa tạo Ethyl acetate mùi thơm tách lớp');

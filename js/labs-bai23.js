@@ -85,9 +85,11 @@ const LabBai23 = {
     const d = this.s.tn1;
     if (target === 'b23_lighter') { d.lighter.x = nx; d.lighter.y = ny; }
     else if (target === 'b23_lime') { d.lime.x = nx; d.lime.y = ny; }
-    else if (target === 'b23_flask') {
-      d.flask.x = nx;
-      if (Math.abs(nx - d.flask.hx) > 10) d.flask.shakeTimer += 0.08;
+    else if (target === 'b23_flask' && !d.flask.inverted) {
+      d.flask.x = Math.max(d.flask.hx - 85, Math.min(d.flask.hx + 85, nx));
+      if (d.flask.ml >= 4.2 && Math.abs(nx - d.flask.hx) > 10) {
+        d.flask.shakeTimer = Math.min(2, d.flask.shakeTimer + 0.06);
+      }
     }
   },
 
@@ -111,7 +113,7 @@ const LabBai23 = {
   onHover(expId, p, helpers) {
     const d = this.s.tn1, lt = d.lighter, fl = d.flask, li = d.lime;
     if (helpers.hitBox(p.x, p.y, lt.x, lt.y - 16, 76, 124)) return { text: 'Bật lửa gas (Chạm bật/tắt · Kéo đốt)', x: lt.x, y: lt.y - 82, grab: true };
-    if (!fl.inverted && helpers.hitBox(p.x, p.y, li.capX, li.capY, 44, 34)) return { text: 'Nắp lọ Ca(OH)₂', x: li.capX, y: li.capY - 22, grab: true };
+    if (!fl.inverted && helpers.hitBox(p.x, p.y, li.capX, li.capY, 44, 34)) return { text: li.capOpen ? 'Chạm đậy nắp Ca(OH)₂' : 'Nắp lọ Ca(OH)₂', x: li.capX, y: li.capY - 22, grab: true };
     if (helpers.hitBox(p.x, p.y, li.x, li.y, 78, 150)) return { text: 'Nước vôi trong Ca(OH)₂', x: li.x, y: li.y - 92, grab: true };
     if (helpers.hitBox(p.x, p.y, fl.x, fl.y, 118, 158)) return { text: fl.inverted ? 'Bình tam giác úp ngược' : 'Bình tam giác (Kéo lắc nhẹ)', x: fl.x, y: fl.y - 95, grab: true };
     return null;
@@ -128,6 +130,8 @@ const LabBai23 = {
       d.lighter.y = damp(d.lighter.y, d.flask.y + 122, 4.5, dt);
       return;
     }
+    d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+    d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
     if (d.flask.inverted) {
       d.flask.inverted = false;
       LabAudio.playGlassClick();
@@ -143,11 +147,17 @@ const LabBai23 = {
       d.lime.y = damp(d.lime.y, d.flask.y - 108, 4.5, dt);
       return;
     }
+    d.lime.x = damp(d.lime.x, d.lime.hx, 6.0, dt);
+    d.lime.y = damp(d.lime.y, d.lime.hy, 6.0, dt);
+    if (d.lime.capOpen && Math.hypot(d.lime.x - d.lime.hx, d.lime.y - d.lime.hy) < 16) {
+      d.lime.capOpen = false;
+    }
     if (!r.co2Turbid) {
       d.flask.shakeTimer += dt * 1.8;
       d.flask.x = d.flask.hx + Math.sin(autoDemo.t * 9) * 26;
       return;
     }
+    d.flask.x = damp(d.flask.x, d.flask.hx, 7, dt);
     helpers.stopAutoDemo();
   },
 
@@ -155,6 +165,7 @@ const LabBai23 = {
     const d = this.s.tn1, fl = d.flask, lt = d.lighter, li = d.lime, r = d.run;
 
     if (lt.spark > 0) lt.spark = Math.max(0, lt.spark - dt * 3.5);
+    LabAudio.setFlame(lt.on, false);
 
     const underMouth = fl.inverted && lt.on && Math.abs(lt.x - fl.x) < 76 && lt.y > fl.y + 35 && lt.y < fl.y + 195;
 
@@ -206,8 +217,8 @@ const LabBai23 = {
       li.capX = damp(li.capX, li.hx + 52, 8, dt);
       li.capY = damp(li.capY, 412, 8, dt);
     } else {
-      li.capX = damp(li.capX, li.x, 10, dt);
-      li.capY = damp(li.capY, li.y - 82, 10, dt);
+      li.capX = li.x + Math.sin(li.angle || 0) * 82;
+      li.capY = li.y - Math.cos(li.angle || 0) * 82;
     }
 
     if (dragTarget !== 'b23_lime' && !isAutoDemo) {
@@ -238,19 +249,21 @@ const LabBai23 = {
       if (fl.shakeTimer > 0.12) {
         fl.turbid = Math.min(1, fl.turbid + dt * 0.65);
       }
+      if (dragTarget !== 'b23_flask' && !isAutoDemo) {
+        fl.shakeTimer = Math.max(0, fl.shakeTimer - dt * 0.45);
+      }
       if (fl.turbid >= 0.85) {
         r.co2Turbid = true;
         fl.done = true;
         helpers.unlockDiscovery('b23_co2Turbid', 'Nước vôi trong vẩn đục trắng CaCO₃ → Có khí CO₂!');
       }
+    } else if (fl.inverted || fl.ml < 4.2) {
+      fl.shakeTimer = 0;
     }
   },
 
   draw(ctx, expId, dragTarget, isDark, nowMs) {
-    const step = this.getNextStep(expId);
     const d = this.s.tn1, fl = d.flask, lt = d.lighter, li = d.lime;
-
-    drawLabBench(ctx, isDark);
 
     if (fl.inverted) {
       ctx.save();
@@ -269,21 +282,32 @@ const LabBai23 = {
     drawBenchSpill(ctx, d.spill);
     this._drawErlenmeyerFlask(ctx, fl, isDark, nowMs, dragTarget === 'b23_flask');
 
-    drawContactShadow(ctx, lt.x, 422, 26, 6, dragTarget === 'b23_lighter');
     if (dragTarget === 'b23_lighter') drawActiveHalo(ctx, lt.x, lt.y, 44);
     drawUtilityLighter(ctx, lt.x, lt.y, lt.on, lt.spark, 1.0, lt.angle, 0, nowMs);
-    drawReadoutPill(ctx, lt.x, 448, lt.on ? 'Gas đang cháy' : 'Bật lửa gas', lt.on ? 'hot' : 'normal', isDark, 102);
+    if (Math.abs(lt.x - fl.x) > 120) {
+      drawReadoutPill(ctx, lt.x, 448, lt.on ? 'Gas đang cháy' : 'Bật lửa gas', lt.on ? 'hot' : 'normal', isDark, 102);
+    }
 
-    drawContactShadow(ctx, li.x, 422, 34, 7, dragTarget === 'b23_lime');
     if (dragTarget === 'b23_lime') drawActiveHalo(ctx, li.x, li.y, 50);
     drawBottlePourEffects(ctx, li, nowMs);
     drawReagentBottle(ctx, li, {
-      label: 'Ca(OH)₂', sub: 'Nước vôi trong',
-      liquid: 'rgba(224,242,254,0.72)', capColor: '#0284c7',
-      capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff'
+      labelMain: 'NƯỚC VÔI', formula: 'Ca(OH)₂', subNote: 'Trong suốt',
+      accent: '#0284c7', liquidColor: 'rgba(224,242,254,0.72)', liquidDeep: 'rgba(186,230,253,0.52)',
+      capColor1: '#0369a1', capColor2: '#38bdf8', capColor3: '#0c4a6e'
     }, isDark);
+  },
 
-    drawGuidanceOverlay(ctx, step, nowMs);
+  _flaskBodyPath(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(-18, -76);
+    ctx.lineTo(-18, -36);
+    ctx.lineTo(-56, 60);
+    ctx.quadraticCurveTo(-58, 76, -42, 76);
+    ctx.lineTo(42, 76);
+    ctx.quadraticCurveTo(58, 76, 56, 60);
+    ctx.lineTo(18, -36);
+    ctx.lineTo(18, -76);
+    ctx.closePath();
   },
 
   _drawErlenmeyerFlask(ctx, fl, isDark, nowMs, active) {
@@ -294,26 +318,13 @@ const LabBai23 = {
     ctx.translate(fl.x, fl.y);
     if (fl.inverted) ctx.scale(1, -1);
 
-    const bodyPath = () => {
-      ctx.beginPath();
-      ctx.moveTo(-18, -76);
-      ctx.lineTo(-18, -36);
-      ctx.lineTo(-56, 60);
-      ctx.quadraticCurveTo(-58, 76, -42, 76);
-      ctx.lineTo(42, 76);
-      ctx.quadraticCurveTo(58, 76, 56, 60);
-      ctx.lineTo(18, -36);
-      ctx.lineTo(18, -76);
-      ctx.closePath();
-    };
-
-    bodyPath();
+    this._flaskBodyPath(ctx);
     ctx.fillStyle = isDark ? 'rgba(203,213,225,0.08)' : 'rgba(255,255,255,0.52)';
     ctx.fill();
 
     if (!fl.inverted && fl.ml > 0.05) {
       ctx.save();
-      bodyPath();
+      this._flaskBodyPath(ctx);
       ctx.clip();
       const liqH = Math.min(72, fl.ml * fl.pxPerMl);
       const topY = 76 - liqH;
@@ -325,27 +336,35 @@ const LabBai23 = {
       ctx.fillRect(-60, topY, 120, liqH + 4);
       if (fl.turbid > 0.15) {
         ctx.fillStyle = `rgba(255,255,255,${fl.turbid * 0.65})`;
+        ctx.beginPath();
         for (let i = 0; i < 16; i++) {
           const px = Math.sin(i * 7.3 + nowMs * 0.002) * 34;
           const py = topY + 6 + ((i * 11) % Math.max(8, liqH - 8));
-          ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.moveTo(px + 2.2, py);
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
         }
+        ctx.fill();
       }
       ctx.restore();
     }
 
     if (fl.mist > 0.03) {
+      const mistVis = fl.inverted ? fl.mist : fl.mist * 0.42;
       ctx.save();
-      bodyPath();
+      this._flaskBodyPath(ctx);
       ctx.clip();
-      ctx.fillStyle = `rgba(226,232,240,${fl.mist * 0.56})`;
+      ctx.fillStyle = `rgba(226,232,240,${mistVis * 0.56})`;
       ctx.fillRect(-60, -80, 120, 160);
-      ctx.fillStyle = `rgba(255,255,255,${fl.mist * 0.78})`;
+      ctx.fillStyle = `rgba(255,255,255,${mistVis * 0.78})`;
+      ctx.beginPath();
       for (let i = 0; i < 22; i++) {
         const dx = ((i * 29) % 88) - 44;
         const dy = ((i * 23) % 100) - 34;
-        ctx.beginPath(); ctx.arc(dx, dy, 1.5 + (i % 3) * 0.6, 0, Math.PI * 2); ctx.fill();
+        const rad = 1.5 + (i % 3) * 0.6;
+        ctx.moveTo(dx + rad, dy);
+        ctx.arc(dx, dy, rad, 0, Math.PI * 2);
       }
+      ctx.fill();
       ctx.restore();
     }
 
@@ -361,12 +380,12 @@ const LabBai23 = {
       ctx.stroke();
       ctx.restore();
       ctx.fillStyle = '#0284c7';
-      ctx.font = '700 10px "Be Vietnam Pro", system-ui, sans-serif';
+      ctx.font = `700 10px ${FONT}`;
       ctx.textAlign = 'left';
       ctx.fillText('5 mL', 42, targetY + 3);
     }
 
-    bodyPath();
+    this._flaskBodyPath(ctx);
     ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.65)' : 'rgba(71,85,105,0.65)';
     ctx.lineWidth = 2.2;
     ctx.stroke();
@@ -379,6 +398,6 @@ const LabBai23 = {
     const status = fl.inverted
       ? (fl.mist >= 0.9 ? 'Đã mờ hơi nước (H₂O) · Chạm để quay xuôi' : 'Bình tam giác úp ngược')
       : (fl.turbid >= 0.85 ? 'Vẩn đục trắng CaCO₃ (CO₂)' : `Bình tam giác (${fl.ml.toFixed(1)} / 5 mL)`);
-    drawReadoutPill(ctx, fl.x, 448, status, fl.turbid >= 0.85 ? 'ok' : (fl.mist >= 0.9 ? 'hot' : 'normal'), isDark, 150);
+    drawReadoutPill(ctx, fl.x, 448, status, fl.turbid >= 0.85 ? 'success' : (fl.mist >= 0.9 ? 'hot' : 'normal'), isDark, 150);
   }
 };

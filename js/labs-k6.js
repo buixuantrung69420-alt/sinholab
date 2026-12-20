@@ -14,7 +14,7 @@ const LabK6 = {
     // 1. Bài 11: Oxygen duy trì sự cháy
     if (!only || only === 'k6_oxy') this.s.k6_oxy = {
       jar: { x: 470, y: 346, lidOpen: false, lidX: 470, lidY: 236, o2Left: 1.0 },
-      splint: { x: 760, y: 360, hx: 760, hy: 360, glowing: true, flaming: false, fuel: 1.0 },
+      splint: { x: 760, y: 360, hx: 760, hy: 360, flaming: false, flareT: 0 },
       run: { lidOpened: false, inserted: false, flared: false }
     };
 
@@ -143,7 +143,7 @@ const LabK6 = {
     else if (target === 'k6_spatula') {
       const sp = this.s.k6_dd.spatula, dish = this.s.k6_dd.dish;
       sp.x = nx; sp.y = ny;
-      if (!sp.hasCrystal && !this.s.k6_dd.tube.crystalIn && Math.hypot(nx - dish.x, ny - dish.y) < 55) {
+      if (!sp.hasCrystal && !this.s.k6_dd.tube.crystalIn && Math.hypot((nx - 48) - dish.x, ny - dish.y) < 56) {
         sp.hasCrystal = true;
         LabAudio.playGlassClick();
       }
@@ -154,16 +154,17 @@ const LabK6 = {
 
   onPointerUp(target, moved, helpers) {
     if (target === 'k6_lamp' && !moved) {
-      this.s.k6_tach.lamp.on = !this.s.k6_tach.lamp.on;
-      LabAudio.playIgnite();
+      const lp = this.s.k6_tach.lamp;
+      lp.on = !lp.on;
+      if (lp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
     } else if (target === 'k6_spatula') {
       const d = this.s.k6_dd, sp = d.spatula, tu = d.tube;
       if (!sp.hasCrystal && !tu.crystalIn && !moved && Math.hypot(sp.x - d.dish.x, sp.y - d.dish.y) < 70) {
         sp.hasCrystal = true;
         LabAudio.playGlassClick();
         helpers.showToast('Đã lấy tinh thể thuốc tím KMnO₄ lên thìa!', 'info');
-      } else if (sp.hasCrystal && Math.hypot(sp.x - tu.x, sp.y - (tu.y - 105)) < 82) {
-        if (tu.ml < 2.2) {
+      } else if (sp.hasCrystal && (Math.hypot((sp.x - 48) - tu.x, sp.y - (tu.y - 105)) < 82 || Math.hypot(sp.x - tu.x, sp.y - (tu.y - 105)) < 72)) {
+        if (tu.ml < 2.6) {
           helpers.showToast('Hãy rót khoảng 3 mL nước cất vào ống nghiệm trước!', 'warn');
         } else {
           sp.hasCrystal = false;
@@ -180,20 +181,20 @@ const LabK6 = {
     const lid = this._key();
     if (lid === 'k6_dd') {
       const d = this.s.k6_dd;
-      if (helpers.hitBox(p.x, p.y, d.water.capX, d.water.capY, 44, 34)) return { text: 'Nắp lọ Nước cất', x: d.water.capX, y: d.water.capY - 22, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.water.capX, d.water.capY, 44, 34)) return { text: d.water.capOpen ? 'Nắp lọ Nước cất (Chạm đậy)' : 'Nắp lọ Nước cất (Chạm mở)', x: d.water.capX, y: d.water.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.water.x, d.water.y, 78, 150)) return { text: 'Nước cất (Dung môi H₂O)', x: d.water.x, y: d.water.y - 92, grab: true };
       if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 124, 48)) return { text: 'Thìa lấy tinh thể thuốc tím (KMnO₄)', x: d.spatula.x, y: d.spatula.y - 32, grab: true };
       return null;
     }
     if (lid === 'k6_tach') {
       const d = this.s.k6_tach;
-      if (helpers.hitBox(p.x, p.y, d.brine.capX, d.brine.capY, 44, 34)) return { text: 'Nắp lọ Nước muối', x: d.brine.capX, y: d.brine.capY - 22, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.brine.capX, d.brine.capY, 44, 34)) return { text: d.brine.capOpen ? 'Nắp lọ Nước muối (Chạm đậy)' : 'Nắp lọ Nước muối (Chạm mở)', x: d.brine.capX, y: d.brine.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.brine.x, d.brine.y, 78, 150)) return { text: 'Dung dịch muối ăn NaCl', x: d.brine.x, y: d.brine.y - 92, grab: true };
       if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y - 8, 86, 114)) return { text: 'Đèn cồn (Chạm bật/tắt · Kéo đun nóng)', x: d.lamp.x, y: d.lamp.y - 70, grab: true };
       return null;
     }
     const d = this.s.k6_oxy;
-    if (helpers.hitBox(p.x, p.y, d.jar.lidX, d.jar.lidY, 92, 30)) return { text: 'Tấm kính đậy bình Oxygen (Chạm mở)', x: d.jar.lidX, y: d.jar.lidY - 20, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.jar.lidX, d.jar.lidY, 92, 30)) return { text: d.jar.lidOpen ? 'Tấm kính đậy bình Oxygen (Chạm đậy)' : 'Tấm kính đậy bình Oxygen (Chạm mở)', x: d.jar.lidX, y: d.jar.lidY - 20, grab: true };
     if (helpers.hitBox(p.x, p.y, d.splint.x, d.splint.y, 128, 48)) return { text: 'Que đóm còn tàn đỏ', x: d.splint.x, y: d.splint.y - 32, grab: true };
     return null;
   },
@@ -208,22 +209,27 @@ const LabK6 = {
         d.water.y = damp(d.water.y, d.tube.y - 135, 4.5, dt);
         return;
       }
+      if (d.water.capOpen) d.water.capOpen = false;
+      d.water.x = damp(d.water.x, d.water.hx, 5.5, dt);
+      d.water.y = damp(d.water.y, d.water.hy, 5.5, dt);
       if (!d.spatula.hasCrystal && !d.tube.crystalIn) {
-        d.spatula.x = damp(d.spatula.x, d.dish.x, 5, dt);
-        d.spatula.y = damp(d.spatula.y, d.dish.y - 6, 5, dt);
-        if (Math.hypot(d.spatula.x - d.dish.x, d.spatula.y - (d.dish.y - 6)) < 16) {
+        d.spatula.x = damp(d.spatula.x, d.dish.x + 48, 5, dt);
+        d.spatula.y = damp(d.spatula.y, d.dish.y - 4, 5, dt);
+        if (Math.hypot((d.spatula.x - 48) - d.dish.x, d.spatula.y - (d.dish.y - 4)) < 16) {
           d.spatula.hasCrystal = true; LabAudio.playGlassClick();
         }
         return;
       }
       if (!d.tube.crystalIn) {
-        d.spatula.x = damp(d.spatula.x, d.tube.x, 4.5, dt);
+        d.spatula.x = damp(d.spatula.x, d.tube.x + 48, 4.5, dt);
         d.spatula.y = damp(d.spatula.y, d.tube.y - 108, 4.5, dt);
-        if (Math.hypot(d.spatula.x - d.tube.x, d.spatula.y - (d.tube.y - 108)) < 18) {
+        if (Math.hypot((d.spatula.x - 48) - d.tube.x, d.spatula.y - (d.tube.y - 108)) < 18) {
           d.spatula.hasCrystal = false; d.tube.crystalIn = true; r.crystalAdded = true; LabAudio.playDrop();
         }
         return;
       }
+      d.spatula.x = damp(d.spatula.x, d.spatula.hx, 5.5, dt);
+      d.spatula.y = damp(d.spatula.y, d.spatula.hy, 5.5, dt);
       if (r.dissolved) helpers.stopAutoDemo();
       return;
     }
@@ -235,23 +241,35 @@ const LabK6 = {
         d.brine.y = damp(d.brine.y, d.evapDish.y - 68, 4.5, dt);
         return;
       }
+      if (d.brine.capOpen) d.brine.capOpen = false;
+      d.brine.x = damp(d.brine.x, d.brine.hx, 5.5, dt);
+      d.brine.y = damp(d.brine.y, d.brine.hy, 5.5, dt);
       if (!d.lamp.on && !r.crystallized) { d.lamp.on = true; LabAudio.playIgnite(); return; }
       if (!r.crystallized) {
         d.lamp.x = damp(d.lamp.x, d.evapDish.x, 4.5, dt);
         d.lamp.y = damp(d.lamp.y, 392, 4.5, dt);
         return;
       }
-      helpers.stopAutoDemo();
+      d.lamp.x = damp(d.lamp.x, d.lamp.hx, 5.5, dt);
+      d.lamp.y = damp(d.lamp.y, d.lamp.hy, 5.5, dt);
+      if (Math.hypot(d.lamp.x - d.lamp.hx, d.lamp.y - d.lamp.hy) < 14) {
+        helpers.stopAutoDemo();
+      }
       return;
     }
     const d = this.s.k6_oxy, r = d.run;
     if (!d.jar.lidOpen) { d.jar.lidOpen = true; r.lidOpened = true; LabAudio.playGlassClick(); return; }
-    if (!r.flared) {
-      d.splint.x = damp(d.splint.x, d.jar.x + 52, 4.5, dt);
-      d.splint.y = damp(d.splint.y, d.jar.y - 24, 4.5, dt);
+    if (!r.flared || d.splint.flareT < 1.0) {
+      d.splint.x = damp(d.splint.x, d.jar.x + 62, 4.5, dt);
+      d.splint.y = damp(d.splint.y, d.jar.y - 16, 4.5, dt);
+      if (r.flared) d.splint.flareT += dt;
       return;
     }
-    helpers.stopAutoDemo();
+    d.splint.x = damp(d.splint.x, d.splint.hx, 5.5, dt);
+    d.splint.y = damp(d.splint.y, d.splint.hy, 5.5, dt);
+    if (Math.hypot(d.splint.x - d.splint.hx, d.splint.y - d.splint.hy) < 16) {
+      helpers.stopAutoDemo();
+    }
   },
 
   update(expId, dt, dragTarget, isAutoDemo, helpers) {
@@ -260,7 +278,7 @@ const LabK6 = {
     if (lid === 'k6_dd') {
       const d = this.s.k6_dd, w = d.water, tu = d.tube, sp = d.spatula, r = d.run;
       if (w.capOpen) { w.capX = damp(w.capX, w.hx + 52, 8, dt); w.capY = damp(w.capY, 412, 8, dt); }
-      else { w.capX = damp(w.capX, w.x, 10, dt); w.capY = damp(w.capY, w.y - 82, 10, dt); }
+      else { w.capX = w.x; w.capY = w.y - 82; }
 
       if (dragTarget !== 'k6_water' && !isAutoDemo) { w.x = damp(w.x, w.hx, 5.5, dt); w.y = damp(w.y, w.hy, 5.5, dt); }
       if (dragTarget !== 'k6_spatula' && !isAutoDemo) { sp.x = damp(sp.x, sp.hx, 5.5, dt); sp.y = damp(sp.y, sp.hy, 5.5, dt); }
@@ -290,13 +308,21 @@ const LabK6 = {
           helpers.unlockDiscovery('k6_kmno4', 'Thuốc tím KMnO₄ tan đều tạo dung dịch màu tím đồng nhất!');
         }
       }
+      const p = tu.purpleProgress;
+      const rC = Math.round(186 * (1 - p) + 168 * p);
+      const gC = Math.round(230 * (1 - p) + 34 * p);
+      const bC = Math.round(253 * (1 - p) + 195 * p);
+      tu.liquidTop = `rgba(${rC},${gC},${bC},${(0.55 + 0.35 * p).toFixed(2)})`;
+      tu.liquidBot = `rgba(${rC},${gC},${bC},${(0.38 + 0.48 * p).toFixed(2)})`;
+      tu.volumeLabel = tu.done ? 'dd KMnO₄ tím đồng nhất' : `Ống nghiệm (${tu.ml.toFixed(1)} / 3,0 mL)`;
+      tu.volumeMode = tu.done ? 'success' : (r.waterPoured ? 'success' : 'normal');
       return;
     }
 
     if (lid === 'k6_tach') {
       const d = this.s.k6_tach, b = d.brine, ed = d.evapDish, lp = d.lamp, r = d.run;
       if (b.capOpen) { b.capX = damp(b.capX, b.hx + 52, 8, dt); b.capY = damp(b.capY, 412, 8, dt); }
-      else { b.capX = damp(b.capX, b.x, 10, dt); b.capY = damp(b.capY, b.y - 82, 10, dt); }
+      else { b.capX = b.x; b.capY = b.y - 82; }
 
       if (dragTarget !== 'k6_brine' && !isAutoDemo) { b.x = damp(b.x, b.hx, 5.5, dt); b.y = damp(b.y, b.hy, 5.5, dt); }
 
@@ -330,7 +356,7 @@ const LabK6 = {
         ed.temp = Math.min(104, ed.temp + dt * 36);
         if (ed.temp >= 85) {
           ed.ml = Math.max(0, ed.ml - dt * 0.65);
-          ed.saltCrust = Math.min(1, 1 - ed.ml / 2.0);
+          ed.saltCrust = Math.max(0, Math.min(1, 1 - ed.ml / 2.0));
           if (Math.random() < 0.5) {
             helpers.spawn({ type: 'steam', x: ed.x + (Math.random() - 0.5) * 44, y: ed.y - 8, vx: (Math.random() - 0.5) * 14, vy: -28 - Math.random() * 18, size: 8 + Math.random() * 5, life: 0.75, decay: 0.9 });
           }
@@ -353,14 +379,14 @@ const LabK6 = {
     jar.lidX = damp(jar.lidX, jar.lidOpen ? jar.x - 125 : jar.x, 8, dt);
     jar.lidY = damp(jar.lidY, jar.lidOpen ? 415 : 236, 8, dt);
 
-    const tipX = sp.x - 58, tipY = sp.y - 10;
+    const tipX = sp.x - 65, tipY = sp.y;
     const insideJar = jar.lidOpen && Math.abs(tipX - jar.x) < 42 && tipY > 242 && tipY < 395;
 
     if (dragTarget !== 'k6_splint' && !isAutoDemo) {
       if (insideJar && !r.flared) {
-        sp.x = damp(sp.x, jar.x + 56, 6, dt);
-        sp.y = damp(sp.y, jar.y - 24, 6, dt);
-      } else if (!insideJar) {
+        sp.x = damp(sp.x, jar.x + 62, 6, dt);
+        sp.y = damp(sp.y, jar.y - 16, 6, dt);
+      } else {
         sp.x = damp(sp.x, sp.hx, 5.5, dt);
         sp.y = damp(sp.y, sp.hy, 5.5, dt);
       }
@@ -389,17 +415,10 @@ const LabK6 = {
 
   draw(ctx, expId, dragTarget, isDark, nowMs) {
     const lid = this._key();
-    const step = this.getNextStep();
-    drawLabBench(ctx, isDark);
 
     if (lid === 'k6_dd') {
       const d = this.s.k6_dd, w = d.water, tu = d.tube, sp = d.spatula, dish = d.dish;
       const p = tu.purpleProgress;
-      const rC = Math.round(186 * (1 - p) + 168 * p);
-      const gC = Math.round(230 * (1 - p) + 34 * p);
-      const bC = Math.round(253 * (1 - p) + 195 * p);
-      tu.liquidTop = `rgba(${rC},${gC},${bC},${(0.55 + 0.35 * p).toFixed(2)})`;
-      tu.liquidBot = `rgba(${rC},${gC},${bC},${(0.38 + 0.48 * p).toFixed(2)})`;
       drawTestTubeInRack(ctx, tu, isDark, true);
       if (tu.crystalIn && p < 0.95) {
         ctx.save();
@@ -407,13 +426,11 @@ const LabK6 = {
         ctx.beginPath(); ctx.arc(tu.x, tu.y + 72, 4.5 * (1 - p * 0.7), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-      drawReadoutPill(ctx, tu.x, 448, tu.done ? 'Dung dịch KMnO₄ tím đồng nhất' : `Ống nghiệm (${tu.ml.toFixed(1)} / 3 mL)`, tu.done ? 'ok' : 'normal', isDark, 145);
 
       drawBenchSpill(ctx, d.spill);
-      drawContactShadow(ctx, w.x, 422, 34, 7, dragTarget === 'k6_water');
       if (dragTarget === 'k6_water') drawActiveHalo(ctx, w.x, w.y, 50);
       drawBottlePourEffects(ctx, w, nowMs);
-      drawReagentBottle(ctx, w, { label: 'H₂O', sub: 'Nước cất', liquid: 'rgba(186,230,253,0.68)', capColor: '#0284c7', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff' }, isDark);
+      drawReagentBottle(ctx, w, { labelMain: 'NƯỚC CẤT', formula: 'H₂O', subNote: 'Dung môi', accent: '#0284c7', liquidColor: 'rgba(186,230,253,0.68)', liquidDeep: 'rgba(125,211,252,0.42)', capColor1: '#0369a1', capColor2: '#38bdf8', capColor3: '#0c4a6e' }, isDark);
 
       // KMnO4 dish & spatula
       ctx.save();
@@ -429,13 +446,19 @@ const LabK6 = {
       drawReadoutPill(ctx, dish.x, 448, 'Thuốc tím KMnO₄', 'normal', isDark, 118);
 
       if (dragTarget === 'k6_spatula') drawActiveHalo(ctx, sp.x, sp.y, 44);
-      drawGlassSpatula(ctx, sp.x, sp.y, sp.hasCrystal, isDark);
-      drawGuidanceOverlay(ctx, step, nowMs);
+      drawGlassSpatula(ctx, sp.x, sp.y, sp.hasCrystal, isDark, '#581c87');
       return;
     }
 
     if (lid === 'k6_tach') {
       const d = this.s.k6_tach, b = d.brine, ed = d.evapDish, lp = d.lamp;
+      // Draw spirit lamp before tripod & dish so flame sits naturally beneath the dish
+      if (dragTarget === 'k6_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
+      drawSpiritLamp(ctx, lp, isDark, nowMs);
+      if (Math.abs(lp.x - ed.x) > 110) {
+        drawReadoutPill(ctx, lp.x, 464, lp.on ? 'Đèn cồn đang cháy' : 'Đèn cồn', lp.on ? 'hot' : 'normal', isDark, 106);
+      }
+
       // Tripod stand under evaporating dish
       ctx.save();
       ctx.strokeStyle = isDark ? '#64748b' : '#475569';
@@ -462,30 +485,24 @@ const LabK6 = {
       }
       if (ed.saltCrust > 0.08) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(1, ed.saltCrust)})`;
-        for (let i = -5; i <= 5; i++) {
-          ctx.beginPath();
-          ctx.arc(ed.x + i * 5.5, ed.y + 13 - Math.abs(i) * 0.4, 2.8 * ed.saltCrust, 0, Math.PI * 2);
-          ctx.fill();
-        }
         ctx.strokeStyle = `rgba(148,163,184,${ed.saltCrust * 0.7})`;
         ctx.lineWidth = 1;
-        ctx.stroke();
+        for (let i = -4; i <= 4; i++) {
+          const cx = ed.x + i * 5.2;
+          const cy = ed.y + 28 - Math.abs(i) * 1.1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 2.8 * ed.saltCrust, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       }
       ctx.restore();
-      drawReadoutPill(ctx, ed.x, 448, ed.saltCrust >= 0.98 ? 'Muối ăn NaCl kết tinh trắng!' : `Bát sứ cô cạn (${ed.ml.toFixed(1)} / 2 mL)`, ed.saltCrust >= 0.98 ? 'ok' : (ed.temp > 80 ? 'hot' : 'normal'), isDark, 155);
+      drawReadoutPill(ctx, ed.x, 464, ed.saltCrust >= 0.98 ? 'Muối ăn NaCl kết tinh trắng!' : `Bát sứ cô cạn (${ed.ml.toFixed(1)} / 2 mL)`, ed.saltCrust >= 0.98 ? 'success' : (ed.temp > 80 ? 'hot' : 'normal'), isDark, 155);
 
       drawBenchSpill(ctx, d.spill);
-      drawContactShadow(ctx, b.x, 422, 34, 7, dragTarget === 'k6_brine');
       if (dragTarget === 'k6_brine') drawActiveHalo(ctx, b.x, b.y, 50);
       drawBottlePourEffects(ctx, b, nowMs);
-      drawReagentBottle(ctx, b, { label: 'NaCl (dd)', sub: 'Nước muối loãng', liquid: 'rgba(224,242,254,0.75)', capColor: '#0284c7', capHighlight: 'rgba(255,255,255,0.38)', labelBg: '#f0f9ff' }, isDark);
-
-      drawContactShadow(ctx, lp.x, 422, 34, 7, dragTarget === 'k6_lamp');
-      if (dragTarget === 'k6_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
-      drawSpiritLamp(ctx, lp, isDark, nowMs);
-      drawReadoutPill(ctx, lp.x, 448, lp.on ? 'Đèn cồn đang cháy' : 'Đèn cồn', lp.on ? 'hot' : 'normal', isDark, 106);
-
-      drawGuidanceOverlay(ctx, step, nowMs);
+      drawReagentBottle(ctx, b, { labelMain: 'NƯỚC MUỐI', formula: 'NaCl (dd)', subNote: 'Dung dịch loãng', accent: '#0284c7', liquidColor: 'rgba(224,242,254,0.75)', liquidDeep: 'rgba(186,230,253,0.48)', capColor1: '#0369a1', capColor2: '#38bdf8', capColor3: '#0c4a6e' }, isDark);
       return;
     }
 
@@ -501,10 +518,10 @@ const LabK6 = {
     ctx.stroke();
 
     ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
-    ctx.font = '800 15px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.font = `800 15px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText('O₂', jar.x, 342);
-    ctx.font = '600 11px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.font = `600 11px ${FONT}`;
     ctx.fillText('Khí Oxygen', jar.x, 360);
 
     // Glass cover plate
@@ -515,32 +532,26 @@ const LabK6 = {
     ctx.restore();
     drawReadoutPill(ctx, jar.x, 448, jar.lidOpen ? 'Bình khí O₂ (Đã mở nắp)' : 'Bình khí O₂ (Chạm mở nắp kính)', 'normal', isDark, 155);
 
-    drawContactShadow(ctx, sp.x, 422, 46, 7, dragTarget === 'k6_splint');
     if (dragTarget === 'k6_splint') drawActiveHalo(ctx, sp.x, sp.y, 48);
     drawWoodenSplint(ctx, sp.x, sp.y, sp.flaming, 130, 1.0, false, nowMs);
     if (!sp.flaming) {
-      // Glowing red ember at splint tip (-58, -10)
+      // Glowing red ember aligned to splint tip (-65, 0)
       ctx.save();
       const pulse = 0.75 + 0.25 * Math.sin(nowMs * 0.012);
       ctx.fillStyle = `rgba(239,68,68,${pulse})`;
-      ctx.beginPath(); ctx.arc(sp.x - 58, sp.y - 6, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sp.x - 65, sp.y, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(sp.x - 58, sp.y - 6, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sp.x - 65, sp.y, 2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-    } else {
+    } else if (ParticleSprites.warmFlame) {
       // Extra bright flare inside O2 jar
       ctx.save();
-      const g = ctx.createRadialGradient(sp.x - 58, sp.y - 18, 2, sp.x - 58, sp.y - 18, 34);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.4, '#fef08a');
-      g.addColorStop(0.8, 'rgba(249,115,22,0.75)');
-      g.addColorStop(1, 'rgba(249,115,22,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(sp.x - 58, sp.y - 18, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.92;
+      ctx.drawImage(ParticleSprites.warmFlame, sp.x - 65 - 38, sp.y - 14 - 38, 76, 76);
       ctx.restore();
     }
-    drawReadoutPill(ctx, sp.x, 448, sp.flaming ? 'Bùng cháy sáng rực!' : 'Que đóm còn tàn đỏ', sp.flaming ? 'hot' : 'normal', isDark, 128);
-
-    drawGuidanceOverlay(ctx, step, nowMs);
+    if (Math.abs(sp.x - jar.x) > 125) {
+      drawReadoutPill(ctx, sp.x, 448, sp.flaming ? 'Bùng cháy sáng rực!' : 'Que đóm còn tàn đỏ', sp.flaming ? 'hot' : 'normal', isDark, 128);
+    }
   }
 };

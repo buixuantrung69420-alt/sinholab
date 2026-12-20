@@ -91,9 +91,24 @@ let particles = [];
 const MAX_PARTICLES = 160;
 let toastTimer = null, toastHideTimer = null;
 const bannerTimers = {};
+const modalTimers = {};
+let quizAutoOpenTimer = null;
+let saveSettingsTimer = null;
 let lastChecklistKey = '';
 let lastHintText = '';
+let lastRenderedBgmIdx = -1;
+let lastQuizDockState = '';
 let isInitialized = false;
+const _domCache = {};
+
+function getCachedEl(id) {
+  let el = _domCache[id];
+  if (!el) {
+    el = document.getElementById(id);
+    if (el) _domCache[id] = el;
+  }
+  return el;
+}
 
 // =========================================================================
 // 1. LESSON & EXPERIMENT ROUTER HELPERS
@@ -108,26 +123,43 @@ function getActiveExpMeta() {
   return (meta.experiments || []).find(e => e.id === app.activeExp) || meta.experiments[0];
 }
 
+function getLabModuleByLessonId(lessonId) {
+  if (!lessonId) return LabBai26;
+  if (lessonId.startsWith('k6_')) return LabK6;
+  if (lessonId.startsWith('k7_')) return LabK7;
+  if (lessonId.startsWith('k8_')) return LabK8;
+  switch (lessonId) {
+    case 'bai18': return LabBai18;
+    case 'bai19': return LabBai19;
+    case 'bai23': return LabBai23;
+    case 'bai24': return LabBai24;
+    case 'bai26': return LabBai26;
+    case 'bai27': return LabBai27;
+    case 'bai29': return LabBai29;
+    case 'bai30': return LabBai30;
+    case 'bai31': return LabBai31;
+    case 'vl7_b18': return LabVL7B18;
+    case 'vl7_b19': return LabVL7B19;
+    case 'vl8_b22': return LabVL8B22;
+    case 'vl8_b23': return LabVL8B23;
+    case 'vl8_b24': return LabVL8B24;
+    case 'vl9_b11': return LabVL9B11;
+    case 'vl9_b12': return LabVL9B12;
+    default: return LabBai26;
+  }
+}
+
+function initAllLabModules() {
+  const mods = [
+    LabK6, LabK7, LabK8,
+    LabBai18, LabBai19, LabBai23, LabBai24, LabBai26, LabBai27, LabBai29, LabBai30, LabBai31,
+    LabVL7B18, LabVL7B19, LabVL8B22, LabVL8B23, LabVL8B24, LabVL9B11, LabVL9B12
+  ];
+  for (let i = 0; i < mods.length; i++) mods[i].init();
+}
+
 function getActiveLabModule() {
-  if (app.activeLessonId.startsWith('k6_')) return LabK6;
-  if (app.activeLessonId.startsWith('k7_')) return LabK7;
-  if (app.activeLessonId.startsWith('k8_')) return LabK8;
-  if (app.activeLessonId === 'bai18') return LabBai18;
-  if (app.activeLessonId === 'bai19') return LabBai19;
-  if (app.activeLessonId === 'bai23') return LabBai23;
-  if (app.activeLessonId === 'bai24') return LabBai24;
-  if (app.activeLessonId === 'bai27') return LabBai27;
-  if (app.activeLessonId === 'bai29') return LabBai29;
-  if (app.activeLessonId === 'bai30') return LabBai30;
-  if (app.activeLessonId === 'bai31') return LabBai31;
-  if (app.activeLessonId === 'vl7_b18') return LabVL7B18;
-  if (app.activeLessonId === 'vl7_b19') return LabVL7B19;
-  if (app.activeLessonId === 'vl8_b22') return LabVL8B22;
-  if (app.activeLessonId === 'vl8_b23') return LabVL8B23;
-  if (app.activeLessonId === 'vl8_b24') return LabVL8B24;
-  if (app.activeLessonId === 'vl9_b11') return LabVL9B11;
-  if (app.activeLessonId === 'vl9_b12') return LabVL9B12;
-  return LabBai26;
+  return getLabModuleByLessonId(app.activeLessonId);
 }
 
 function getActiveQuizKey() {
@@ -158,30 +190,14 @@ function getLockedExpMessage(lessonId, expId) {
 }
 
 function isExpDoneById(lessonId, expId) {
-  if (lessonId.startsWith('k6_')) return LabK6.isCompleted(expId, app.unlocked, lessonId);
-  if (lessonId.startsWith('k7_')) return LabK7.isCompleted(expId, app.unlocked, lessonId);
-  if (lessonId.startsWith('k8_')) return LabK8.isCompleted(expId, app.unlocked, lessonId);
-  if (lessonId === 'bai18') return LabBai18.isCompleted(expId, app.unlocked);
-  if (lessonId === 'bai19') return LabBai19.isCompleted(expId, app.unlocked);
-  if (lessonId === 'bai23') return LabBai23.isCompleted(expId, app.unlocked);
-  if (lessonId === 'bai24') return LabBai24.isCompleted(expId, app.unlocked);
-  if (lessonId === 'bai26') return LabBai26.isCompleted(expId, app.unlocked);
+  if (!lessonId) return false;
   if (lessonId === 'bai27') return LabBai27.isTabDone(expId, app.unlocked);
-  if (lessonId === 'bai29') return LabBai29.isCompleted(expId, app.unlocked);
-  if (lessonId === 'bai30') return LabBai30.isCompleted(expId, app.unlocked);
-  if (lessonId === 'bai31') return LabBai31.isCompleted(expId, app.unlocked);
-  if (lessonId === 'vl7_b18') return LabVL7B18.isCompleted(expId, app.unlocked);
-  if (lessonId === 'vl7_b19') return LabVL7B19.isCompleted(expId, app.unlocked);
-  if (lessonId === 'vl8_b22') return LabVL8B22.isCompleted(expId, app.unlocked);
-  if (lessonId === 'vl8_b23') return LabVL8B23.isCompleted(expId, app.unlocked);
-  if (lessonId === 'vl8_b24') return LabVL8B24.isCompleted(expId, app.unlocked);
-  if (lessonId === 'vl9_b11') return LabVL9B11.isCompleted(expId, app.unlocked);
-  if (lessonId === 'vl9_b12') return LabVL9B12.isCompleted(expId, app.unlocked);
-  return false;
+  const mod = getLabModuleByLessonId(lessonId);
+  return mod ? mod.isCompleted(expId, app.unlocked, lessonId) : false;
 }
 
 function isCurrentExpCompleted() {
-  return getActiveLabModule().isCompleted(app.activeExp, app.unlocked);
+  return isExpDoneById(app.activeLessonId, app.activeExp);
 }
 
 function getCompletedExperimentsCount() {
@@ -228,6 +244,8 @@ function presentModal(backdropId, modalId) {
   const bd = document.getElementById(backdropId);
   const md = document.getElementById(modalId);
   if (!bd || !md) return;
+  clearTimeout(modalTimers[modalId]);
+  delete modalTimers[modalId];
   bd.classList.remove('hidden', 'anim-fade-out', 'anim-fade-in');
   md.classList.remove('hidden', 'anim-modal-out', 'anim-modal-in', 'anim-modal-shake');
   void md.offsetWidth;
@@ -238,6 +256,8 @@ function presentModal(backdropId, modalId) {
 function dismissModal(backdropId, modalId, onDone) {
   const bd = document.getElementById(backdropId);
   const md = document.getElementById(modalId);
+  clearTimeout(modalTimers[modalId]);
+  delete modalTimers[modalId];
   if (!bd || !md || md.classList.contains('hidden')) {
     if (onDone) onDone();
     return;
@@ -246,7 +266,8 @@ function dismissModal(backdropId, modalId, onDone) {
   md.classList.remove('anim-modal-in', 'anim-modal-shake');
   bd.classList.add('anim-fade-out');
   md.classList.add('anim-modal-out');
-  setTimeout(() => {
+  modalTimers[modalId] = setTimeout(() => {
+    delete modalTimers[modalId];
     bd.classList.remove('anim-fade-out');
     md.classList.remove('anim-modal-out');
     bd.classList.add('hidden');
@@ -256,6 +277,7 @@ function dismissModal(backdropId, modalId, onDone) {
 }
 
 function closeAllAuxiliaryOverlays() {
+  if (LabMinigame.active) LabMinigame.close(true);
   toggleDockMoreMenu(false);
   toggleChecklistPopover(false);
   toggleKnowledgeSheet(false);
@@ -356,8 +378,28 @@ function saveLearningProgress() {
   } catch (e) {}
 }
 
+function scheduleSaveSettings() {
+  clearTimeout(saveSettingsTimer);
+  saveSettingsTimer = setTimeout(() => {
+    saveSettingsTimer = null;
+    saveSettings();
+  }, 180);
+}
+
 function resetAllLearningData() {
   LabAudio.playGlassClick();
+  clearTimeout(quizAutoOpenTimer);
+  quizAutoOpenTimer = null;
+  LabMinigame.close(true);
+  if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
+  stopAutoDemo();
+  LabAudio.stopLoops();
+  particles = [];
+  app.drag.target = null;
+  app.introShown = {};
+  dismissTopBanner('dangerBanner', true);
+  dismissTopBanner('easterBanner', true);
+
   app.unlocked = createDefaultUnlocked();
   app.achievements = {};
   app.telemetry = createDefaultTelemetry();
@@ -369,29 +411,13 @@ function resetAllLearningData() {
     localStorage.removeItem('sinholab_progress_v2');
   } catch (e) {}
 
-  LabK6.init();
-  LabK7.init();
-  LabK8.init();
-  LabBai23.init();
-  LabBai24.init();
-  LabBai26.init();
-  LabBai27.init();
-  LabBai29.init();
-  LabBai18.init();
-  LabBai19.init();
-  LabBai30.init();
-  LabBai31.init();
-  LabVL7B18.init();
-  LabVL7B19.init();
-  LabVL8B22.init();
-  LabVL8B23.init();
-  LabVL8B24.init();
-  LabVL9B11.init();
-  LabVL9B12.init();
-  if (app.activeLessonId === 'bai26' && app.activeExp === 'tn2') {
-    app.activeExp = 'tn1';
+  initAllLabModules();
+  if (!isExperimentUnlocked(app.activeLessonId, app.activeExp)) {
+    const firstExp = getActiveLessonMeta()?.experiments?.[0];
+    if (firstExp) app.activeExp = firstExp.id;
   }
   lastChecklistKey = '';
+  lastHintText = '';
   renderTopChrome();
   renderSidebar();
   renderKnowledgeSheet();
@@ -400,6 +426,7 @@ function resetAllLearningData() {
   updateQuizDockBadge();
   updatePoeTopPill();
   updateReportBadges();
+  if (app.helpMode) updateHintText(true);
   showToast('Đã đặt lại phiên học tập mới hoàn toàn', 'check');
 }
 
@@ -527,19 +554,22 @@ function renderMusicPlayerModal() {
 
   syncMusicTimeUI(LabAudio.bgmAudio ? LabAudio.bgmAudio.currentTime : 0, LabAudio.bgmAudio ? LabAudio.bgmAudio.duration : 0);
 
-  list.innerHTML = LabAudio.bgmTracks.map((t, i) => {
-    const active = i === LabAudio.bgmIndex;
-    return `
-      <button onclick="selectBgmTrack(${i})" class="music-track-row btn-press ${active ? 'is-active' : ''}">
-        <div style="min-width:0;flex:1;">
-          <div style="font-size:0.84rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${i + 1}. ${t.title}</div>
-          <div style="font-size:0.72rem;color:var(--text-muted);">${t.artist}</div>
-        </div>
-        <span class="badge-pill ${active ? 'badge-sky' : 'badge-dev'}" style="flex-shrink:0;">
-          ${active ? 'Đang chọn' : 'Nhạc'}
-        </span>
-      </button>`;
-  }).join('');
+  if (lastRenderedBgmIdx !== LabAudio.bgmIndex || !list.childElementCount) {
+    lastRenderedBgmIdx = LabAudio.bgmIndex;
+    list.innerHTML = LabAudio.bgmTracks.map((t, i) => {
+      const active = i === LabAudio.bgmIndex;
+      return `
+        <button onclick="selectBgmTrack(${i})" class="music-track-row btn-press ${active ? 'is-active' : ''}">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:0.84rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${i + 1}. ${t.title}</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">${t.artist}</div>
+          </div>
+          <span class="badge-pill ${active ? 'badge-sky' : 'badge-dev'}" style="flex-shrink:0;">
+            ${active ? 'Đang chọn' : 'Nhạc'}
+          </span>
+        </button>`;
+    }).join('');
+  }
 }
 
 function formatTimeMMSS(sec) {
@@ -568,7 +598,7 @@ function setBgmVolume(pct) {
   const v = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
   LabAudio.setBgmVolume(v);
   if (v > 0 && LabAudio.bgmEnabled) LabAudio.ensureBgmStarted();
-  saveSettings();
+  scheduleSaveSettings();
   updateSettingsUI();
 }
 
@@ -620,7 +650,7 @@ function updateLiquidParam(key, rawVal) {
   if (Number.isNaN(val)) return;
   app.liquidCfg[key] = val;
   applyLiquidConfig();
-  saveSettings();
+  scheduleSaveSettings();
   updateSettingsUI();
 }
 
@@ -800,7 +830,8 @@ function updateInputModeUI() {
 
 async function setInputMode(mode, silent = false) {
   const next = mode === 'ar' ? 'ar' : 'mouse';
-  if (next === app.inputMode && (next === 'mouse' || (typeof LabARCamera !== 'undefined' && LabARCamera.active))) {
+  const arRunningOrStarting = typeof LabARCamera !== 'undefined' && (LabARCamera.active || LabARCamera.starting);
+  if (next === app.inputMode && ((next === 'mouse' && !arRunningOrStarting) || (next === 'ar' && arRunningOrStarting))) {
     updateInputModeUI();
     return;
   }
@@ -815,7 +846,7 @@ async function setInputMode(mode, silent = false) {
     if (hud) hud.classList.remove('hidden');
     document.body.classList.add('ar-mode-active');
     const ok = await LabARCamera.start();
-    if (ok) {
+    if (ok && LabARCamera.active) {
       app.inputMode = 'ar';
       updateInputModeUI();
     } else {
@@ -825,7 +856,7 @@ async function setInputMode(mode, silent = false) {
     return;
   }
 
-  const wasAr = app.inputMode === 'ar';
+  const wasAr = app.inputMode === 'ar' || arRunningOrStarting;
   app.inputMode = 'mouse';
   if (typeof LabARCamera !== 'undefined') LabARCamera.stop();
   updateInputModeUI();
@@ -941,10 +972,11 @@ function renderTopChrome() {
     const active = app.activeExp === exp.id;
     const locked = !isExperimentUnlocked(app.activeLessonId, exp.id);
     const done = isExpDoneById(app.activeLessonId, exp.id);
+    const tipTitle = escapeHtml(locked ? getLockedExpMessage(app.activeLessonId, exp.id) : exp.fullLabel);
     return `
       <button role="tab" aria-selected="${active}" onclick="switchExperiment('${app.activeLessonId}', '${exp.id}', this)"
         class="seg-btn ${active ? 'active' : ''} ${locked ? 'is-locked' : ''} ${done && !locked ? 'is-done' : ''}"
-        title="${locked ? getLockedExpMessage(app.activeLessonId, exp.id) : exp.fullLabel}">
+        title="${tipTitle}">
         ${locked ? SVG_ICONS.lockSm : ''}
         <span>${exp.shortLabel}</span>
       </button>`;
@@ -1039,6 +1071,9 @@ function selectGrade(grade) {
 
 function openWipLesson(lessonId) {
   LabAudio.playGlassClick();
+  clearTimeout(quizAutoOpenTimer);
+  quizAutoOpenTimer = null;
+  LabMinigame.close(true);
   const item = CURRICULUM.labLessons.find(l => l.id === lessonId)
     || CURRICULUM.theoryLessons.find(l => l.id === lessonId);
   app.activeGrade = item ? (item.grade || 9) : app.activeGrade;
@@ -1058,8 +1093,9 @@ function returnToReadyLab() {
   LabAudio.playGlassClick();
   app.activeWipLessonId = null;
   const cur = CURRICULUM.labLessons.find(l => l.id === app.activeLessonId);
-  if (!cur || (cur.grade || 9) !== app.activeGrade || cur.status !== 'ready') {
-    const firstReady = CURRICULUM.labLessons.find(l => (l.grade || 9) === app.activeGrade && l.status === 'ready');
+  if (!cur || (cur.grade || 9) !== app.activeGrade || (cur.subject || 'chem') !== app.activeSubject || cur.status !== 'ready') {
+    const firstReady = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === app.activeGrade && l.status === 'ready')
+      || CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && l.status === 'ready');
     if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
       switchExperiment(firstReady.id, firstReady.experiments[0].id);
       return;
@@ -1149,6 +1185,8 @@ function switchExperiment(lessonId, expId, triggerEl) {
   }
 
   LabAudio.playGlassClick();
+  clearTimeout(quizAutoOpenTimer);
+  quizAutoOpenTimer = null;
   LabMinigame.close(true);
   if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
   stopSpeechGuide();
@@ -1184,6 +1222,8 @@ function switchExperiment(lessonId, expId, triggerEl) {
 
 function resetExperiment() {
   LabAudio.playGlassClick();
+  clearTimeout(quizAutoOpenTimer);
+  quizAutoOpenTimer = null;
   LabMinigame.close(true);
   if (typeof LabARCamera !== 'undefined') LabARCamera.clearGrab();
   stopAutoDemo();
@@ -1538,6 +1578,7 @@ function toggleKnowledgeSheet(force) {
   const open = typeof force === 'boolean' ? force : isClosed;
   if (open !== !isClosed) LabAudio.playGlassClick();
   if (open) {
+    if (LabMinigame.active) LabMinigame.close(true);
     toggleAchievementSheet(false);
     toggleDockMoreMenu(false);
     toggleChecklistPopover(false);
@@ -1564,21 +1605,39 @@ function renderKnowledgeSheet(viewLessonId) {
   if (lid.startsWith('k6_')) lid = 'k6';
   else if (lid.startsWith('k7_')) lid = 'k7';
   else if (lid.startsWith('k8_')) lid = 'k8';
+  const isPhysView = lid.startsWith('vl');
   const u = app.unlocked;
 
   if (tabsEl) {
-    const lessons = [
-      { id: 'k6', label: 'Khối 6 (3 TN)' },
-      { id: 'k7', label: 'Khối 7 (3 TN)' },
-      { id: 'k8', label: 'Khối 8 (3 TN)' },
-      { id: 'bai23', label: 'Lớp 9 · Bài 23' },
-      { id: 'bai24', label: 'Lớp 9 · Bài 24' },
-      { id: 'bai26', label: 'Lớp 9 · Bài 26' },
-      { id: 'bai27', label: 'Lớp 9 · Bài 27' },
-      { id: 'bai29', label: 'Lớp 9 · Bài 29' }
+    const chemTabs = [
+      { id: 'k6', label: 'Khối 6' },
+      { id: 'k7', label: 'Khối 7' },
+      { id: 'k8', label: 'Khối 8' },
+      { id: 'bai18', label: 'Bài 18' },
+      { id: 'bai19', label: 'Bài 19' },
+      { id: 'bai23', label: 'Bài 23' },
+      { id: 'bai24', label: 'Bài 24' },
+      { id: 'bai26', label: 'Bài 26' },
+      { id: 'bai27', label: 'Bài 27' },
+      { id: 'bai29', label: 'Bài 29' },
+      { id: 'bai30', label: 'Bài 30' },
+      { id: 'bai31', label: 'Bài 31' }
     ];
-    tabsEl.innerHTML = lessons.map(l => `
-      <button role="tab" aria-selected="${lid === l.id}" onclick="switchKnowledgeLesson('${l.id}')" class="seg-btn ${lid === l.id ? 'active' : ''}" style="height:32px;padding:0 12px;font-size:0.8rem;">
+    const physTabs = [
+      { id: 'vl7_b18', label: 'VL7 · B18' },
+      { id: 'vl7_b19', label: 'VL7 · B19' },
+      { id: 'vl8_b22', label: 'VL8 · B22' },
+      { id: 'vl8_b23', label: 'VL8 · B23' },
+      { id: 'vl8_b24', label: 'VL8 · B24' },
+      { id: 'vl9_b11', label: 'VL9 · B11' },
+      { id: 'vl9_b12', label: 'VL9 · B12' }
+    ];
+    const toggleBtn = isPhysView
+      ? `<button onclick="switchKnowledgeLesson('bai26')" class="seg-btn" style="height:32px;padding:0 11px;font-size:0.78rem;color:var(--accent);font-weight:800;">⇄ Hóa học</button>`
+      : `<button onclick="switchKnowledgeLesson('vl7_b18')" class="seg-btn" style="height:32px;padding:0 11px;font-size:0.78rem;color:var(--accent);font-weight:800;">⇄ Vật lí</button>`;
+    const lessons = isPhysView ? physTabs : chemTabs;
+    tabsEl.innerHTML = toggleBtn + lessons.map(l => `
+      <button role="tab" aria-selected="${lid === l.id}" onclick="switchKnowledgeLesson('${l.id}')" class="seg-btn ${lid === l.id ? 'active' : ''}" style="height:32px;padding:0 11px;font-size:0.79rem;">
         ${l.label}
       </button>`).join('');
   }
@@ -1805,14 +1864,103 @@ function renderKnowledgeSheet(viewLessonId) {
         '<strong>Liên hệ giữa Saccharose và Glucose:</strong> Do saccharose có phản ứng thủy phân tạo glucose nên các ứng dụng của glucose và saccharose tương tự nhau.',
         '<strong>Ứng dụng thực tiễn:</strong> Làm gương soi, sản xuất rượu, nước trái cây, thực phẩm, bánh kẹo và pha chế dịch truyền.'
       ]
+    },
+    bai18: {
+      badge: 'SGK KHTN 9 · Hoạt động tr.89',
+      title: 'Bài 18: Tính chất chung của kim loại',
+      count: [u.b18_naCl2, u.b18_feCl2].filter(Boolean).length,
+      total: 2,
+      prep: [
+        '<strong>TN 1 &amp; TN 2 (tr.89):</strong> Bình thu khí chlorine (Cl₂) màu vàng lục, mẩu natri (Na), dây sắt lò xo (Fe), muôi đốt hóa chất, đèn cồn.'
+      ],
+      reactions: [
+        u.b18_naCl2
+          ? rxCard('1. Natri tác dụng với khí chlorine', 'Natri nóng chảy cháy sáng chói trong bình khí Cl₂ tạo khói trắng là tinh thể muối sodium chloride (NaCl).', '2Na + Cl₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2NaCl')
+          : lockedItem('1. Natri (Na) + Khí Cl₂', 'Đun nóng chảy Na trên đèn cồn rồi đưa vào bình khí Cl₂ ở TN 1.'),
+        u.b18_feCl2
+          ? rxCard('2. Sắt tác dụng với khí chlorine', 'Dây sắt nóng đỏ cháy sáng rực trong khí Cl₂ tạo khói màu nâu đỏ là muối iron(III) chloride (FeCl₃).', '2Fe + 3Cl₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2FeCl₃')
+          : lockedItem('2. Sắt (Fe) + Khí Cl₂', 'Đốt nóng đỏ dây sắt lò xo rồi đưa vào bình khí Cl₂ ở TN 2.')
+      ],
+      notes: [
+        '<strong>Tính chất hóa học chung:</strong> Hầu hết kim loại tác dụng với phi kim (như O₂, Cl₂, S) tạo thành oxide hoặc muối.',
+        '<strong>Lưu ý hóa trị sắt:</strong> Sắt tác dụng với khí chlorine tạo muối sắt(III) (FeCl₃), khác với khi tác dụng với HCl tạo muối sắt(II) (FeCl₂).'
+      ]
+    },
+    bai19: {
+      badge: 'SGK KHTN 9 · Hoạt động tr.92–93',
+      title: 'Bài 19: Dãy hoạt động hóa học',
+      count: [u.b19_water, u.b19_acid, u.b19_salt].filter(Boolean).length,
+      total: 3,
+      prep: [
+        '<strong>TN 1–3 (tr.92–93):</strong> Mẩu Na, đinh sắt (Fe), dây đồng (Cu), chậu nước, dung dịch HCl loãng, dung dịch AgNO₃ 2%.'
+      ],
+      reactions: [
+        u.b19_water
+          ? rxCard('1. Phản ứng với nước (Na, Fe, Cu)', 'Na phản ứng mãnh liệt chạy trên mặt nước, tỏa nhiệt và sủi bọt khí H₂; Fe và Cu không phản ứng với nước ở điều kiện thường.', '2Na + 2H₂O → 2NaOH + H₂↑')
+          : lockedItem('1. So sánh Na, Fe, Cu với nước', 'Lần lượt thả Na, Fe, Cu vào nước ở TN 1.'),
+        u.b19_acid
+          ? rxCard('2. Phản ứng với dung dịch acid HCl', 'Sắt tan dần và sủi bọt khí không màu H₂; đồng không phản ứng với dung dịch HCl.', 'Fe + 2HCl → FeCl₂ + H₂↑')
+          : lockedItem('2. So sánh Fe, Cu với HCl', 'Thả đinh Fe và dây Cu vào 2 ống đựng HCl ở TN 2.'),
+        u.b19_salt
+          ? rxCard('3. Phản ứng với dung dịch muối AgNO₃ 2%', 'Lớp bạc (Ag) trắng xám bám trên dây đồng, dung dịch dần chuyển màu xanh lam do tạo muối Cu(NO₃)₂.', 'Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag↓')
+          : lockedItem('3. So sánh Cu với AgNO₃ 2%', 'Nhúng dây đồng lò xo vào ống AgNO₃ 2% ở TN 3.')
+      ],
+      notes: [
+        '<strong>Thứ tự hoạt động hóa học rút ra:</strong> <code>Na &gt; Fe &gt; H &gt; Cu &gt; Ag</code>.',
+        '<strong>Ý nghĩa dãy hoạt động:</strong> Kim loại đứng trước H đẩy được H₂ khỏi acid loãng; kim loại đứng trước (trừ K, Na, Ca...) đẩy được kim loại đứng sau khỏi dung dịch muối.'
+      ]
+    },
+    bai30: {
+      badge: 'SGK KHTN 9 · Hoạt động tr.136',
+      title: 'Bài 30: Tinh bột và cellulose',
+      count: [u.b30_iodine, u.b30_hydrolysis].filter(Boolean).length,
+      total: 2,
+      prep: [
+        '<strong>TN 1 &amp; TN 2 (tr.136):</strong> Hồ tinh bột, dung dịch iodine (I₂), dung dịch HCl 2 M, cốc nước sôi cách thủy, ống nghiệm.'
+      ],
+      reactions: [
+        u.b30_iodine
+          ? rxCard('1. Phản ứng màu với iodine', 'Nhỏ dung dịch iodine vào hồ tinh bột lập tức xuất hiện màu xanh tím đặc trưng — dùng để nhận biết tinh bột.')
+          : lockedItem('1. Hồ tinh bột + Iodine', 'Rót hồ tinh bột và nhỏ dung dịch iodine ở TN 1.'),
+        u.b30_hydrolysis
+          ? rxCard('2. Thủy phân tinh bột trong môi trường acid', 'Đun sôi hồ tinh bột có HCl 2 M làm tinh bột thủy phân thành glucose nên nhỏ iodine không còn hóa xanh tím; ống đối chứng không có acid vẫn hóa xanh tím.', '(C₆H₁₀O₅)ₙ + nH₂O <span class="chem-arrow"><span class="cond">H⁺, t°</span><span>→</span></span> nC₆H₁₂O₆')
+          : lockedItem('2. Thủy phân tinh bột (HCl, t°)', 'Thêm HCl vào ống (1), đun cách thủy 2 ống rồi nhỏ iodine ở TN 2.')
+      ],
+      notes: [
+        '<strong>Đặc điểm chung:</strong> Tinh bột và cellulose đều là polysaccharide có công thức chung <code>(C₆H₁₀O₅)ₙ</code>, đều bị thủy phân tạo thành glucose.',
+        '<strong>Ứng dụng:</strong> Lương thực cung cấp năng lượng (tinh bột), sản xuất giấy, sợi vải, gỗ xây dựng (cellulose).'
+      ]
+    },
+    bai31: {
+      badge: 'SGK KHTN 9 · Hoạt động tr.139',
+      title: 'Bài 31: Protein',
+      count: [u.b31_protein].filter(Boolean).length,
+      total: 1,
+      prep: [
+        '<strong>TN (tr.139):</strong> 3 ống nghiệm đựng dung dịch lòng trắng trứng (albumin), dung dịch HCl 1 M, đèn cồn.'
+      ],
+      reactions: [
+        u.b31_protein
+          ? rxCard('1. Sự đông tụ và đốt cháy protein', 'Ống (1) thêm HCl 1 M và ống (2) hơ nóng nhẹ đều làm lòng trắng trứng đông tụ thành kết tủa trắng đục; ống (3) đun nóng mạnh bị cháy đen và tỏa mùi khét đặc trưng (mùi tóc/lông cháy).')
+          : lockedItem('1. Tính chất của lòng trắng trứng (Protein)', 'Thực hiện đủ cả 3 ống nghiệm lòng trắng trứng ở Bài 31.')
+      ],
+      notes: [
+        '<strong>Nhận biết protein tự nhiên:</strong> Khi đốt cháy tơ tằm, len lông cừu, tóc... có mùi khét đặc trưng giống lông vũ cháy, khác với sợi bông (cellulose) hay sợi nylon.',
+        '<strong>Sự đông tụ:</strong> Protein bị đông tụ dưới tác dụng của nhiệt độ cao, acid, base hoặc muối kim loại nặng.'
+      ]
     }
   }[lid] || (() => {
     const meta = CURRICULUM.labLessons.find(l => l.id === lid) || CURRICULUM.labLessons.find(l => l.id === app.activeLessonId);
     const exps = meta?.experiments || [];
     const doneCnt = exps.filter(e => isExpDoneById(meta.id, e.id)).length;
     const isPhys = (meta?.subject || 'chem') === 'phys';
-    const qInfo = exps[0]?.quizKey ? QUIZ_BANK[exps[0].quizKey] : null;
+    const noteSet = [];
+    exps.forEach(e => {
+      const c = e.quizKey && QUIZ_BANK[e.quizKey]?.conclusion;
+      if (c && !noteSet.includes(c)) noteSet.push(c);
+    });
     return {
+      isPhys,
       badge: `${isPhys ? 'Vật lí' : 'Hóa học'} Lớp ${meta?.grade || 9} · SGK KHTN KNTT`,
       title: meta ? `${meta.code}: ${meta.title}` : 'Sổ kiến thức KHTN',
       count: doneCnt,
@@ -1820,15 +1968,20 @@ function renderKnowledgeSheet(viewLessonId) {
       prep: exps.map((e, idx) => `<strong>${idx + 1}. ${e.shortLabel}:</strong> ${e.fullLabel}`),
       reactions: exps.map((e, idx) => {
         const poe = e.poeKey ? POE_BANK[e.poeKey] : null;
+        const eq = e.quizKey && QUIZ_BANK[e.quizKey]?.conclusion;
         return isExpDoneById(meta.id, e.id)
-          ? rxCard(`${idx + 1}. ${e.shortLabel}`, poe?.observation || qInfo?.conclusion || 'Đã hoàn thành thực hành thí nghiệm.')
+          ? rxCard(`${idx + 1}. ${e.shortLabel}`, poe?.observation || eq || 'Đã hoàn thành thực hành thí nghiệm.')
           : lockedItem(`${idx + 1}. ${e.shortLabel}`, `Hãy thực hành "${e.shortLabel}" để mở khóa kết quả quan sát.`);
       }),
-      notes: [
-        qInfo?.conclusion ? `<strong>Kiến thức trọng tâm:</strong> ${qInfo.conclusion}` : '<strong>Lưu ý:</strong> Phần mềm giúp em chuẩn bị trước và ôn lại hiện tượng sau giờ học thực hành trên lớp.'
-      ]
+      notes: noteSet.length
+        ? noteSet.map(c => `<strong>Kiến thức trọng tâm:</strong> ${c}`)
+        : ['<strong>Lưu ý:</strong> Phần mềm giúp em chuẩn bị trước và ôn lại hiện tượng sau giờ học thực hành trên lớp.']
     };
   })();
+
+  const sec1Title = DATA.isPhys ? '1 · Dụng cụ &amp; Mục tiêu thực hành' : '1 · Dụng cụ &amp; Hóa chất thực hành';
+  const sec2Title = DATA.isPhys ? '2 · Hiện tượng quan sát &amp; Quy luật Vật lí' : '2 · Hiện tượng quan sát &amp; Phương trình hóa học';
+  const sec3Title = DATA.isPhys ? '3 · Kiến thức cốt lõi &amp; Ứng dụng thực tiễn' : '3 · Bản chất cấu tạo, Kỹ thuật &amp; Ứng dụng thực tiễn';
 
   // Clean sequential 1 -> 2 -> 3 vertical flow so mobile & desktop reading order is 100% natural!
   wrap.innerHTML = `
@@ -1844,19 +1997,19 @@ function renderKnowledgeSheet(viewLessonId) {
       </div>
 
       <div class="glass-card kn-card">
-        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">1 · Dụng cụ &amp; Hóa chất thực hành</div>
+        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">${sec1Title}</div>
         <ul class="kn-list">${DATA.prep.map(item => `<li>${item}</li>`).join('')}</ul>
       </div>
 
       <div class="glass-card kn-card">
-        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">2 · Hiện tượng quan sát &amp; Phương trình hóa học</div>
+        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">${sec2Title}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;">
           ${DATA.reactions.join('')}
         </div>
       </div>
 
       <div class="glass-card kn-card">
-        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">3 · Bản chất cấu tạo, Kỹ thuật &amp; Ứng dụng thực tiễn</div>
+        <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">${sec3Title}</div>
         <ul class="kn-list">${DATA.notes.map(item => `<li>${item}</li>`).join('')}</ul>
       </div>
     </div>`;
@@ -1865,6 +2018,7 @@ function renderKnowledgeSheet(viewLessonId) {
 function toggleAchievementSheet(force) {
   const sh = document.getElementById('achievementSheet');
   const bd = document.getElementById('achievementBackdrop');
+  if (!sh || !bd) return;
   const isClosed = !sh.classList.contains('open');
   const open = typeof force === 'boolean' ? force : isClosed;
   if (open !== !isClosed) LabAudio.playGlassClick();
@@ -2095,12 +2249,14 @@ function renderPeriodicModalBody() {
 function checkExperimentSuccess() {
   updateQuizDockBadge();
   const qk = getActiveQuizKey();
+  const lessonMeta = getActiveLessonMeta();
+  const sharedExps = (lessonMeta?.experiments || []).filter(e => e.quizKey === qk);
+  const allSharedDone = sharedExps.length <= 1 || sharedExps.every(e => isExpDoneById(app.activeLessonId, e.id));
+  const isLastShared = sharedExps.length > 1 && sharedExps[sharedExps.length - 1].id === app.activeExp;
 
-  // For Bài 27 (6 modular tests), unlock Quiz button immediately after 1 test,
-  // and auto-open Quiz modal only when finishing Test 6 or all 6 tests so flow isn't interrupted!
-  const shouldAutoOpen = app.activeLessonId === 'bai27'
-    ? (app.activeExp === 't6' || LabBai27.isAllTestsCompleted(app.unlocked))
-    : isCurrentExpCompleted();
+  // For multi-experiment lessons sharing one quiz (Bài 18, 19, 27, 29, 30), unlock the Quiz button
+  // right away, but defer auto-opening until the final experiment or all shared experiments finish!
+  const shouldAutoOpen = isCurrentExpCompleted() && (allSharedDone || isLastShared);
 
   if (isCurrentExpCompleted()) {
     spawnCelebrationBurst(VW * 0.5, VH * 0.36, 26);
@@ -2109,8 +2265,10 @@ function checkExperimentSuccess() {
   if (shouldAutoOpen && !app.quiz.notifiedReady[qk]) {
     app.quiz.notifiedReady[qk] = true;
     showToast('Hoàn thành thí nghiệm! Hãy trả lời bộ câu hỏi tổng kết kiến thức.', 'check');
-    setTimeout(() => {
-      if (!app.quiz.open && !app.incidentLocked && !app.quiz.completed[qk]) {
+    clearTimeout(quizAutoOpenTimer);
+    quizAutoOpenTimer = setTimeout(() => {
+      quizAutoOpenTimer = null;
+      if (!app.quiz.open && !app.incidentLocked && !app.quiz.completed[qk] && getActiveQuizKey() === qk && isCurrentExpCompleted()) {
         openQuizModal(false);
       }
     }, 1150);
@@ -2124,6 +2282,9 @@ function updateQuizDockBadge() {
   if (!btn || !ic || !dot) return;
   const unlocked = isCurrentExpCompleted();
   const qk = getActiveQuizKey();
+  const stateKey = `${unlocked ? 1 : 0}|${app.quiz.completed[qk] ? 1 : 0}`;
+  if (stateKey === lastQuizDockState) return;
+  lastQuizDockState = stateKey;
   btn.classList.toggle('dock-btn-locked', !unlocked);
   btn.classList.toggle('dock-btn-ghost', unlocked);
   btn.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
@@ -2146,11 +2307,15 @@ function openQuizModal(fromButton = false, forceRetake = false) {
     );
     return;
   }
+  const qk = getActiveQuizKey();
+  const bank = QUIZ_BANK[qk];
+  if (!bank || !Array.isArray(bank.questions)) {
+    showToast('Chưa có bộ câu hỏi cho thí nghiệm này.', 'info');
+    return;
+  }
   if (fromButton) LabAudio.playGlassClick();
   closeAllAuxiliaryOverlays();
 
-  const qk = getActiveQuizKey();
-  const bank = QUIZ_BANK[qk];
   const alreadyDone = !!app.quiz.completed[qk] && !forceRetake;
   const savedStat = app.telemetry.quizStats[qk];
   const isResuming = !alreadyDone && !forceRetake && app.quiz.key === qk && app.quiz.index > 0 && app.quiz.index < bank.questions.length;
@@ -2179,6 +2344,7 @@ function closeQuizModal() {
 
 function renderQuizStep(viewingSummaryOnly = false) {
   const bank = QUIZ_BANK[app.quiz.key];
+  if (!bank || !Array.isArray(bank.questions)) return;
   const total = bank.questions.length;
   const idx = app.quiz.index;
   const body = document.getElementById('quizBody');
@@ -2307,19 +2473,41 @@ const REPORT_EXP_SUMMARY = [
   { lesson: 'Lớp 8 · Bài 2', expId: 'tn1', lessonId: 'k8_puhh', poeKey: 'k8_puhh', name: 'Phản ứng hóa học Fe + S', eq: 'Fe + S —(t°)→ FeS', obs: 'Hỗn hợp nóng đỏ tạo chất rắn xám đen FeS không còn bị nam châm hút.' },
   { lesson: 'Lớp 8 · Bài 6', expId: 'tn1', lessonId: 'k8_xuctac', poeKey: 'k8_xuctac', name: 'Xúc tác MnO₂ phân hủy H₂O₂', eq: '2H₂O₂ —(MnO₂)→ 2H₂O + O₂↑', obs: 'Sủi bọt khí O₂ trắng xóa mãnh liệt, làm que đóm tàn đỏ bùng cháy.' },
   { lesson: 'Lớp 8 · Bài 8–9', expId: 'tn1', lessonId: 'k8_acidbase', poeKey: 'k8_acidbase', name: 'Nhận biết Acid (HCl) & Base (NaOH)', eq: 'Đổi màu chất chỉ thị Quỳ tím & Phenolphthalein', obs: 'HCl làm quỳ hóa đỏ; NaOH làm quỳ hóa xanh và Phenolphthalein hóa hồng.' },
+  { lesson: 'Lớp 9 · Bài 18', expId: 'tn1', lessonId: 'bai18', poeKey: 'bai18_tn1', name: 'TN 1: Natri tác dụng khí Chlorine', eq: '2Na + Cl₂ —(t°)→ 2NaCl', obs: 'Na nóng chảy cháy sáng chói tạo khói trắng muối NaCl.' },
+  { lesson: 'Lớp 9 · Bài 18', expId: 'tn2', lessonId: 'bai18', poeKey: 'bai18_tn2', name: 'TN 2: Sắt tác dụng khí Chlorine', eq: '2Fe + 3Cl₂ —(t°)→ 2FeCl₃', obs: 'Dây sắt nóng đỏ cháy sáng tạo khói nâu đỏ muối FeCl₃.' },
+  { lesson: 'Lớp 9 · Bài 19', expId: 'tn1', lessonId: 'bai19', poeKey: 'bai19_tn1', name: 'TN 1: Na, Fe, Cu với nước', eq: '2Na + 2H₂O → 2NaOH + H₂↑', obs: 'Chỉ có Na phản ứng mạnh với nước tạo khí H₂; Fe và Cu không phản ứng.' },
+  { lesson: 'Lớp 9 · Bài 19', expId: 'tn2', lessonId: 'bai19', poeKey: 'bai19_tn2', name: 'TN 2: Fe, Cu với dung dịch HCl', eq: 'Fe + 2HCl → FeCl₂ + H₂↑', obs: 'Sắt tan sủi bọt khí H₂; đồng không phản ứng với HCl (Fe > H > Cu).' },
+  { lesson: 'Lớp 9 · Bài 19', expId: 'tn3', lessonId: 'bai19', poeKey: 'bai19_tn3', name: 'TN 3: Cu với dung dịch AgNO₃ 2%', eq: 'Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag↓', obs: 'Lớp bạc bám trên dây đồng, dung dịch dần hóa xanh lam (Cu > Ag).' },
   { lesson: 'Lớp 9 · Bài 23', expId: 'tn1', lessonId: 'bai23', poeKey: 'bai23_tn1', name: 'TN 1: Đốt cháy Butane (Alkane)', eq: '2C₄H₁₀ + 13O₂ —(t°)→ 8CO₂ + 10H₂O', obs: 'Thành bình mờ hơi nước (H₂O) và nước vôi trong Ca(OH)₂ vẩn đục trắng (CO₂).' },
-  { lesson: 'Bài 24', expId: 'tn1', lessonId: 'bai24', poeKey: 'bai24_tn1', name: 'TN 1: Điều chế & Đốt cháy Ethylene', eq: 'C₂H₄ + 3O₂ —(t°)→ 2CO₂ + 2H₂O', obs: 'Khí ethylene thoát ra ở đầu ống vuốt nhọn cháy với ngọn lửa sáng vàng.' },
-  { lesson: 'Bài 24', expId: 'tn2', lessonId: 'bai24', poeKey: 'bai24_tn2', name: 'TN 2: Ethylene + Nước Bromine', eq: 'C₂H₄ + Br₂ → C₂H₄Br₂', obs: 'Nước bromine màu da cam nhạt màu dần rồi mất màu hoàn toàn.' },
-  { lesson: 'Bài 26', expId: 'tn1', lessonId: 'bai26', poeKey: 'bai26_tn1', name: 'TN 1: Đốt cháy Ethylic alcohol', eq: 'C₂H₅OH + 3O₂ —(t°)→ 2CO₂ + 3H₂O', obs: 'Ngọn lửa xanh lam nhạt, không khói đen, tỏa nhiều nhiệt.' },
-  { lesson: 'Bài 26', expId: 'tn2', lessonId: 'bai26', poeKey: 'bai26_tn2', name: 'TN 2: Ethylic alcohol + Sodium (Na)', eq: '2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑', obs: 'Mẩu Na tan dần, sủi bọt khí H₂ (nổ tiếng "PỐP!" với đóm cháy).' },
-  { lesson: 'Bài 27', expId: 't1',  lessonId: 'bai27', poeKey: 'bai27_t1',  name: 'Phép thử 1: Acetic acid + Quỳ tím', eq: 'CH₃COOH ⇌ CH₃COO⁻ + H⁺', obs: 'Giấy quỳ tím chuyển sang màu đỏ.' },
-  { lesson: 'Bài 27', expId: 't2',  lessonId: 'bai27', poeKey: 'bai27_t2',  name: 'Phép thử 2: Acetic acid + Magnesium', eq: '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑', obs: 'Mảnh Mg tan dần, sủi bọt khí không màu H₂.' },
-  { lesson: 'Bài 27', expId: 't3',  lessonId: 'bai27', poeKey: 'bai27_t3',  name: 'Phép thử 3: Acetic acid + Bột CuO (t°)', eq: '2CH₃COOH + CuO —(t°)→ (CH₃COO)₂Cu + H₂O', obs: 'Bột CuO đen tan tạo dung dịch màu xanh lam.' },
-  { lesson: 'Bài 27', expId: 't4',  lessonId: 'bai27', poeKey: 'bai27_t4',  name: 'Phép thử 4: Trung hòa NaOH + Phenolphthalein', eq: 'CH₃COOH + NaOH → CH₃COONa + H₂O', obs: 'Dung dịch màu hồng nhạt dần rồi mất màu hoàn toàn.' },
-  { lesson: 'Bài 27', expId: 't5',  lessonId: 'bai27', poeKey: 'bai27_t5',  name: 'Phép thử 5: Acetic acid + Đá vôi CaCO₃', eq: '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O', obs: 'Đá vôi tan, sủi bọt khí CO₂ làm đục nước vôi trong Ca(OH)₂.' },
-  { lesson: 'Bài 27', expId: 't6',  lessonId: 'bai27', poeKey: 'bai27_t6',  name: 'Thí nghiệm 6: Phản ứng Ester hóa', eq: 'CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O (H₂SO₄ đặc, t°)', obs: 'Tạo lớp ethyl acetate mùi thơm nổi tách lớp phía trên.' },
-  { lesson: 'Bài 29', expId: 't1',  lessonId: 'bai29', poeKey: 'bai29_t1',  name: 'TN 1: Phản ứng tráng bạc của Glucose', eq: 'Kết luận định tính (SGK tr.132): Glucose + AgNO₃/NH₃ → Bạc kim loại', obs: 'Tạo thành lớp bạc kim loại sáng bóng bám trên thành ống nghiệm.' },
-  { lesson: 'Bài 29', expId: 't2',  lessonId: 'bai29', poeKey: 'bai29_t2',  name: 'TN 2: So sánh Glucose & Saccharose', eq: 'Saccharose không phản ứng trực tiếp với AgNO₃/NH₃', obs: 'Ống Glucose tráng bạc sáng bóng; ống Saccharose vẫn trong suốt.' }
+  { lesson: 'Lớp 9 · Bài 24', expId: 'tn1', lessonId: 'bai24', poeKey: 'bai24_tn1', name: 'TN 1: Điều chế & Đốt cháy Ethylene', eq: 'C₂H₄ + 3O₂ —(t°)→ 2CO₂ + 2H₂O', obs: 'Khí ethylene thoát ra ở đầu ống vuốt nhọn cháy với ngọn lửa sáng vàng.' },
+  { lesson: 'Lớp 9 · Bài 24', expId: 'tn2', lessonId: 'bai24', poeKey: 'bai24_tn2', name: 'TN 2: Ethylene + Nước Bromine', eq: 'C₂H₄ + Br₂ → C₂H₄Br₂', obs: 'Nước bromine màu da cam nhạt màu dần rồi mất màu hoàn toàn.' },
+  { lesson: 'Lớp 9 · Bài 26', expId: 'tn1', lessonId: 'bai26', poeKey: 'bai26_tn1', name: 'TN 1: Đốt cháy Ethylic alcohol', eq: 'C₂H₅OH + 3O₂ —(t°)→ 2CO₂ + 3H₂O', obs: 'Ngọn lửa xanh lam nhạt, không khói đen, tỏa nhiều nhiệt.' },
+  { lesson: 'Lớp 9 · Bài 26', expId: 'tn2', lessonId: 'bai26', poeKey: 'bai26_tn2', name: 'TN 2: Ethylic alcohol + Sodium (Na)', eq: '2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑', obs: 'Mẩu Na tan dần, sủi bọt khí H₂ (nổ tiếng "PỐP!" với đóm cháy).' },
+  { lesson: 'Lớp 9 · Bài 27', expId: 't1',  lessonId: 'bai27', poeKey: 'bai27_t1',  name: 'Phép thử 1: Acetic acid + Quỳ tím', eq: 'CH₃COOH ⇌ CH₃COO⁻ + H⁺', obs: 'Giấy quỳ tím chuyển sang màu đỏ.' },
+  { lesson: 'Lớp 9 · Bài 27', expId: 't2',  lessonId: 'bai27', poeKey: 'bai27_t2',  name: 'Phép thử 2: Acetic acid + Magnesium', eq: '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑', obs: 'Mảnh Mg tan dần, sủi bọt khí không màu H₂.' },
+  { lesson: 'Lớp 9 · Bài 27', expId: 't3',  lessonId: 'bai27', poeKey: 'bai27_t3',  name: 'Phép thử 3: Acetic acid + Bột CuO (t°)', eq: '2CH₃COOH + CuO —(t°)→ (CH₃COO)₂Cu + H₂O', obs: 'Bột CuO đen tan tạo dung dịch màu xanh lam.' },
+  { lesson: 'Lớp 9 · Bài 27', expId: 't4',  lessonId: 'bai27', poeKey: 'bai27_t4',  name: 'Phép thử 4: Trung hòa NaOH + Phenolphthalein', eq: 'CH₃COOH + NaOH → CH₃COONa + H₂O', obs: 'Dung dịch màu hồng nhạt dần rồi mất màu hoàn toàn.' },
+  { lesson: 'Lớp 9 · Bài 27', expId: 't5',  lessonId: 'bai27', poeKey: 'bai27_t5',  name: 'Phép thử 5: Acetic acid + Đá vôi CaCO₃', eq: '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O', obs: 'Đá vôi tan, sủi bọt khí CO₂ làm đục nước vôi trong Ca(OH)₂.' },
+  { lesson: 'Lớp 9 · Bài 27', expId: 't6',  lessonId: 'bai27', poeKey: 'bai27_t6',  name: 'Thí nghiệm 6: Phản ứng Ester hóa', eq: 'CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O (H₂SO₄ đặc, t°)', obs: 'Tạo lớp ethyl acetate mùi thơm nổi tách lớp phía trên.' },
+  { lesson: 'Lớp 9 · Bài 29', expId: 't1',  lessonId: 'bai29', poeKey: 'bai29_t1',  name: 'TN 1: Phản ứng tráng bạc của Glucose', eq: 'Kết luận định tính (SGK tr.132): Glucose + AgNO₃/NH₃ → Bạc kim loại', obs: 'Tạo thành lớp bạc kim loại sáng bóng bám trên thành ống nghiệm.' },
+  { lesson: 'Lớp 9 · Bài 29', expId: 't2',  lessonId: 'bai29', poeKey: 'bai29_t2',  name: 'TN 2: So sánh Glucose & Saccharose', eq: 'Saccharose không phản ứng trực tiếp với AgNO₃/NH₃', obs: 'Ống Glucose tráng bạc sáng bóng; ống Saccharose vẫn trong suốt.' },
+  { lesson: 'Lớp 9 · Bài 30', expId: 'tn1', lessonId: 'bai30', poeKey: 'bai30_tn1', name: 'TN 1: Hồ tinh bột + Iodine', eq: 'Hồ tinh bột + I₂ → Hợp chất màu xanh tím', obs: 'Nhỏ iodine vào hồ tinh bột lập tức chuyển màu xanh tím đặc trưng.' },
+  { lesson: 'Lớp 9 · Bài 30', expId: 'tn2', lessonId: 'bai30', poeKey: 'bai30_tn2', name: 'TN 2: Thủy phân tinh bột (HCl, t°)', eq: '(C₆H₁₀O₅)ₙ + nH₂O —(H⁺, t°)→ nC₆H₁₂O₆', obs: 'Ống có HCl đun sôi không hóa xanh tím với iodine do tinh bột đã thủy phân hết.' },
+  { lesson: 'Lớp 9 · Bài 31', expId: 'tn1', lessonId: 'bai31', poeKey: 'bai31_tn1', name: 'TN: Tính chất của Protein (3 ống)', eq: 'Đông tụ bởi acid/nhiệt & đốt cháy có mùi khét', obs: 'Lòng trắng trứng đông tụ trắng đục với HCl hoặc nhiệt nhẹ; cháy đen có mùi khét khi đun mạnh.' },
+  { lesson: 'Vật lí 7 · Bài 18', expId: 'tn1', lessonId: 'vl7_b18', poeKey: 'vl7_b18_tn1', name: 'Kim nam châm tự do', eq: 'Định hướng Bắc – Nam địa lí', obs: 'Khi cân bằng tự do, kim nam châm luôn chỉ hướng Bắc – Nam.' },
+  { lesson: 'Vật lí 7 · Bài 19', expId: 'tn1', lessonId: 'vl7_b19', poeKey: 'vl7_b19_tn1', name: 'TN 1: Thí nghiệm Oersted', eq: 'Dòng điện sinh ra từ trường', obs: 'Đóng công tắc K làm kim nam châm dưới dây dẫn bị lệch khỏi vị trí ban đầu.' },
+  { lesson: 'Vật lí 7 · Bài 19', expId: 'tn2', lessonId: 'vl7_b19', poeKey: 'vl7_b19_tn2', name: 'TN 2: Từ phổ bằng mạt sắt', eq: 'Hình ảnh trực quan của từ trường', obs: 'Mạt sắt xếp thành các đường cong nối hai cực, dày nhất ở gần hai cực nam châm.' },
+  { lesson: 'Vật lí 7 · Bài 19', expId: 'tn3', lessonId: 'vl7_b19', poeKey: 'vl7_b19_tn3', name: 'TN 3: Đường sức từ & Chiều', eq: 'Ngoài nam châm: ra cực Bắc (N), vào cực Nam (S)', obs: 'Kim nam châm thử định hướng tiếp tuyến theo chiều từ cực N sang cực S.' },
+  { lesson: 'Vật lí 8 · Bài 22', expId: 'tn1', lessonId: 'vl8_b22', poeKey: 'vl8_b22_tn1', name: 'Mạch điện đơn giản', eq: 'Mạch kín + Khóa K đóng → Có dòng điện', obs: 'Nối kín mạch và đóng công tắc K thì bóng đèn phát sáng.' },
+  { lesson: 'Vật lí 8 · Bài 23', expId: 'tn1', lessonId: 'vl8_b23', poeKey: 'vl8_b23_tn1', name: 'TN 1: Tác dụng nhiệt của dòng điện', eq: 'Dòng điện qua dây dẫn tỏa nhiệt (Nicrom)', obs: 'Dây hợp kim nóng đỏ làm cháy đứt mảnh giấy vắt ngang.' },
+  { lesson: 'Vật lí 8 · Bài 23', expId: 'tn2', lessonId: 'vl8_b23', poeKey: 'vl8_b23_tn2', name: 'TN 2: Tác dụng phát sáng (Đèn LED)', eq: 'LED chỉ dẫn điện theo một chiều xác định', obs: 'Đèn LED sáng khi mắc đúng cực và tắt khi đảo ngược cực.' },
+  { lesson: 'Vật lí 8 · Bài 23', expId: 'tn3', lessonId: 'vl8_b23', poeKey: 'vl8_b23_tn3', name: 'TN 3: Tác dụng hóa học (CuSO₄)', eq: 'Điện phân tách đồng (Cu) bám cực âm (–)', obs: 'Đèn sáng và lớp đồng đỏ bám lên thỏi than nối với cực âm.' },
+  { lesson: 'Vật lí 8 · Bài 24', expId: 'tn1', lessonId: 'vl8_b24', poeKey: 'vl8_b24_tn1', name: 'TN 1: Cường độ dòng điện (Ampe kế)', eq: 'I càng lớn → Đèn càng sáng', obs: 'Dịch chuyển con chạy biến trở làm số chỉ ampe kế và độ sáng đèn thay đổi cùng chiều.' },
+  { lesson: 'Vật lí 8 · Bài 24', expId: 'tn2', lessonId: 'vl8_b24', poeKey: 'vl8_b24_tn2', name: 'TN 2: Hiệu điện thế (Vôn kế)', eq: 'U tăng → I tăng → Đèn sáng mạnh hơn', obs: 'Tăng nguồn pin 1,5 V → 3,0 V → 4,5 V làm số chỉ vôn kế, ampe kế và độ sáng tăng.' },
+  { lesson: 'Vật lí 9 · Bài 11', expId: 'tn1', lessonId: 'vl9_b11', poeKey: 'vl9_b11_tn1', name: 'TN 1: Điện trở R₁, R₂, R₃', eq: 'R càng lớn → Cản trở dòng điện càng mạnh', obs: 'Với cùng nguồn điện, thay R tăng dần làm cường độ dòng điện giảm và đèn tối dần.' },
+  { lesson: 'Vật lí 9 · Bài 11', expId: 'tn2', lessonId: 'vl9_b11', poeKey: 'vl9_b11_tn2', name: 'TN 2: Định luật Ohm (Bảng 11.2)', eq: 'I = U / R', obs: 'Cường độ dòng điện I tỉ lệ thuận với hiệu điện thế U (R = U/I = 6 Ω không đổi).' },
+  { lesson: 'Vật lí 9 · Bài 12', expId: 'tn1', lessonId: 'vl9_b12', poeKey: 'vl9_b12_tn1', name: 'TN 1: Đoạn mạch nối tiếp', eq: 'I = I₁ = I₂ ; Rtđ = R₁ + R₂', obs: 'Số chỉ hai ampe kế A₁ và A₂ luôn bằng nhau với mọi cặp điện trở nối tiếp.' },
+  { lesson: 'Vật lí 9 · Bài 12', expId: 'tn2', lessonId: 'vl9_b12', poeKey: 'vl9_b12_tn2', name: 'TN 2: Đoạn mạch song song', eq: 'I = I₁ + I₂ ; 1/Rtđ = 1/R₁ + 1/R₂', obs: 'Cường độ dòng điện mạch chính A = 1,60 A bằng tổng hai mạch rẽ A₁ (0,60 A) + A₂ (1,00 A).' }
 ];
 
 function formatDurationVi(sec) {
@@ -2396,7 +2584,7 @@ function renderReportModalBody() {
       </div>
       <div class="glass-card metric-tile">
         <span class="metric-lbl">Điểm câu hỏi</span>
-        <span class="metric-val" style="color:var(--indigo-text);">${m.quizEarned} / ${m.quizTotal || 15}</span>
+        <span class="metric-val" style="color:var(--indigo-text);">${m.quizTotal > 0 ? `${m.quizEarned} / ${m.quizTotal}` : '0 / 0'}</span>
       </div>
       <div class="glass-card metric-tile">
         <span class="metric-lbl">Thời gian &amp; Mẹo an toàn</span>
@@ -2411,7 +2599,7 @@ function renderReportModalBody() {
             <th>Thí nghiệm</th>
             <th>Trạng thái</th>
             <th>Đoán trước</th>
-            <th>Hiện tượng &amp; Phương trình</th>
+            <th>Hiện tượng &amp; Công thức / Phương trình</th>
           </tr>
         </thead>
         <tbody>
@@ -2481,7 +2669,7 @@ function printLabReport() {
     <div style="padding:8px 10px;border:1px solid #94a3b8;border-radius:6px;margin-bottom:12px;font-size:9.5pt;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
       <span><strong>Thí nghiệm hoàn thành:</strong> ${m.expDone}/${m.expTotal}</span>
       <span><strong>Đoán trước đúng:</strong> ${m.poeCorrect}/${m.poeTotal}</span>
-      <span><strong>Điểm câu hỏi:</strong> ${m.quizEarned}/${m.quizTotal || 15}</span>
+      <span><strong>Điểm câu hỏi:</strong> ${m.quizEarned}/${m.quizTotal}</span>
       <span><strong>Mẹo an toàn đã biết:</strong> ${m.achCount}/${m.achTotal}</span>
     </div>
 
@@ -2491,7 +2679,7 @@ function printLabReport() {
           <th style="width:24%;">Bài &amp; Thí nghiệm</th>
           <th style="width:13%;">Kết quả</th>
           <th style="width:15%;">Đoán trước</th>
-          <th style="width:48%;">Hiện tượng quan sát &amp; Phương trình hóa học</th>
+          <th style="width:48%;">Hiện tượng quan sát &amp; Công thức / Phương trình</th>
         </tr>
       </thead>
       <tbody>
@@ -2503,7 +2691,7 @@ function printLabReport() {
             <td><strong>${row.lesson}</strong><br/>${row.name}</td>
             <td>${done ? 'Hoàn thành' : 'Chưa thực hiện'}</td>
             <td>${poeTxt}</td>
-            <td>${done ? `${row.obs}<br/><strong>PTHH:</strong> ${row.eq}` : '........................................................................'}</td>
+            <td>${done ? `${row.obs}<br/><strong>Kết luận:</strong> ${row.eq}` : '........................................................................'}</td>
           </tr>`;
         }).join('')}
       </tbody>
@@ -2535,7 +2723,7 @@ function exportTelemetryCSV() {
     ['Thoi gian thuc hanh tich luy (giay)', Math.round(app.telemetry.activeSeconds || 0)].map(csvEsc).join(','),
     ['So thi nghiem hoan thanh', `${m.expDone}/${m.expTotal}`].map(csvEsc).join(','),
     ['So du doan POE chinh xac', `${m.poeCorrect}/${m.poeTotal}`].map(csvEsc).join(','),
-    ['Tong diem trac nghiem cao nhat', `${m.quizEarned}/${m.quizTotal || 15}`].map(csvEsc).join(','),
+    ['Tong diem trac nghiem cao nhat', `${m.quizEarned}/${m.quizTotal}`].map(csvEsc).join(','),
     ['So tinh huong an toan & ky thuat da kham pha', `${m.achCount}/${m.achTotal}`].map(csvEsc).join(','),
     ['So canh bao an toan phat sinh', app.telemetry.safetyWarnings || 0].map(csvEsc).join(','),
     ['So luot bam Lam lai', app.telemetry.resetsCount || 0].map(csvEsc).join(','),
@@ -2994,19 +3182,90 @@ function maybeShowExpIntro() {
   openExpIntroModal(false);
 }
 
+function syncStartMenuThemeLabel() {
+  const lbl = document.getElementById('startThemeLabel');
+  if (lbl) lbl.textContent = app.theme === 'dark' ? 'Giao diện tối' : 'Giao diện sáng';
+}
+
+function toggleStartMenuTheme() {
+  setThemeMode(app.theme === 'dark' ? 'light' : 'dark');
+  syncStartMenuThemeLabel();
+}
+
+let startMenuLeaving = false;
+function startLabFromMenu(action = 'continue') {
+  const overlay = document.getElementById('startMenuOverlay');
+  if (!overlay || overlay.classList.contains('hidden') || startMenuLeaving) return;
+  startMenuLeaving = true;
+  LabAudio.init();
+  LabAudio.playGlassClick();
+  if (LabAudio.bgmEnabled) LabAudio.ensureBgmStarted();
+
+  if (action === 'chem' || action === 'phys') {
+    if (app.activeSubject !== action) selectSubject(action);
+  }
+
+  document.body.classList.remove('start-menu-active');
+  overlay.classList.add('is-leaving');
+
+  setTimeout(() => {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('is-leaving');
+    startMenuLeaving = false;
+    scheduleResize();
+    if (action === 'browse') {
+      toggleSidebar(true);
+    } else {
+      maybeShowExpIntro();
+    }
+  }, 520);
+}
+
 function isAnyBlockingModalOpen() {
   return (
     app.quiz.open ||
     app.incidentLocked ||
     LabMinigame.active ||
-    !document.getElementById('expIntroModal')?.classList.contains('hidden') ||
-    !document.getElementById('poeModal')?.classList.contains('hidden') ||
-    !document.getElementById('periodicModal')?.classList.contains('hidden') ||
-    !document.getElementById('reportModal')?.classList.contains('hidden') ||
-    !document.getElementById('musicModal')?.classList.contains('hidden') ||
-    !document.getElementById('arGuideModal')?.classList.contains('hidden') ||
-    !document.getElementById('settingsModal')?.classList.contains('hidden')
+    !getCachedEl('startMenuOverlay')?.classList.contains('hidden') ||
+    !getCachedEl('expIntroModal')?.classList.contains('hidden') ||
+    !getCachedEl('poeModal')?.classList.contains('hidden') ||
+    !getCachedEl('periodicModal')?.classList.contains('hidden') ||
+    !getCachedEl('reportModal')?.classList.contains('hidden') ||
+    !getCachedEl('musicModal')?.classList.contains('hidden') ||
+    !getCachedEl('arGuideModal')?.classList.contains('hidden') ||
+    !getCachedEl('settingsModal')?.classList.contains('hidden')
   );
+}
+
+function isBlockedByStrictGuidedMode(p, pad = 1.0) {
+  if (!app.strictGuidedMode) return false;
+  const mod = getActiveLabModule();
+  const step = mod.getNextStep(app.activeExp, app.unlocked);
+  if (!step || !step.from) return false;
+  const isCapStep = step.text.toLowerCase().includes('nắp');
+  const baseRadius = step.allowRadius || (isCapStep ? 46 : 135);
+  const allowRadius = baseRadius * pad;
+  const dist = Math.hypot(p.x - step.from.x, p.y - step.from.y);
+  if (dist <= allowRadius) return false;
+  const hov = mod.onHover(app.activeExp, p, labHelpers);
+  const isClosingCap = hov && hov.text && hov.text.includes('Chạm đậy');
+  if (hov && hov.grab && !isClosingCap) {
+    LabAudio.playLockBump();
+    if (!app.helpMode) {
+      app.helpMode = true;
+      presentTopBanner('hintPill');
+    }
+    updateHintText(true);
+    const hp = getCachedEl('hintPill');
+    if (hp) {
+      hp.classList.remove('anim-banner-in', 'anim-shake');
+      void hp.offsetWidth;
+      hp.classList.add('anim-shake');
+    }
+    showToast('Hãy làm theo bước hiện tại: ' + step.text, 'warn');
+    return true;
+  }
+  return false;
 }
 
 function onPointerDown(e) {
@@ -3021,40 +3280,13 @@ function onPointerDown(e) {
   if (app.autoDemo.active) stopAutoDemo();
 
   // Enforce step-by-step guided order when Strict Guided Mode is active
-  if (app.strictGuidedMode) {
-    const step = getActiveLabModule().getNextStep(app.activeExp, app.unlocked);
-    if (step && step.from) {
-      const isCapStep = step.text.toLowerCase().includes('nắp');
-      const allowRadius = (isCapStep ? 46 : 135) * pad;
-      const dist = Math.hypot(p.x - step.from.x, p.y - step.from.y);
-      if (dist > allowRadius) {
-        const hov = getActiveLabModule().onHover(app.activeExp, p, labHelpers);
-        const isClosingCap = hov && hov.text && hov.text.includes('Chạm đậy');
-        if (hov && hov.grab && !isClosingCap) {
-          LabAudio.playLockBump();
-          if (!app.helpMode) {
-            app.helpMode = true;
-            presentTopBanner('hintPill');
-          }
-          updateHintText(true);
-          const hp = document.getElementById('hintPill');
-          if (hp) {
-            hp.classList.remove('anim-banner-in', 'anim-shake');
-            void hp.offsetWidth;
-            hp.classList.add('anim-shake');
-          }
-          showToast('Hãy làm theo bước hiện tại: ' + step.text, 'warn');
-          return;
-        }
-      }
-    }
-  }
+  if (isBlockedByStrictGuidedMode(p, pad)) return;
 
   const res = getActiveLabModule().onPointerDown(app.activeExp, p, pad, labHelpers);
   if (res && res.target && res.obj) {
     app.drag.target = res.target;
-    app.drag.offX = res.obj.x - p.x;
-    app.drag.offY = res.obj.y - p.y - (isTouch ? 18 : 0);
+    app.drag.offX = Number.isFinite(res.obj.x) ? res.obj.x - p.x : 0;
+    app.drag.offY = (Number.isFinite(res.obj.y) ? res.obj.y - p.y : 0) - (isTouch ? 18 : 0);
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     canvas.style.cursor = 'grabbing';
   }
@@ -3133,9 +3365,12 @@ function mainLoop(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
 
-  if (!document.hidden && document.getElementById('knowledgePage')?.classList.contains('hidden')) {
+  const knowledgePageEl = getCachedEl('knowledgePage');
+  const knowledgeOpen = !!(knowledgePageEl && !knowledgePageEl.classList.contains('hidden'));
+
+  if (!document.hidden && !knowledgeOpen && !app.activeWipLessonId) {
     app.timeAccum += dt;
-    if (app.timeAccum >= 5) {
+    if (app.timeAccum >= 20) {
       app.telemetry.activeSeconds = (app.telemetry.activeSeconds || 0) + Math.floor(app.timeAccum);
       app.timeAccum %= 1;
       saveLearningProgress();
@@ -3149,9 +3384,8 @@ function mainLoop(now) {
     LabARCamera.tickRender(dt, now);
   }
 
-  // Skip hidden canvas simulation & drawing while full-screen Knowledge Studio covers the viewport
-  const knowledgeOpen = !document.getElementById('knowledgePage')?.classList.contains('hidden');
-  if (knowledgeOpen) {
+  // Skip hidden canvas simulation & drawing while Knowledge Studio, Blueprint view, or background tab hides stage
+  if (document.hidden || knowledgeOpen || app.activeWipLessonId) {
     requestAnimationFrame(mainLoop);
     return;
   }
@@ -3230,25 +3464,7 @@ function bootstrapApp() {
     LabAudio.onBgmTime = (cur, dur) => syncMusicTimeUI(cur, dur);
     updateMiniPlayerUI();
 
-    LabK6.init();
-    LabK7.init();
-    LabK8.init();
-    LabBai23.init();
-    LabBai24.init();
-    LabBai26.init();
-    LabBai27.init();
-    LabBai29.init();
-    LabBai18.init();
-    LabBai19.init();
-    LabBai30.init();
-    LabBai31.init();
-    LabVL7B18.init();
-    LabVL7B19.init();
-    LabVL8B22.init();
-    LabVL8B23.init();
-    LabVL8B24.init();
-    LabVL9B11.init();
-    LabVL9B12.init();
+    initAllLabModules();
 
     renderGradeSwitcher();
     renderTopChrome();
@@ -3273,9 +3489,28 @@ function bootstrapApp() {
     window.addEventListener('orientationchange', scheduleResize, { passive: true });
     document.addEventListener('fullscreenchange', updateFullscreenUI);
 
+    const flushTelemetryNow = () => {
+      if (app.timeAccum >= 1) {
+        app.telemetry.activeSeconds = (app.telemetry.activeSeconds || 0) + Math.floor(app.timeAccum);
+        app.timeAccum %= 1;
+        saveLearningProgress();
+      }
+      if (saveSettingsTimer) {
+        clearTimeout(saveSettingsTimer);
+        saveSettingsTimer = null;
+        saveSettings();
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flushTelemetryNow();
+    });
+    window.addEventListener('pagehide', flushTelemetryNow);
+
     const unlockAudioNow = () => {
-      LabAudio.init();
-      LabAudio.ensureBgmStarted();
+      if (!LabAudio.ctx || LabAudio.ctx.state !== 'running') LabAudio.init();
+      if (LabAudio.bgmEnabled && (!LabAudio.bgmAudio || LabAudio.bgmAudio.paused)) {
+        LabAudio.ensureBgmStarted();
+      }
     };
     document.addEventListener('click', unlockAudioNow, { passive: true });
     document.addEventListener('keydown', unlockAudioNow, { passive: true });
@@ -3299,6 +3534,14 @@ function bootstrapApp() {
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
     window.addEventListener('keydown', (ev) => {
+      const startOverlay = document.getElementById('startMenuOverlay');
+      if (startOverlay && !startOverlay.classList.contains('hidden')) {
+        if (ev.code === 'Enter' || ev.code === 'Space') {
+          ev.preventDefault();
+          startLabFromMenu();
+        }
+        return;
+      }
       if (ev.shiftKey && ev.code === 'KeyK') {
         ev.preventDefault();
         teacherFastTrackCurrentExp();
@@ -3323,8 +3566,13 @@ function bootstrapApp() {
       }
     });
 
+    syncStartMenuThemeLabel();
+    if (document.getElementById('startMenuOverlay') && !document.getElementById('startMenuOverlay').classList.contains('hidden')) {
+      document.body.classList.add('start-menu-active');
+    } else {
+      setTimeout(() => maybeShowExpIntro(), 220);
+    }
     requestAnimationFrame(mainLoop);
-    setTimeout(() => maybeShowExpIntro(), 220);
   } catch (err) {
     console.error('SinHoLab init error:', err);
   }
