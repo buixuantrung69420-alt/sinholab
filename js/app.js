@@ -1452,7 +1452,7 @@ function switchExperiment(lessonId, expId, triggerEl) {
       void triggerEl.offsetWidth;
       triggerEl.classList.add('anim-shake');
     }
-    showToast(`"${lesson?.title || lessonId}" thuộc Học kì 2 (chưa học). Tắt "Khóa bài Học kì 2" trong Cài đặt nếu muốn xem trước!`, 'warn');
+    showToast(`"${lesson?.title || lessonId}" hiện chưa mở trong chương trình học kì này.`, 'warn');
     return;
   }
 
@@ -1800,11 +1800,10 @@ function renderSidebar() {
     wipLessons = gradeLessons.filter(l => l.status !== 'ready');
   }
   const readyLessons = allReadyLessons.filter(l => !isLessonHk2Locked(l.id));
-  const hk2LockedLessons = allReadyLessons.filter(l => isLessonHk2Locked(l.id));
 
   let html = '';
   if (isSearching) {
-    const totalFound = readyLessons.length + hk2LockedLessons.length + wipLessons.length;
+    const totalFound = readyLessons.length + wipLessons.length;
     html += `
       <div class="glass-card" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div style="min-width:0;">
@@ -1895,33 +1894,6 @@ function renderSidebar() {
     });
 
     html += `</div></div>`;
-  }
-
-  // Semester 2 (HK2) lessons temporarily locked according to current curriculum pacing
-  if (hk2LockedLessons.length > 0) {
-    html += `
-      <details class="glass-card" style="padding:12px 13px;" ${isSearching ? 'open' : ''}>
-        <summary style="cursor:pointer;font-size:0.78rem;font-weight:800;color:var(--text-secondary);user-select:none;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span style="display:inline-flex;align-items:center;gap:6px;">${SVG_ICONS.lockSm}<span>Bài Học kì 2 (${hk2LockedLessons.length} bài)</span></span>
-          <span class="badge-pill badge-dev" style="font-size:0.68rem;">Tạm khóa</span>
-        </summary>
-        <div style="font-size:0.73rem;color:var(--text-muted);line-height:1.4;margin-top:8px;">
-          Chưa đến trong chương trình hiện tại (đang ở Học kì 1). Có thể mở khóa trong <strong>Cài đặt → Khóa bài Học kì 2</strong>.
-        </div>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid var(--divider);">
-          ${hk2LockedLessons.map(l => {
-            const subjTag = (l.subject || 'chem') === 'phys' ? 'Vật lí' : 'Hóa học';
-            return `
-              <button type="button" onclick="switchExperiment('${l.id}','${l.experiments?.[0]?.id || 'tn1'}',this)" class="glass-card lesson-wip-row locked-surface" style="opacity:0.86;">
-                <div style="min-width:0;flex:1;text-align:left;">
-                  <div style="font-size:0.7rem;font-weight:800;color:var(--text-muted);">${isSearching ? `${subjTag} · ` : ''}${l.code} · ${l.expCount}</div>
-                  <div style="font-size:0.83rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.title}</div>
-                </div>
-                <span class="badge-pill badge-dev" style="flex-shrink:0;display:inline-flex;align-items:center;gap:4px;">${SVG_ICONS.lockSm}HK2</span>
-              </button>`;
-          }).join('')}
-        </div>
-      </details>`;
   }
 
   // Unfinished / WIP lessons grouped cleanly at the bottom
