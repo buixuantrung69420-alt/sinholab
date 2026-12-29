@@ -316,31 +316,32 @@
 
   <!-- ==================== EXPANDABLE DOCK MORE POPOVER (APPLE CONTROL CENTER STYLE) ==================== -->
   <div id="dockMoreMenu" class="hidden glass-strong squircle dock-more-menu no-print">
+    <div class="cc-section-label">Truy cập nhanh</div>
     <div class="cc-grid-2">
-      <button id="fullscreenMenuBtn" onclick="toggleDockMoreMenu(false); toggleFullscreenPresentation();" class="cc-tile btn-press">
-        <span class="cc-tile-icon" style="background:var(--emerald-soft);color:var(--emerald);">
-          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+      <button id="fullscreenMenuBtn" onclick="toggleDockMoreMenu(false); toggleFullscreenPresentation();" class="cc-tile cc-tile-hero cc-tile-fullscreen btn-press">
+        <span class="cc-tile-icon cc-icon-emerald">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
             <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
             <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
             <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
           </svg>
         </span>
-        <span class="cc-tile-title">Trình chiếu</span>
-        <span id="fullscreenMenuBadge" class="cc-tile-sub">Toàn màn hình</span>
+        <span class="cc-tile-title">Toàn màn hình</span>
+        <span id="fullscreenMenuBadge" class="cc-tile-sub">Phóng to trình chiếu</span>
       </button>
 
-      <button onclick="toggleDockMoreMenu(false); openPeriodicModal();" class="cc-tile btn-press">
-        <span class="cc-tile-icon" style="background:rgba(20,184,166,0.14);color:#0d9488;">
-          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <button onclick="toggleDockMoreMenu(false); openPeriodicModal();" class="cc-tile cc-tile-hero cc-tile-periodic btn-press">
+        <span class="cc-tile-icon cc-icon-teal">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <rect x="3" y="4" width="18" height="16" rx="2"></rect>
             <line x1="3" y1="10" x2="21" y2="10"></line>
             <line x1="9" y1="4" x2="9" y2="20"></line>
             <line x1="15" y1="4" x2="15" y2="20"></line>
           </svg>
         </span>
-        <span class="cc-tile-title">Bảng chất</span>
-        <span class="cc-tile-sub">Tên &amp; Ký hiệu</span>
+        <span class="cc-tile-title">Nguyên tố hóa học</span>
+        <span class="cc-tile-sub">Bảng tuần hoàn</span>
       </button>
     </div>
 
@@ -497,8 +498,8 @@
           </svg>
         </span>
         <div>
-          <div style="font-size:1.04rem;font-weight:800;">Phiếu bài làm thí nghiệm</div>
-          <div style="font-size:0.78rem;color:var(--text-muted);">Xem lại bài đã làm, in phiếu A4 hoặc tải file Excel</div>
+          <div style="font-size:1.04rem;font-weight:800;">Bảng điểm &amp; Phiếu học tập</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Lọc theo bài/lớp, xem trước, in A4 hoặc xuất Excel có định dạng</div>
         </div>
       </div>
       <button onclick="closeReportModal()" class="icon-close-btn btn-press" aria-label="Đóng">

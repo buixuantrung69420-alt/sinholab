@@ -38,99 +38,99 @@ function getCryingCharacterSketchSVG() {
 const EASTER_EGGS = [
   // Bài 26 (9)
   {
-    id: 'lighter_in_fire', lesson: 'Bài 26', isHazard: true,
+    id: 'lighter_in_fire', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn1', isHazard: true,
     title: 'Nguy cơ nổ bật lửa gas',
     hint: 'Bài 26 (TN 1): Đưa bật lửa vào bát cồn đang cháy thì sao?',
     desc: 'Bật lửa gặp nhiệt độ cao sẽ làm khí gas bên trong nóng lên đột ngột và phát nổ rất nguy hiểm. Khi đốt cồn luôn dùng que đóm dài.'
   },
   {
-    id: 'pour_on_fire', lesson: 'Bài 26', isHazard: true,
+    id: 'pour_on_fire', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn1', isHazard: true,
     title: 'Cháy lan ngược vào chai cồn',
     hint: 'Bài 26 (TN 1): Rót thêm cồn khi bát sứ đang bốc cháy...',
     desc: 'Tuyệt đối không rót thêm cồn khi đang có lửa: hơi cồn bốc lên sẽ dẫn ngọn lửa cháy ngược thẳng vào chai cồn!'
   },
   {
-    id: 'crack_thermo', lesson: 'Bài 26', isHazard: true,
+    id: 'crack_thermo', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn1', isHazard: true,
     title: 'Vỡ nhiệt kế do quá nóng',
     hint: 'Bài 26 (TN 1): Nhiệt kế chỉ đo tối đa 100°C, nếu hơ trực tiếp trên lửa?',
     desc: 'Vượt quá 100°C làm chất lỏng bên trong nhiệt kế giãn nở quá mức và làm vỡ ống thủy tinh.'
   },
   {
-    id: 'alcohol_neck_flash', lesson: 'Bài 26', isHazard: true,
+    id: 'alcohol_neck_flash', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn1', isHazard: true,
     title: 'Bắt lửa hơi cồn ở miệng chai',
     hint: 'Bài 26: Chai cồn mở nắp mà đưa lửa lại gần miệng chai...',
     desc: 'Ethylic alcohol dễ bay hơi; hơi cồn thoát ra ở miệng chai đang mở sẽ bắt lửa ngay lập tức. Hãy đậy nắp ngay sau khi rót xong.'
   },
   {
-    id: 'sodium_oil_flare', lesson: 'Bài 26', isHazard: true,
+    id: 'sodium_oil_flare', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn2', isHazard: true,
     title: 'Dầu hỏa ngâm natri bốc cháy',
     hint: 'Bài 26 (TN 2): Lọ natri mở nắp có dầu hỏa — thử đưa lửa lại gần?',
     desc: 'Kim loại natri (Na) được ngâm trong dầu hỏa để tránh hơi ẩm không khí; dầu hỏa rất dễ bốc cháy nếu gặp lửa!'
   },
   {
-    id: 'dry_tube_clink', lesson: 'Bài 26', isHazard: false,
+    id: 'dry_tube_clink', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn2', isHazard: false,
     title: 'Ống nghiệm khô chưa có cồn',
     hint: 'Bài 26 (TN 2): Thả mẩu natri vào ống nghiệm khi chưa rót cồn...',
     desc: 'Chưa có ethylic alcohol tuyệt đối bên trong nên mẩu natri (Na) chỉ nằm yên dưới đáy ống nghiệm khô.'
   },
   {
-    id: 'tube_alcohol_overflow', lesson: 'Bài 26', isHazard: true,
+    id: 'tube_alcohol_overflow', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn2', isHazard: true,
     title: 'Rót quá đầy ống nghiệm',
     hint: 'Bài 26 (TN 2): Dốc chai cồn tuyệt đối quá lâu vào ống nghiệm?',
     desc: 'Chỉ nên lấy đúng khoảng 5 mL theo sách giáo khoa. Rót quá đầy sẽ làm cồn tràn ra mặt bàn rất dễ cháy.'
   },
   {
-    id: 'tube_heated_boil', lesson: 'Bài 26', isHazard: true,
+    id: 'tube_heated_boil', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn2', isHazard: true,
     title: 'Cồn sôi nhanh ở 78,3 °C',
     hint: 'Bài 26 (TN 2): Hơ lửa dưới đáy ống nghiệm đang chứa cồn...',
     desc: 'Ethylic alcohol sôi rất sớm (78,3 °C) nên bốc hơi mạnh ra miệng ống và dễ bắt lửa. Phản ứng với natri không cần đun nóng.'
   },
   {
-    id: 'bench_alcohol_spill', lesson: 'Bài 26', isHazard: true,
+    id: 'bench_alcohol_spill', lesson: 'Bài 26', lessonId: 'bai26', expId: 'tn1', isHazard: true,
     title: 'Tràn cồn ra mặt bàn',
     hint: 'Bài 26: Đổ cồn tràn bát sứ hoặc đổ lệch ra mặt bàn...',
     desc: 'Vũng cồn đổ ra bàn bay hơi rất nhanh và sẽ bùng cháy lan rộng nếu gần nguồn lửa.'
   },
   // Bài 27 (4)
   {
-    id: 'cuo_no_heat', lesson: 'Bài 27', isHazard: false,
+    id: 'cuo_no_heat', lesson: 'Bài 27', lessonId: 'bai27', expId: 't3', isHazard: false,
     title: 'Cần đun nhẹ để CuO tan nhanh',
     hint: 'Bài 27 (Phép thử 3): Cho bột CuO vào acetic acid mà chưa đun nóng...',
     desc: 'Ở nhiệt độ thường, bột CuO phản ứng rất chậm. Khi đun nhẹ trên đèn cồn, bột đen tan dần tạo dung dịch màu xanh lam.'
   },
   {
-    id: 'phenolph_in_acid', lesson: 'Bài 27', isHazard: false,
+    id: 'phenolph_in_acid', lesson: 'Bài 27', lessonId: 'bai27', expId: 't4', isHazard: false,
     title: 'Phenolphthalein cần gặp base NaOH mới hóa hồng',
     hint: 'Bài 27 (Phép thử 4): Nhỏ phenolphthalein khi trong ống chưa có NaOH...',
     desc: 'Phenolphthalein chỉ chuyển sang màu hồng khi gặp dung dịch base (như NaOH), còn khi chưa có NaOH sẽ không đổi màu.'
   },
   {
-    id: 'acid_excess_fizz', lesson: 'Bài 27', isHazard: false,
+    id: 'acid_excess_fizz', lesson: 'Bài 27', lessonId: 'bai27', expId: 't5', isHazard: false,
     title: 'Cách dùng giấm ăn tẩy cặn ấm đun nước',
     hint: 'Bài 27 (Phép thử 5): Hòa tan hết đá vôi CaCO₃ trong acetic acid...',
     desc: 'Giấm ăn có chứa acetic acid nên hòa tan được lớp cặn đá vôi CaCO₃ bám ở đáy và thành ấm đun nước.'
   },
   {
-    id: 'ester_no_h2so4', lesson: 'Bài 27', isHazard: false,
+    id: 'ester_no_h2so4', lesson: 'Bài 27', lessonId: 'bai27', expId: 't6', isHazard: false,
     title: 'Cần vài giọt H₂SO₄ đặc làm xúc tác',
     hint: 'Bài 27 (Mục 6): Đun rượu với acetic acid khi chưa nhỏ H₂SO₄ đặc...',
     desc: 'Phản ứng tạo mùi thơm ester cần vài giọt H₂SO₄ đặc làm xúc tác và đun nóng mới tạo ra mùi thơm rõ rệt.'
   },
   // Bài 29 (3)
   {
-    id: 'silver_no_nh3', lesson: 'Bài 29', isHazard: false,
+    id: 'silver_no_nh3', lesson: 'Bài 29', lessonId: 'bai29', expId: 't1', isHazard: false,
     title: 'Chưa nhỏ đủ NH₃ để kết tủa tan hết',
     hint: 'Bài 29 (TN 1): Cho glucose vào khi chưa nhỏ đủ NH₃ 5%...',
     desc: 'Phải nhỏ từ từ NH₃ 5% và lắc đều đến khi kết tủa tan hoàn toàn thành dung dịch trong suốt rồi mới thêm glucose 10%.'
   },
   {
-    id: 'silver_shake_disturb', lesson: 'Bài 29', isHazard: false,
+    id: 'silver_shake_disturb', lesson: 'Bài 29', lessonId: 'bai29', expId: 't1', isHazard: false,
     title: 'Phải để yên ống nghiệm trong nước nóng',
     hint: 'Bài 29 (TN 1): Nhấc hoặc lắc ống nghiệm khi bạc đang bám lên thành ống...',
     desc: 'Sách giáo khoa lưu ý đặt ống nghiệm vào cốc nước nóng (70–80 °C) và để yên khoảng 5 phút để bạc bám đều thành lớp gương sáng.'
   },
   {
-    id: 'silver_mirror_master', lesson: 'Bài 29', isHazard: false,
+    id: 'silver_mirror_master', lesson: 'Bài 29', lessonId: 'bai29', expId: 't1', isHazard: false,
     title: 'Tráng gương bạc thành công',
     hint: 'Bài 29 (TN 1): Ngâm ống nghiệm trong nước nóng 70–80 °C cho đến khi phủ kín gương bạc...',
     desc: 'Lớp bạc kim loại sáng bóng bám đều lên thành ống nghiệm — đây là cách ứng dụng glucose để tráng gương soi!'

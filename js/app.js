@@ -87,6 +87,13 @@ const app = {
   activeLessonId: 'bai26',
   activeExp: 'tn1',
   knowledgeLessonId: 'bai26',
+  reportState: {
+    tab: 'worksheet',
+    scope: 'done',
+    subject: 'all',
+    grade: 'all',
+    includeAnswers: true
+  },
   notebook: {
     subject: 'chem',
     grade: 'all',
@@ -2688,6 +2695,29 @@ function toggleAchievementSheet(force) {
   }
 }
 
+function jumpFromSafetyCard(eggId) {
+  const egg = EASTER_EGGS.find(e => e.id === eggId);
+  if (!egg || !egg.lessonId) return;
+  const lesson = CURRICULUM.labLessons.find(l => l.id === egg.lessonId && l.status === 'ready');
+  if (!lesson || !lesson.experiments?.length) return;
+
+  const targetExpId = egg.expId || lesson.experiments[0].id;
+  const targetExp = lesson.experiments.find(e => e.id === targetExpId) || lesson.experiments[0];
+  toggleAchievementSheet(false);
+
+  if (isExperimentUnlocked(lesson.id, targetExp.id)) {
+    switchExperiment(lesson.id, targetExp.id);
+    showToast(`Đã chuyển tới ${lesson.code} · ${targetExp.shortLabel}`, 'info');
+  } else {
+    // Redirect to the first unlocked, incomplete prerequisite experiment in the lesson
+    const prereq = lesson.experiments.find(e => isExperimentUnlocked(lesson.id, e.id) && !isExpDoneById(lesson.id, e.id))
+      || lesson.experiments.find(e => isExperimentUnlocked(lesson.id, e.id))
+      || lesson.experiments[0];
+    switchExperiment(lesson.id, prereq.id);
+    showToast(`"${targetExp.shortLabel}" chưa mở khóa — hãy làm "${prereq.shortLabel}" trước để mở khóa nhé!`, 'warn');
+  }
+}
+
 function renderAchievementSheet() {
   const count = EASTER_EGGS.filter(e => app.achievements[e.id]).length;
   const badge = document.getElementById('achDockCount');
@@ -2703,22 +2733,25 @@ function renderAchievementSheet() {
       <div class="banner-icon banner-icon-amber" style="width:44px;height:44px;">${SVG_ICONS.shield}</div>
     </div>
     ${EASTER_EGGS.map(egg => {
+      const targetUnlocked = !egg.lessonId || isExperimentUnlocked(egg.lessonId, egg.expId || 'tn1');
       if (app.achievements[egg.id]) {
-        return `<div class="glass-card" style="padding:13px;border-color:${egg.isHazard ? 'rgba(244,63,94,0.38)' : 'rgba(16,185,129,0.38)'};">
+        return `<button type="button" onclick="jumpFromSafetyCard('${egg.id}')" class="glass-card btn-press" style="width:100%;text-align:left;cursor:pointer;padding:13px;border-color:${egg.isHazard ? 'rgba(244,63,94,0.38)' : 'rgba(16,185,129,0.38)'};">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div style="display:flex;align-items:center;gap:7px;">${egg.isHazard ? SVG_ICONS.warn : SVG_ICONS.check}<span style="font-size:0.9rem;font-weight:800;">${egg.title}</span></div>
+            <div style="display:flex;align-items:center;gap:7px;">${egg.isHazard ? SVG_ICONS.warn : SVG_ICONS.check}<span style="font-size:0.9rem;font-weight:800;color:var(--text-primary);">${egg.title}</span></div>
             <span class="badge-pill ${egg.isHazard ? 'badge-rose' : 'badge-ready'}">${egg.isHazard ? 'An toàn' : 'Kỹ thuật'} · ${egg.lesson}</span>
           </div>
           <p style="margin:6px 0 0;font-size:0.82rem;line-height:1.45;color:var(--text-secondary);">${egg.desc}</p>
-        </div>`;
+          <div style="margin-top:8px;font-size:0.75rem;font-weight:700;color:var(--accent);">${targetUnlocked ? 'Xem lại thí nghiệm →' : 'Làm bước trước để mở khóa →'}</div>
+        </button>`;
       }
-      return `<div onclick="triggerLockedFeedback(this,'Thử thao tác theo gợi ý trong phòng thí nghiệm để kiểm chứng tình huống này!')" class="locked-surface" style="padding:13px;cursor:pointer;">
+      return `<button type="button" onclick="jumpFromSafetyCard('${egg.id}')" class="locked-surface btn-press" style="width:100%;text-align:left;padding:13px;cursor:pointer;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span style="font-size:0.88rem;font-weight:700;opacity:0.82;">Tình huống thực hành · ${egg.lesson}</span>
-          <span class="badge-pill badge-dev">${SVG_ICONS.lockSm} Chưa thử</span>
+          <span style="font-size:0.88rem;font-weight:700;opacity:0.9;color:var(--text-primary);">Tình huống thực hành · ${egg.lesson}</span>
+          <span class="badge-pill ${targetUnlocked ? 'badge-sky' : 'badge-dev'}">${targetUnlocked ? 'Chưa thử' : `${SVG_ICONS.lockSm} Khóa`}</span>
         </div>
-        <p style="margin:6px 0 0;font-size:0.8rem;font-style:italic;opacity:0.78;">Gợi ý: ${egg.hint}</p>
-      </div>`;
+        <p style="margin:6px 0 0;font-size:0.8rem;font-style:italic;opacity:0.82;color:var(--text-secondary);">Gợi ý: ${egg.hint}</p>
+        <div style="margin-top:8px;font-size:0.75rem;font-weight:700;color:${targetUnlocked ? 'var(--accent)' : 'var(--amber-text)'};">${targetUnlocked ? 'Đi tới thí nghiệm →' : 'Đến thí nghiệm đầu để mở khóa →'}</div>
+      </button>`;
     }).join('')}`;
 }
 
@@ -3203,9 +3236,13 @@ const REPORT_EXP_SUMMARY = [
       const qz = e.quizKey && typeof QUIZ_BANK !== 'undefined' ? QUIZ_BANK[e.quizKey] : null;
       REPORT_EXP_SUMMARY.push({
         lesson: `${subj} ${l.grade || 9} · ${l.code}`,
+        code: l.code || l.id,
+        subject: l.subject || 'chem',
+        grade: l.grade || 9,
         expId: e.id,
         lessonId: l.id,
         poeKey: e.poeKey || k,
+        poeQuestion: (poe && poe.question) || '',
         name: e.shortLabel || l.title,
         eq: (qz && qz.conclusion) || (poe && poe.explain) || '',
         obs: (poe && poe.observation) || e.fullLabel || ''
@@ -3255,9 +3292,62 @@ function updateStudentProfileField(field, val) {
   scheduleSaveLearningProgress();
 }
 
+function getFilteredReportRows() {
+  const rs = app.reportState || { scope: 'done', subject: 'all', grade: 'all' };
+  return REPORT_EXP_SUMMARY.filter(row => {
+    if (rs.scope === 'current') return row.lessonId === app.activeLessonId;
+    if (rs.subject !== 'all' && row.subject !== rs.subject) return false;
+    if (rs.grade !== 'all' && Number(row.grade) !== Number(rs.grade)) return false;
+    if (rs.scope === 'done' && !isExpDoneById(row.lessonId, row.expId)) return false;
+    return true;
+  });
+}
+
+function getReportRating(m) {
+  const quizPct = m.quizTotal > 0 ? (m.quizEarned / m.quizTotal) : null;
+  if (m.expDone === 0) return { label: 'Chưa bắt đầu', scoreText: '—' };
+  if (quizPct === null) return { label: 'Đang thực hành', scoreText: 'Chưa làm Quiz' };
+  const s10 = Math.round(quizPct * 100) / 10;
+  const label = s10 >= 9 ? 'Xuất sắc' : (s10 >= 8 ? 'Tốt' : (s10 >= 6.5 ? 'Khá' : (s10 >= 5 ? 'Đạt' : 'Cần ôn thêm')));
+  return { label, scoreText: `${s10.toFixed(1)} / 10` };
+}
+
+function setReportTab(tab) {
+  LabAudio.playGlassClick();
+  app.reportState.tab = tab === 'score' ? 'score' : 'worksheet';
+  renderReportModalBody();
+}
+
+function setReportScope(scope) {
+  LabAudio.playGlassClick();
+  app.reportState.scope = scope;
+  renderReportModalBody();
+}
+
+function setReportSubject(subj) {
+  LabAudio.playGlassClick();
+  app.reportState.subject = subj;
+  renderReportModalBody();
+}
+
+function setReportGrade(grade) {
+  LabAudio.playGlassClick();
+  app.reportState.grade = grade;
+  renderReportModalBody();
+}
+
+function toggleReportIncludeAnswers(checked) {
+  app.reportState.includeAnswers = !!checked;
+  renderReportModalBody();
+}
+
 function openReportModal() {
   LabAudio.playGlassClick();
   closeAllAuxiliaryOverlays();
+  const prog = getCompletedExperimentsCount();
+  if (prog.done === 0 && app.reportState.scope === 'done') {
+    app.reportState.scope = 'current';
+  }
   renderReportModalBody();
   presentModal('reportBackdrop', 'reportModal');
 }
@@ -3269,12 +3359,71 @@ function closeReportModal() {
 function renderReportModalBody() {
   const body = document.getElementById('reportModalBody');
   if (!body) return;
+  const rs = app.reportState;
   const m = getTelemetryMetrics();
+  const rating = getReportRating(m);
+  const rows = getFilteredReportRows();
+  const isScoreTab = rs.tab === 'score';
+
+  const tableHtml = rows.length === 0
+    ? `<div class="rep-empty-box">
+        <div style="font-size:1.5rem;" aria-hidden="true">📭</div>
+        <div><strong>Chưa có thí nghiệm nào khớp bộ lọc.</strong></div>
+        <div style="font-size:0.78rem;">Chuyển sang "Bài hiện tại" hoặc "Tất cả" để xem và in phiếu học tập nhé.</div>
+        <button type="button" onclick="setReportScope('current')" class="secondary-cta btn-press" style="padding:7px 14px;font-size:0.8rem;">Chọn bài đang mở</button>
+      </div>`
+    : `<div class="knowledge-table-wrap" style="max-height:290px;overflow-y:auto;">
+        <table class="knowledge-table">
+          <thead>
+            ${isScoreTab
+              ? `<tr><th>Bài &amp; Thí nghiệm</th><th>Môn / Lớp</th><th>Trạng thái</th><th>Dự đoán POE</th><th>Kết luận / Kiến thức</th></tr>`
+              : `<tr><th>Bài &amp; Thí nghiệm</th><th>Dự đoán POE</th><th>${rs.includeAnswers ? 'Hiện tượng quan sát &amp; Kết luận' : 'Dòng kẻ tự ghi (khi in A4)'}</th></tr>`}
+          </thead>
+          <tbody>
+            ${rows.map(row => {
+              const done = isExpDoneById(row.lessonId, row.expId);
+              const poe = app.telemetry.poe[row.poeKey];
+              const poeTxt = poe ? (poe.correct ? 'Đúng ✓' : 'Đã xem lại') : 'Chưa đoán';
+              const poeCls = poe ? (poe.correct ? 'badge-ready' : 'badge-amber') : 'badge-dev';
+              const subjTxt = row.subject === 'phys' ? 'Vật lí' : 'Hóa học';
+              if (isScoreTab) {
+                return `<tr>
+                  <td style="font-weight:700;color:var(--text-primary);">${row.code}<br/><span style="font-weight:500;font-size:0.79rem;color:var(--text-secondary);">${row.name}</span></td>
+                  <td style="font-size:0.78rem;white-space:nowrap;">${subjTxt} ${row.grade}</td>
+                  <td><span class="badge-pill ${done ? 'badge-ready' : 'badge-dev'}">${done ? 'Hoàn thành' : 'Chưa làm'}</span></td>
+                  <td><span class="badge-pill ${poeCls}">${poeTxt}</span></td>
+                  <td style="font-size:0.79rem;">${row.eq ? row.eq : '<span style="color:var(--text-muted);">—</span>'}</td>
+                </tr>`;
+              }
+              return `<tr>
+                <td style="font-weight:700;color:var(--text-primary);min-width:170px;">${row.lesson}<br/><span style="font-weight:500;font-size:0.79rem;color:var(--text-secondary);">${row.name}</span></td>
+                <td><span class="badge-pill ${poeCls}">${poeTxt}</span></td>
+                <td style="font-size:0.8rem;">
+                  ${rs.includeAnswers && done
+                    ? `<div>${row.obs}</div>${row.eq ? `<div style="font-weight:700;color:var(--text-primary);margin-top:3px;">${row.eq}</div>` : ''}`
+                    : (rs.includeAnswers
+                        ? '<em style="color:var(--text-muted);">Chưa hoàn thành — khi in sẽ để dòng kẻ cho học sinh tự ghi.</em>'
+                        : '<span style="color:var(--text-muted);font-style:italic;">Để trống 3 dòng kẻ (Hiện tượng, Kết luận, Công thức) khi in A4.</span>')}
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
 
   body.innerHTML = `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+    <div class="rep-tabs" role="tablist">
+      <button type="button" onclick="setReportTab('worksheet')" class="rep-tab-btn ${!isScoreTab ? 'is-active' : ''}">📝 Phiếu học tập (In A4)</button>
+      <button type="button" onclick="setReportTab('score')" class="rep-tab-btn ${isScoreTab ? 'is-active' : ''}">📊 Bảng điểm (Xuất Excel)</button>
+    </div>
+
+    <div class="glass-card rep-profile-card">
       <input type="text" value="${escapeHtml(app.telemetry.studentName)}" oninput="updateStudentProfileField('name', this.value)" placeholder="Họ và tên học sinh (in trên phiếu)..." class="lab-text-input" />
-      <input type="text" value="${escapeHtml(app.telemetry.studentClass)}" oninput="updateStudentProfileField('class', this.value)" placeholder="Lớp / Trường THCS (vd: 9A1 - THCS...)" class="lab-text-input" />
+      <input type="text" value="${escapeHtml(app.telemetry.studentClass)}" oninput="updateStudentProfileField('class', this.value)" placeholder="Lớp / Trường THCS (vd: 9A1 - TH&THCS Sìn Hồ)" class="lab-text-input" />
+      <div class="rep-rating-pill">
+        <div class="rep-rating-lbl">Đánh giá Quiz</div>
+        <div class="rep-rating-val">${rating.label} · ${rating.scoreText}</div>
+      </div>
     </div>
 
     <div class="metric-grid-4">
@@ -3291,46 +3440,53 @@ function renderReportModalBody() {
         <span class="metric-val" style="color:var(--indigo-text);">${m.quizTotal > 0 ? `${m.quizEarned} / ${m.quizTotal}` : '0 / 0'}</span>
       </div>
       <div class="glass-card metric-tile">
-        <span class="metric-lbl">Thời gian &amp; Mẹo an toàn</span>
-        <span class="metric-val" style="font-size:1.05rem;">${m.durationText} · ${m.achCount}/${m.achTotal}</span>
+        <span class="metric-lbl">Thời gian &amp; An toàn</span>
+        <span class="metric-val" style="font-size:1.02rem;">${m.durationText} · ${m.achCount}/${m.achTotal}</span>
       </div>
     </div>
 
-    <div class="knowledge-table-wrap" style="max-height:300px;overflow-y:auto;">
-      <table class="knowledge-table">
-        <thead>
-          <tr>
-            <th>Thí nghiệm</th>
-            <th>Trạng thái</th>
-            <th>Đoán trước</th>
-            <th>Hiện tượng &amp; Công thức / Phương trình</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${REPORT_EXP_SUMMARY.map(row => {
-            const done = isExpDoneById(row.lessonId, row.expId);
-            const poe = app.telemetry.poe[row.poeKey];
-            const poeTxt = poe ? (poe.correct ? 'Đoán đúng' : 'Đã xem lại') : 'Chưa đoán';
-            return `<tr>
-              <td style="font-weight:700;color:var(--text-primary);">${row.lesson}<br/><span style="font-weight:500;font-size:0.8rem;color:var(--text-secondary);">${row.name}</span></td>
-              <td><span class="badge-pill ${done ? 'badge-ready' : 'badge-dev'}">${done ? 'Đã xong' : 'Chưa làm'}</span></td>
-              <td><span class="badge-pill ${poe ? (poe.correct ? 'badge-ready' : 'badge-amber') : 'badge-dev'}">${poeTxt}</span></td>
-              <td style="font-size:0.8rem;">${done ? `<div>${row.obs}</div><div style="font-weight:700;color:var(--text-primary);margin-top:2px;">${row.eq}</div>` : '<em style="color:var(--text-muted);">Làm xong thí nghiệm sẽ tự động điền kết quả vào đây.</em>'}</td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>
+    <div class="rep-filter-bar">
+      <div class="rep-filter-groups">
+        <div class="rep-chip-group">
+          <button type="button" onclick="setReportScope('done')" class="rep-chip ${rs.scope === 'done' ? 'is-active' : ''}">Đã làm</button>
+          <button type="button" onclick="setReportScope('current')" class="rep-chip ${rs.scope === 'current' ? 'is-active' : ''}">Bài hiện tại</button>
+          <button type="button" onclick="setReportScope('all')" class="rep-chip ${rs.scope === 'all' ? 'is-active' : ''}">Tất cả</button>
+        </div>
+        <select onchange="setReportSubject(this.value)" class="rep-select" ${rs.scope === 'current' ? 'disabled' : ''} aria-label="Lọc phân môn">
+          <option value="all" ${rs.subject === 'all' ? 'selected' : ''}>Mọi phân môn</option>
+          <option value="chem" ${rs.subject === 'chem' ? 'selected' : ''}>Hóa học</option>
+          <option value="phys" ${rs.subject === 'phys' ? 'selected' : ''}>Vật lí</option>
+        </select>
+        <select onchange="setReportGrade(this.value)" class="rep-select" ${rs.scope === 'current' ? 'disabled' : ''} aria-label="Lọc khối lớp">
+          <option value="all" ${String(rs.grade) === 'all' ? 'selected' : ''}>Mọi lớp</option>
+          <option value="6" ${String(rs.grade) === '6' ? 'selected' : ''}>Lớp 6</option>
+          <option value="7" ${String(rs.grade) === '7' ? 'selected' : ''}>Lớp 7</option>
+          <option value="8" ${String(rs.grade) === '8' ? 'selected' : ''}>Lớp 8</option>
+          <option value="9" ${String(rs.grade) === '9' ? 'selected' : ''}>Lớp 9</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        ${!isScoreTab ? `
+          <label class="rep-toggle-row">
+            <input type="checkbox" ${rs.includeAnswers ? 'checked' : ''} onchange="toggleReportIncludeAnswers(this.checked)" />
+            <span>Điền sẵn đáp án</span>
+          </label>` : ''}
+        <span class="badge-pill badge-sky">${rows.length} thí nghiệm</span>
+      </div>
     </div>
 
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:4px;">
-      <span style="font-size:0.76rem;color:var(--text-muted);">Có thể in trực tiếp ra giấy A4 hoặc tải bảng điểm mở bằng Excel.</span>
-      <div style="display:flex;flex-wrap:wrap;gap:9px;">
-        <button onclick="exportTelemetryCSV()" class="secondary-cta btn-press" style="padding:10px 15px;font-size:0.84rem;">
-          Tải bảng điểm (Excel)
-        </button>
-        <button onclick="printLabReport()" class="primary-cta btn-press" style="padding:10px 18px;font-size:0.84rem;">
-          In phiếu bài làm
-        </button>
+    ${tableHtml}
+
+    <div class="rep-actions-bar">
+      <span style="font-size:0.76rem;color:var(--text-muted);">
+        ${isScoreTab ? 'File Excel (.xls) có sẵn tiêu đề, màu trạng thái & tiếng Việt đầy đủ.' : 'Khổ A4 dọc tự canh lề, không cắt dòng khi in hoặc lưu PDF.'}
+      </span>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        ${isScoreTab
+          ? `<button type="button" onclick="exportTelemetryCSV()" class="secondary-cta btn-press" style="padding:9px 14px;font-size:0.82rem;">Tải bản CSV</button>
+             <button type="button" onclick="exportReportExcel()" class="primary-cta btn-press" style="padding:9px 18px;font-size:0.84rem;">Xuất bảng điểm Excel (.xls)</button>`
+          : `<button type="button" onclick="exportReportExcel()" class="secondary-cta btn-press" style="padding:9px 14px;font-size:0.82rem;">Xuất Excel (.xls)</button>
+             <button type="button" onclick="printLabReport()" class="primary-cta btn-press" style="padding:9px 18px;font-size:0.84rem;">In phiếu học tập (A4)</button>`}
       </div>
     </div>`;
 }
@@ -3347,112 +3503,211 @@ function printLabReport() {
   LabAudio.playGlassClick();
   const sheet = document.getElementById('printWorksheet');
   if (!sheet) return;
+  const rs = app.reportState;
   const m = getTelemetryMetrics();
+  const rating = getReportRating(m);
+  const rows = getFilteredReportRows();
   const nowStr = new Date().toLocaleDateString('vi-VN');
-  const sName = escapeHtml(app.telemetry.studentName || '................................................');
-  const sClass = escapeHtml(app.telemetry.studentClass || '........................');
+  const sName = escapeHtml(app.telemetry.studentName || '......................................................');
+  const sClass = escapeHtml(app.telemetry.studentClass || '............................');
+  const isScore = rs.tab === 'score';
+  const scopeLabel = rs.scope === 'current' ? 'Bài hiện tại' : (rs.scope === 'done' ? 'Các thí nghiệm đã hoàn thành' : 'Toàn bộ theo bộ lọc');
 
   sheet.innerHTML = `
     <div class="pw-header">
       <div>
-        <div style="font-size:10pt;font-weight:700;text-transform:uppercase;">AR LAB – PHÒNG THÍ NGHIỆM KHTN &amp; HÓA HỌC ẢO THCS</div>
-        <div style="font-size:15pt;font-weight:800;margin-top:2px;">PHIẾU BÁO CÁO THỰC HÀNH THÍ NGHIỆM (LỚP 6 – LỚP 9)</div>
-        <div style="font-size:9.5pt;margin-top:2px;">Chương trình GDPT 2018 · Bộ sách Kết nối tri thức với cuộc sống</div>
+        <div style="font-size:9.5pt;font-weight:700;text-transform:uppercase;color:#334155;">AR LAB – PHÒNG THÍ NGHIỆM KHTN ẢO THCS (SÌN HỒ)</div>
+        <div style="font-size:15pt;font-weight:800;margin-top:2px;color:#0f172a;">${isScore ? 'BẢNG ĐIỂM THỰC HÀNH THÍ NGHIỆM' : 'PHIẾU HỌC TẬP &amp; BÁO CÁO THỰC HÀNH'}</div>
+        <div style="font-size:9pt;color:#475569;margin-top:2px;">Phạm vi: ${scopeLabel} · Bộ sách Kết nối tri thức với cuộc sống</div>
       </div>
-      <div style="text-align:right;font-size:9.5pt;">
-        <div><strong>Ngày thực hành:</strong> ${nowStr}</div>
+      <div style="text-align:right;font-size:9.2pt;white-space:nowrap;">
+        <div><strong>Ngày xuất:</strong> ${nowStr}</div>
         <div><strong>Thời lượng:</strong> ${m.durationText}</div>
+        <div><strong>Xếp loại Quiz:</strong> ${rating.label}</div>
       </div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:10px;font-size:10.5pt;">
+    <div class="pw-meta-box">
       <div><strong>Họ và tên học sinh:</strong> ${sName}</div>
       <div><strong>Lớp / Trường:</strong> ${sClass}</div>
     </div>
 
-    <div style="padding:8px 10px;border:1px solid #94a3b8;border-radius:6px;margin-bottom:12px;font-size:9.5pt;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-      <span><strong>Thí nghiệm hoàn thành:</strong> ${m.expDone}/${m.expTotal}</span>
-      <span><strong>Đoán trước đúng:</strong> ${m.poeCorrect}/${m.poeTotal}</span>
-      <span><strong>Điểm câu hỏi:</strong> ${m.quizEarned}/${m.quizTotal}</span>
-      <span><strong>Mẹo an toàn đã biết:</strong> ${m.achCount}/${m.achTotal}</span>
+    <div class="pw-kpi-strip">
+      <div class="pw-kpi-item"><div class="pw-kpi-lbl">Thí nghiệm</div><div class="pw-kpi-val">${m.expDone}/${m.expTotal}</div></div>
+      <div class="pw-kpi-item"><div class="pw-kpi-lbl">Dự đoán POE</div><div class="pw-kpi-val">${m.poeCorrect}/${m.poeTotal}</div></div>
+      <div class="pw-kpi-item"><div class="pw-kpi-lbl">Điểm câu hỏi</div><div class="pw-kpi-val">${m.quizEarned}/${m.quizTotal}</div></div>
+      <div class="pw-kpi-item"><div class="pw-kpi-lbl">Mẹo an toàn</div><div class="pw-kpi-val">${m.achCount}/${m.achTotal}</div></div>
     </div>
 
     <table class="pw-table">
       <thead>
-        <tr>
-          <th style="width:24%;">Bài &amp; Thí nghiệm</th>
-          <th style="width:13%;">Kết quả</th>
-          <th style="width:15%;">Đoán trước</th>
-          <th style="width:48%;">Hiện tượng quan sát &amp; Công thức / Phương trình</th>
-        </tr>
+        ${isScore
+          ? `<tr>
+              <th style="width:6%;">STT</th>
+              <th style="width:28%;">Bài &amp; Thí nghiệm</th>
+              <th style="width:14%;">Trạng thái</th>
+              <th style="width:14%;">Dự đoán POE</th>
+              <th style="width:38%;">Kết luận / Kiến thức trọng tâm</th>
+            </tr>`
+          : `<tr>
+              <th style="width:5%;">STT</th>
+              <th style="width:26%;">Bài &amp; Thí nghiệm</th>
+              <th style="width:14%;">Dự đoán POE</th>
+              <th style="width:55%;">${rs.includeAnswers ? 'Hiện tượng quan sát &amp; Công thức / Kết luận' : 'Ghi chép của học sinh (Hiện tượng &amp; Kết luận)'}</th>
+            </tr>`}
       </thead>
       <tbody>
-        ${REPORT_EXP_SUMMARY.map(row => {
+        ${rows.map((row, idx) => {
           const done = isExpDoneById(row.lessonId, row.expId);
           const poe = app.telemetry.poe[row.poeKey];
           const poeTxt = poe ? (poe.correct ? 'Đoán đúng' : 'Đã xem lại') : '—';
+          if (isScore) {
+            return `<tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td><strong>${row.lesson}</strong><br/>${row.name}</td>
+              <td class="${done ? 'pw-status-ok' : 'pw-status-pending'}">${done ? 'Hoàn thành' : 'Chưa làm'}</td>
+              <td>${poeTxt}</td>
+              <td>${row.eq || '—'}</td>
+            </tr>`;
+          }
+          const linesHtml = '<div class="pw-write-line"></div><div class="pw-write-line"></div><div class="pw-write-line"></div>';
           return `<tr>
+            <td style="text-align:center;">${idx + 1}</td>
             <td><strong>${row.lesson}</strong><br/>${row.name}</td>
-            <td>${done ? 'Hoàn thành' : 'Chưa thực hiện'}</td>
             <td>${poeTxt}</td>
-            <td>${done ? `${row.obs}<br/><strong>Kết luận:</strong> ${row.eq}` : '........................................................................'}</td>
+            <td>${rs.includeAnswers && done ? `<div>${row.obs}</div>${row.eq ? `<div style="margin-top:3px;"><strong>Kết luận:</strong> ${row.eq}</div>` : ''}` : linesHtml}</td>
           </tr>`;
         }).join('')}
       </tbody>
     </table>
 
-    <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:10pt;">
-      <div style="width:56%;border:1px dashed #64748b;padding:8px 10px;min-height:74px;">
-        <strong>Nhận xét của Giáo viên bộ môn:</strong>
+    <div class="pw-sign-row">
+      <div class="pw-comment-box">
+        <strong>Nhận xét &amp; Đánh giá của Giáo viên bộ môn:</strong>
+        <div class="pw-write-line" style="margin-top:8px;"></div>
+        <div class="pw-write-line"></div>
       </div>
-      <div style="width:38%;text-align:center;">
+      <div class="pw-sign-box">
         <div><strong>Học sinh thực hành</strong></div>
-        <div style="font-size:9pt;font-style:italic;">(Ký và ghi rõ họ tên)</div>
+        <div style="font-size:8.8pt;font-style:italic;color:#475569;">(Ký và ghi rõ họ tên)</div>
       </div>
     </div>`;
 
   window.print();
 }
 
-function exportTelemetryCSV() {
+function exportReportExcel() {
   LabAudio.playGlassClick();
   const m = getTelemetryMetrics();
-  const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rating = getReportRating(m);
+  const rows = getFilteredReportRows();
+  const nowStr = new Date().toLocaleDateString('vi-VN');
+  const sName = escapeHtml(app.telemetry.studentName || 'Không ghi tên');
+  const sClass = escapeHtml(app.telemetry.studentClass || 'Không ghi lớp');
 
-  const lines = [
-    ['Chi so Thuc nghiem Su pham AR LAB', 'Gia tri'].map(csvEsc).join(','),
-    ['Ho va ten hoc sinh', app.telemetry.studentName || 'Khong ghi ten'].map(csvEsc).join(','),
-    ['Lop / Truong', app.telemetry.studentClass || 'Khong ghi lop'].map(csvEsc).join(','),
-    ['Thoi diem xuat bao cao', new Date().toISOString()].map(csvEsc).join(','),
-    ['Thoi gian thuc hanh tich luy (giay)', Math.round(app.telemetry.activeSeconds || 0)].map(csvEsc).join(','),
-    ['So thi nghiem hoan thanh', `${m.expDone}/${m.expTotal}`].map(csvEsc).join(','),
-    ['So du doan POE chinh xac', `${m.poeCorrect}/${m.poeTotal}`].map(csvEsc).join(','),
-    ['Tong diem trac nghiem cao nhat', `${m.quizEarned}/${m.quizTotal}`].map(csvEsc).join(','),
-    ['So tinh huong an toan & ky thuat da kham pha', `${m.achCount}/${m.achTotal}`].map(csvEsc).join(','),
-    ['So canh bao an toan phat sinh', app.telemetry.safetyWarnings || 0].map(csvEsc).join(','),
-    ['So luot bam Lam lai', app.telemetry.resetsCount || 0].map(csvEsc).join(','),
-    '',
-    ['Bai hoc', 'Thi nghiem', 'Hoan thanh', 'Du doan POE', 'Phuong trinh hoa hoc'].map(csvEsc).join(',')
-  ];
-
-  REPORT_EXP_SUMMARY.forEach(row => {
+  const html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8" />
+<style>
+  body { font-family: Arial, sans-serif; font-size: 11pt; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #94a3b8; padding: 6px 8px; vertical-align: middle; }
+  .banner { background: #0284c7; color: #ffffff; font-size: 14pt; font-weight: bold; text-align: center; height: 34px; }
+  .sub { background: #e0f2fe; color: #0c4a6e; font-size: 10pt; text-align: center; }
+  .lbl { background: #f1f5f9; font-weight: bold; color: #0f172a; }
+  .hdr { background: #1e293b; color: #ffffff; font-weight: bold; text-align: center; }
+  .ok { background: #dcfce7; color: #065f46; font-weight: bold; text-align: center; }
+  .no { background: #f8fafc; color: #64748b; text-align: center; }
+  .zebra { background: #f8fafc; }
+</style>
+</head>
+<body>
+<table>
+  <tr><td colspan="6" class="banner">AR LAB – BẢNG ĐIỂM THỰC HÀNH KHTN 6–9 (KẾT NỐI TRI THỨC)</td></tr>
+  <tr><td colspan="6" class="sub">Ngày xuất: ${nowStr} &nbsp;|&nbsp; Trường TH&amp;THCS Sìn Hồ</td></tr>
+  <tr><td class="lbl">Họ và tên học sinh</td><td colspan="2">${sName}</td><td class="lbl">Lớp / Trường</td><td colspan="2">${sClass}</td></tr>
+  <tr><td class="lbl">Thí nghiệm hoàn thành</td><td>${m.expDone}/${m.expTotal}</td><td class="lbl">Dự đoán POE đúng</td><td>${m.poeCorrect}/${m.poeTotal}</td><td class="lbl">Điểm câu hỏi</td><td>${m.quizEarned}/${m.quizTotal} (${rating.label})</td></tr>
+  <tr><td class="lbl">Thời gian thực hành</td><td>${m.durationText}</td><td class="lbl">Tình huống an toàn</td><td>${m.achCount}/${m.achTotal}</td><td class="lbl">Lượt làm lại / Cảnh báo</td><td>${app.telemetry.resetsCount || 0} / ${app.telemetry.safetyWarnings || 0}</td></tr>
+  <tr><td colspan="6" style="border:none;height:10px;"></td></tr>
+  <tr>
+    <th class="hdr" style="width:45px;">STT</th>
+    <th class="hdr" style="width:170px;">Bài học</th>
+    <th class="hdr" style="width:210px;">Thí nghiệm</th>
+    <th class="hdr" style="width:110px;">Trạng thái</th>
+    <th class="hdr" style="width:120px;">Dự đoán POE</th>
+    <th class="hdr" style="width:320px;">Kết luận / Công thức</th>
+  </tr>
+  ${rows.map((row, idx) => {
     const done = isExpDoneById(row.lessonId, row.expId);
     const poe = app.telemetry.poe[row.poeKey];
-    const poeTxt = poe ? (poe.correct ? 'Dung' : 'Sai (Da dieu chinh)') : 'Chua du doan';
-    lines.push([row.lesson, row.name, done ? 'Co' : 'Chua', poeTxt, row.eq].map(csvEsc).join(','));
-  });
+    const poeTxt = poe ? (poe.correct ? 'Đoán đúng' : 'Đã xem lại') : 'Chưa đoán';
+    const cls = idx % 2 === 1 ? 'zebra' : '';
+    return `<tr>
+      <td class="${cls}" style="text-align:center;">${idx + 1}</td>
+      <td class="${cls}">${escapeHtml(row.lesson)}</td>
+      <td class="${cls}">${escapeHtml(row.name)}</td>
+      <td class="${done ? 'ok' : 'no'}">${done ? 'Hoàn thành' : 'Chưa làm'}</td>
+      <td class="${cls}" style="text-align:center;">${poeTxt}</td>
+      <td class="${cls}">${escapeHtml(row.eq || '')}</td>
+    </tr>`;
+  }).join('')}
+</table>
+</body>
+</html>`;
 
-  // Prepend UTF-8 BOM so Microsoft Excel on Windows opens Vietnamese text cleanly!
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `AR_LAB_SoLieu_KHKT_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `AR_LAB_BangDiem_${new Date().toISOString().slice(0, 10)}.xls`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Đã tải xuống bảng điểm Excel!', 'check');
+  showToast('Đã xuất bảng điểm Excel (.xls) có định dạng!', 'check');
+}
+
+function exportTelemetryCSV() {
+  LabAudio.playGlassClick();
+  const m = getTelemetryMetrics();
+  const rating = getReportRating(m);
+  const rows = getFilteredReportRows();
+  const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+  const lines = [
+    ['Chỉ số báo cáo AR LAB', 'Giá trị'].map(csvEsc).join(','),
+    ['Họ và tên học sinh', app.telemetry.studentName || 'Không ghi tên'].map(csvEsc).join(','),
+    ['Lớp / Trường', app.telemetry.studentClass || 'Không ghi lớp'].map(csvEsc).join(','),
+    ['Ngày xuất báo cáo', new Date().toLocaleDateString('vi-VN')].map(csvEsc).join(','),
+    ['Thời gian thực hành', m.durationText].map(csvEsc).join(','),
+    ['Số thí nghiệm hoàn thành', `${m.expDone}/${m.expTotal}`].map(csvEsc).join(','),
+    ['Dự đoán POE chính xác', `${m.poeCorrect}/${m.poeTotal}`].map(csvEsc).join(','),
+    ['Điểm câu hỏi (Xếp loại)', `${m.quizEarned}/${m.quizTotal} (${rating.label})`].map(csvEsc).join(','),
+    ['Tình huống an toàn đã biết', `${m.achCount}/${m.achTotal}`].map(csvEsc).join(','),
+    ['Số cảnh báo an toàn', app.telemetry.safetyWarnings || 0].map(csvEsc).join(','),
+    ['Số lượt làm lại', app.telemetry.resetsCount || 0].map(csvEsc).join(','),
+    '',
+    ['STT', 'Bài học', 'Thí nghiệm', 'Trạng thái', 'Dự đoán POE', 'Kết luận / Công thức'].map(csvEsc).join(',')
+  ];
+
+  rows.forEach((row, idx) => {
+    const done = isExpDoneById(row.lessonId, row.expId);
+    const poe = app.telemetry.poe[row.poeKey];
+    const poeTxt = poe ? (poe.correct ? 'Đoán đúng' : 'Đã xem lại') : 'Chưa đoán';
+    lines.push([idx + 1, row.lesson, row.name, done ? 'Hoàn thành' : 'Chưa làm', poeTxt, row.eq].map(csvEsc).join(','));
+  });
+
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `AR_LAB_BangDiem_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Đã tải xuống bảng điểm CSV!', 'check');
 }
 
 // =========================================================================
