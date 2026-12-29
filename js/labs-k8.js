@@ -337,7 +337,7 @@ const LabK8 = {
         spl.y = damp(spl.y, nearMouth && !r.o2Flared ? tu.y - 108 : spl.hy, 5.5, dt);
       }
       if (nearMouth) {
-        if (!spl.flaming) { spl.flaming = true; LabAudio.playIgnite(); }
+        if (!spl.flaming) { spl.flaming = true; LabAudio.playIgnite(); LabAudio.setFlame(true, true); }
         if (!r.o2Flared) {
           spl.flareT = (spl.flareT || 0) + dt;
           if (spl.flareT >= 0.8) {
@@ -346,12 +346,12 @@ const LabK8 = {
           }
         }
       } else {
-        spl.flaming = false;
+        if (spl.flaming) { spl.flaming = false; LabAudio.setFlame(false); }
       }
 
       tu.liquidTop = 'rgba(224,242,254,0.68)';
       tu.liquidBot = tu.hasMno2 ? 'rgba(71,85,105,0.62)' : 'rgba(186,230,253,0.45)';
-      tu.volumeLabel = tu.hasMno2 ? 'Sủi bọt khí O₂ mạnh!' : `Ống H₂O₂ (${tu.ml.toFixed(1)} / 3,0 mL)`;
+      tu.volumeLabel = tu.hasMno2 ? 'Sủi bọt khí O₂ mạnh!' : `Ống H₂O₂ (${fmtMl(tu.ml)} / 3,0 mL)`;
       tu.volumeMode = tu.hasMno2 ? 'success' : (r.poured ? 'success' : 'normal');
       return;
     }
@@ -367,18 +367,29 @@ const LabK8 = {
       }
       if (Math.hypot(lit.x - d.tubeHcl.x, (lit.y + 30) - (d.tubeHcl.y - 85)) < 55) {
         lit.colorState = 'red';
+        lit._baseDwell = 0;
         if (!r.litmusAcid) {
-          r.litmusAcid = true;
-          LabAudio.playDrop();
-          helpers.showToast('Dung dịch Acid (HCl) làm giấy quỳ tím chuyển sang màu ĐỎ!', 'info');
+          lit._acidDwell = (lit._acidDwell || 0) + dt;
+          if (lit._acidDwell >= 0.65) {
+            r.litmusAcid = true;
+            LabAudio.playDrop();
+            helpers.showToast('Dung dịch Acid (HCl) làm giấy quỳ tím chuyển sang màu ĐỎ!', 'info');
+          }
         }
       } else if (Math.hypot(lit.x - d.tubeNaoh.x, (lit.y + 30) - (d.tubeNaoh.y - 85)) < 55) {
         lit.colorState = 'blue';
+        lit._acidDwell = 0;
         if (!r.litmusBase) {
-          r.litmusBase = true;
-          LabAudio.playDrop();
-          helpers.showToast('Dung dịch Base (NaOH) làm giấy quỳ tím chuyển sang màu XANH!', 'info');
+          lit._baseDwell = (lit._baseDwell || 0) + dt;
+          if (lit._baseDwell >= 0.65) {
+            r.litmusBase = true;
+            LabAudio.playDrop();
+            helpers.showToast('Dung dịch Base (NaOH) làm giấy quỳ tím chuyển sang màu XANH!', 'info');
+          }
         }
+      } else {
+        lit._acidDwell = 0;
+        lit._baseDwell = 0;
       }
 
       const overNaohZone = Math.abs(ph.x - d.tubeNaoh.x) < 92 && ph.y < d.tubeNaoh.y - 76 && ph.y > 70;
@@ -497,7 +508,7 @@ const LabK8 = {
       drawBenchSpill(ctx, d.spill);
       if (dragTarget === 'k8_h2o2') drawActiveHalo(ctx, h.x, h.y, 50);
       drawBottlePourEffects(ctx, h, nowMs);
-      drawReagentBottle(ctx, h, { labelMain: 'OXY GIÀ', formula: 'H₂O₂ 5%', subNote: 'Hydrogen peroxide', accent: '#0284c7', liquidColor: 'rgba(224,242,254,0.75)', liquidDeep: 'rgba(186,230,253,0.48)', capColor1: '#0369a1', capColor2: '#38bdf8', capColor3: '#0c4a6e' }, isDark);
+      drawReagentBottle(ctx, h, { labelMain: 'OXY GIÀ', formula: 'H₂O₂ 5%', subNote: 'Dung dịch 5%', accent: '#0284c7', liquidColor: 'rgba(224,242,254,0.75)', liquidDeep: 'rgba(186,230,253,0.48)', capColor1: '#0369a1', capColor2: '#38bdf8', capColor3: '#0c4a6e' }, isDark);
 
       // MnO2 dish & spatula
       drawContactShadow(ctx, dish.x, 422, 38, 6, false);

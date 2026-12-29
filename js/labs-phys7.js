@@ -69,7 +69,10 @@ const LabVL7B18 = {
     const raw = ptrAng + d.dragAngOffset;
     d.angle = ((raw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     d.vel = 0;
-    if (Math.abs(d.angle) > 0.25) d.run.pushed = true;
+    if (Math.abs(d.angle) > 0.25) {
+      d.pushed = true;
+      d.run.pushed = true;
+    }
   },
 
   onPointerUp(target, moved) {

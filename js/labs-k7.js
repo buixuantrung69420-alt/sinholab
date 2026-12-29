@@ -354,7 +354,7 @@ const LabK7 = {
       tu.cloudiness = tu.turbid * 0.92;
       tu.liquidTop = `rgba(${Math.round(226 + tu.turbid * 29)},${Math.round(242 + tu.turbid * 13)},255,${(0.55 + tu.turbid * 0.38).toFixed(2)})`;
       tu.liquidBot = `rgba(255,255,255,${(0.42 + tu.turbid * 0.52).toFixed(2)})`;
-      tu.volumeLabel = tu.done ? 'Vẩn đục trắng CaCO₃' : `Ca(OH)₂ (${tu.ml.toFixed(1)} / 3,0 mL)`;
+      tu.volumeLabel = tu.done ? 'Vẩn đục trắng CaCO₃' : `Ca(OH)₂ (${fmtMl(tu.ml)} / 3,0 mL)`;
       tu.volumeMode = tu.done ? 'success' : (r.limePoured ? 'success' : 'normal');
       return;
     }
@@ -372,22 +372,32 @@ const LabK7 = {
 
     if (inSugar) {
       pr.ledOn = false;
+      pr._saltDwell = 0;
       if (!r.testedSugar) {
-        r.testedSugar = true;
-        LabAudio.playGlassClick();
-        helpers.showToast('Nước đường (liên kết cộng hóa trị): Không có ion tự do → Đèn không sáng!', 'info');
+        pr._sugarDwell = (pr._sugarDwell || 0) + dt;
+        if (pr._sugarDwell >= 0.65) {
+          r.testedSugar = true;
+          LabAudio.playGlassClick();
+          helpers.showToast('Nước đường (liên kết cộng hóa trị): Không có ion tự do → Đèn không sáng!', 'info');
+        }
       }
     } else if (inSalt) {
       pr.ledOn = true;
+      pr._sugarDwell = 0;
       if (!r.testedSalt) {
-        r.testedSalt = true;
-        LabAudio.playQuizChime(true);
-        if (!r.testedSugar) {
-          helpers.showToast('Nước muối NaCl dẫn điện làm đèn LED sáng! Hãy thử tiếp Cốc 1 (Nước đường) để so sánh.', 'info');
+        pr._saltDwell = (pr._saltDwell || 0) + dt;
+        if (pr._saltDwell >= 0.65) {
+          r.testedSalt = true;
+          LabAudio.playQuizChime(true);
+          if (!r.testedSugar) {
+            helpers.showToast('Nước muối NaCl dẫn điện làm đèn LED sáng! Hãy thử tiếp Cốc 1 (Nước đường) để so sánh.', 'info');
+          }
         }
       }
     } else {
       pr.ledOn = false;
+      pr._sugarDwell = 0;
+      pr._saltDwell = 0;
     }
 
     if (r.testedSugar && r.testedSalt && !r.unlocked) {

@@ -54,7 +54,7 @@ const LabBai23 = {
       return { text: 'Chạm vào nắp lọ nước vôi trong Ca(OH)₂ để mở nắp.', from: { x: d.lime.capX, y: d.lime.capY }, to: null };
     }
     if (fl.ml < 4.2) {
-      return { text: `Kéo lọ nước vôi trong lên miệng bình tam giác rót 5,0 mL (hiện có ${fl.ml.toFixed(1)} / 5,0 mL).`, from: { x: d.lime.x, y: d.lime.y }, to: { x: fl.x - 42, y: fl.y - 110 } };
+      return { text: `Kéo lọ nước vôi trong lên miệng bình tam giác rót 5,0 mL (hiện có ${fmtMl(fl.ml)} / 5,0 mL).`, from: { x: d.lime.x, y: d.lime.y }, to: { x: fl.x - 42, y: fl.y - 110 } };
     }
     if (!r.co2Turbid) {
       return { text: 'Kéo lắc nhẹ bình tam giác để khí CO₂ tác dụng với Ca(OH)₂ tạo kết tủa trắng.', from: { x: fl.x, y: fl.y }, to: { x: fl.x + 50, y: fl.y } };
@@ -99,12 +99,12 @@ const LabBai23 = {
       d.lighter.on = !d.lighter.on;
       if (d.lighter.on) { d.lighter.spark = 1; LabAudio.playIgnite(); }
       else LabAudio.playGlassClick();
-    } else if (target === 'b23_flask' && !moved) {
-      if (d.flask.inverted && d.run.waterMist) {
+    } else if (target === 'b23_flask' && d.flask.inverted) {
+      if (d.run.waterMist) {
         d.flask.inverted = false;
         LabAudio.playGlassClick();
         helpers.showToast('Đã quay xuôi bình tam giác!', 'info');
-      } else if (d.flask.inverted && !d.run.waterMist) {
+      } else {
         helpers.showToast('Hãy bật lửa gas và đưa vào dưới miệng bình trước!', 'warn');
       }
     }
@@ -397,7 +397,7 @@ const LabBai23 = {
 
     const status = fl.inverted
       ? (fl.mist >= 0.9 ? 'Đã mờ hơi nước (H₂O) · Chạm để quay xuôi' : 'Bình tam giác úp ngược')
-      : (fl.turbid >= 0.85 ? 'Vẩn đục trắng CaCO₃ (CO₂)' : `Bình tam giác (${fl.ml.toFixed(1)} / 5 mL)`);
+      : (fl.turbid >= 0.85 ? 'Vẩn đục trắng CaCO₃ (CO₂)' : `Bình tam giác (${fmtMl(fl.ml)} / 5,0 mL)`);
     drawReadoutPill(ctx, fl.x, 448, status, fl.turbid >= 0.85 ? 'success' : (fl.mist >= 0.9 ? 'hot' : 'normal'), isDark, 150);
   }
 };

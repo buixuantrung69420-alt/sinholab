@@ -148,7 +148,7 @@ const LabBai27 = {
     }
     if (expId === 't2') {
       if (!d.bottle.capOpen && d.tube.ml < 1.75) return { text: 'Chạm nắp lọ CH₃COOH 10% để mở nắp.', from: { x: d.bottle.capX, y: d.bottle.capY }, to: null };
-      if (d.tube.ml < 1.75) return { text: `Kéo lọ CH₃COOH 10% lên miệng ống nghiệm rót tới vạch 2,0 mL (hiện có ${d.tube.ml.toFixed(1)} / 2,0 mL).`, from: { x: d.bottle.x, y: d.bottle.y }, to: { x: d.tube.x - 45, y: d.tube.y - 150 } };
+      if (d.tube.ml < 1.75) return { text: `Kéo lọ CH₃COOH 10% lên miệng ống nghiệm rót tới vạch 2,0 mL (hiện có ${fmtMl(d.tube.ml)} / 2,0 mL).`, from: { x: d.bottle.x, y: d.bottle.y }, to: { x: d.tube.x - 45, y: d.tube.y - 150 } };
       if (!d.forceps.holding && !d.tube.mgIn) return { text: 'Kéo panh kẹp lại đĩa Mg để gắp một mảnh kim loại Mg.', from: { x: d.forceps.x, y: d.forceps.y }, to: { x: d.mgDish.x + 48, y: d.mgDish.y } };
       if (d.forceps.holding) return { text: 'Kéo panh đang kẹp mảnh Mg lên miệng ống nghiệm rồi thả ra.', from: { x: d.forceps.x, y: d.forceps.y }, to: { x: d.tube.x + 48, y: d.tube.y - 110 } };
       return { text: 'Mảnh Mg tan dần và có bọt khí H₂! Chuyển sang Phép thử 3 (+ CuO).', from: null, to: null };
@@ -157,14 +157,14 @@ const LabBai27 = {
       if (!d.spatula.hasCuO && !d.tube.cuoIn) return { text: 'Kéo thìa thủy tinh chạm vào đĩa bột CuO màu đen để lấy 1/3 thìa bột.', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.cuoDish.x + 48, y: d.cuoDish.y } };
       if (d.spatula.hasCuO) return { text: 'Kéo thìa bột CuO lên miệng ống nghiệm rồi thả vào đáy ống.', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.tube.x + 46, y: d.tube.y - 112 } };
       if (!d.bottle.capOpen && d.tube.ml < 1.75) return { text: 'Chạm nắp lọ CH₃COOH 10% để mở nắp.', from: { x: d.bottle.capX, y: d.bottle.capY }, to: null };
-      if (d.tube.ml < 1.75) return { text: `Kéo lọ CH₃COOH 10% lên miệng ống nghiệm rót tới vạch 2,0 mL (hiện có ${d.tube.ml.toFixed(1)} / 2,0 mL).`, from: { x: d.bottle.x, y: d.bottle.y }, to: { x: d.tube.x - 48, y: d.tube.y - 150 } };
+      if (d.tube.ml < 1.75) return { text: `Kéo lọ CH₃COOH 10% lên miệng ống nghiệm rót tới vạch 2,0 mL (hiện có ${fmtMl(d.tube.ml)} / 2,0 mL).`, from: { x: d.bottle.x, y: d.bottle.y }, to: { x: d.tube.x - 48, y: d.tube.y - 150 } };
       if (!d.lamp.on && !r.blueDone) return { text: 'Chạm vào đèn cồn để bật lửa trước khi đun nhẹ.', from: { x: d.lamp.x, y: d.lamp.y }, to: null };
       if (!r.blueDone) return { text: 'Kéo đèn cồn đang cháy lại gần đáy ống nghiệm để đun nhẹ.', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.tube.x, y: d.tube.y + 135 } };
       return { text: 'Bột CuO đen tan dần tạo dung dịch màu xanh! Sang Phép thử 4 (+ NaOH).', from: null, to: null };
     }
     if (expId === 't4') {
       if (!d.naoh.capOpen && d.tube.naohMl < 0.85) return { text: 'Chạm nắp lọ NaOH 10% để mở nắp.', from: { x: d.naoh.capX, y: d.naoh.capY }, to: null };
-      if (d.tube.naohMl < 0.85) return { text: `Kéo lọ NaOH 10% lên miệng ống nghiệm rót tới vạch 1,0 mL (hiện có ${d.tube.naohMl.toFixed(1)} / 1,0 mL).`, from: { x: d.naoh.x, y: d.naoh.y }, to: { x: d.tube.x - 48, y: d.tube.y - 150 } };
+      if (d.tube.naohMl < 0.85) return { text: `Kéo lọ NaOH 10% lên miệng ống nghiệm rót tới vạch 1,0 mL (hiện có ${fmtMl(d.tube.naohMl)} / 1,0 mL).`, from: { x: d.naoh.x, y: d.naoh.y }, to: { x: d.tube.x - 48, y: d.tube.y - 150 } };
       if (!d.pheno.capOpen && !d.tube.hasPheno) return { text: 'Chạm nắp lọ Phenolphthalein để mở nắp.', from: { x: d.pheno.capX, y: d.pheno.capY }, to: null };
       if (!d.tube.hasPheno) return { text: 'Kéo lọ Phenolphthalein lên miệng ống nghiệm nhỏ vài giọt để dung dịch hóa hồng.', from: { x: d.pheno.x, y: d.pheno.y }, to: { x: d.tube.x - 42, y: d.tube.y - 148 } };
       if (!d.acid.capOpen && d.pipette.fill < 0.1 && !r.neutralized) return { text: 'Chạm nắp lọ CH₃COOH 10% bên phải để mở nắp.', from: { x: d.acid.capX, y: d.acid.capY }, to: null };
@@ -176,15 +176,15 @@ const LabBai27 = {
       if (!d.forceps.holding && !d.tube.stoneIn) return { text: 'Kéo panh kẹp lại đĩa đá vôi để gắp mẫu CaCO₃.', from: { x: d.forceps.x, y: d.forceps.y }, to: { x: d.stoneDish.x + 48, y: d.stoneDish.y } };
       if (d.forceps.holding) return { text: 'Kéo panh kẹp đá vôi lên miệng ống nghiệm rồi thả vào.', from: { x: d.forceps.x, y: d.forceps.y }, to: { x: d.tube.x + 48, y: d.tube.y - 110 } };
       if (!d.bottle.capOpen && d.tube.ml < 1.75) return { text: 'Chạm nắp lọ CH₃COOH 10% để mở nắp.', from: { x: d.bottle.capX, y: d.bottle.capY }, to: null };
-      if (d.tube.ml < 1.75) return { text: `Kéo lọ CH₃COOH 10% lên miệng ống nghiệm rót tới vạch 2,0 mL (hiện có ${d.tube.ml.toFixed(1)} / 2,0 mL).`, from: { x: d.bottle.x, y: d.bottle.y }, to: { x: d.tube.x - 48, y: d.tube.y - 150 } };
+      if (d.tube.ml < 1.75) return { text: `Kéo lọ CH₃COOH 10% lên miệng ống nghiệm rót tới vạch 2,0 mL (hiện có ${fmtMl(d.tube.ml)} / 2,0 mL).`, from: { x: d.bottle.x, y: d.bottle.y }, to: { x: d.tube.x - 48, y: d.tube.y - 150 } };
       if (!r.co2Tested) return { text: 'Kéo đũa thủy tinh có giọt nước vôi trong Ca(OH)₂ lên miệng ống để thử khí CO₂!', from: { x: d.limeRod.x, y: d.limeRod.y }, to: { x: d.tube.x + 54, y: d.tube.y - 102 } };
       return { text: 'Giọt nước vôi trong hóa đục trắng chứng tỏ có khí CO₂! Sang mục 6. Tạo mùi Ester.', from: null, to: null };
     }
     // t6: Esterification
     if (!d.alcohol.capOpen && d.tube.alcMl < 1.3) return { text: 'Chạm nắp xanh lọ Cồn (C₂H₅OH) để mở nắp.', from: { x: d.alcohol.capX, y: d.alcohol.capY }, to: null };
-    if (d.tube.alcMl < 1.3) return { text: `Kéo lọ Cồn lên miệng ống nghiệm rót 1,5 mL (hiện có ${d.tube.alcMl.toFixed(1)} / 1,5 mL).`, from: { x: d.alcohol.x, y: d.alcohol.y }, to: { x: d.tube.x - 48, y: d.tube.y - 148 } };
+    if (d.tube.alcMl < 1.3) return { text: `Kéo lọ Cồn lên miệng ống nghiệm rót 1,5 mL (hiện có ${fmtMl(d.tube.alcMl)} / 1,5 mL).`, from: { x: d.alcohol.x, y: d.alcohol.y }, to: { x: d.tube.x - 48, y: d.tube.y - 148 } };
     if (!d.acid.capOpen && d.tube.acidMl < 1.3) return { text: 'Chạm nắp lọ Acetic acid (CH₃COOH) để mở nắp.', from: { x: d.acid.capX, y: d.acid.capY }, to: null };
-    if (d.tube.acidMl < 1.3) return { text: `Kéo lọ Acetic acid lên miệng ống nghiệm rót thêm 1,5 mL (hiện có ${d.tube.acidMl.toFixed(1)} / 1,5 mL).`, from: { x: d.acid.x, y: d.acid.y }, to: { x: d.tube.x - 48, y: d.tube.y - 148 } };
+    if (d.tube.acidMl < 1.3) return { text: `Kéo lọ Acetic acid lên miệng ống nghiệm rót thêm 1,5 mL (hiện có ${fmtMl(d.tube.acidMl)} / 1,5 mL).`, from: { x: d.acid.x, y: d.acid.y }, to: { x: d.tube.x - 48, y: d.tube.y - 148 } };
     if (!d.h2so4.capOpen && d.tube.h2so4Drops < 3) return { text: 'Chạm nắp đỏ lọ H₂SO₄ đặc để mở nắp.', from: { x: d.h2so4.capX, y: d.h2so4.capY }, to: null };
     if (d.tube.h2so4Drops < 3) return { text: 'Kéo lọ H₂SO₄ đặc lên miệng ống nghiệm nhỏ từ từ vài giọt làm xúc tác.', from: { x: d.h2so4.x, y: d.h2so4.y }, to: { x: d.tube.x - 42, y: d.tube.y - 145 } };
     if (!d.lamp.on && !r.esterFormed) return { text: 'Chạm vào đèn cồn để châm lửa.', from: { x: d.lamp.x, y: d.lamp.y }, to: null };
@@ -803,7 +803,7 @@ const LabBai27 = {
             actionLabel: 'NHỎ CHUẨN ĐỘ',
             hitText: 'Màu hồng đang nhạt dần!',
             needed: 4,
-            initialHits: Math.round((1 - tu.pinkLevel) * 4),
+            initialHits: Math.min(3, Math.floor((1 - tu.pinkLevel) * 4)),
             speed: 0.94,
             zoneWidth: 0.28,
             getColor: () => {
@@ -853,13 +853,13 @@ const LabBai27 = {
         tu.targetMl = 1.0;
         tu.targetTag = '1 mL NaOH';
         const ok = tu.naohMl >= 0.85 && tu.naohMl <= 1.35;
-        tu.volumeLabel = `NaOH: ${tu.naohMl.toFixed(1)} / 1,0 mL${ok ? ' ✓' : ''}`;
+        tu.volumeLabel = `NaOH: ${fmtMl(tu.naohMl)} / 1,0 mL${ok ? ' ✓' : ''}`;
         tu.volumeMode = ok ? 'success' : (tu.naohMl > 1.35 ? 'warn' : 'normal');
       } else {
         tu.targetMl = 0;
         tu.volumeLabel = tu.neutralized
-          ? `Đã mất màu (${tu.ml.toFixed(1)} mL) ✓`
-          : `Acid nhỏ vào: ${tu.acidMl.toFixed(1)} mL`;
+          ? `Đã mất màu (${fmtMl(tu.ml)} mL) ✓`
+          : `Acid nhỏ vào: ${fmtMl(tu.acidMl)} mL`;
         tu.volumeMode = tu.neutralized ? 'success' : 'normal';
       }
       LabAudio.setFizz(false); LabAudio.setFlame(false);
@@ -918,6 +918,7 @@ const LabBai27 = {
         const botY = tu.y + 80;
         if (tu.solid.y < botY) tu.solid.y = Math.min(botY, tu.solid.y + dt * 190);
         else if (tu.ml >= 0.8 && !tu.done) {
+          d.run.poured = true;
           tu.reacting = true;
           LabAudio.setFizz(true, true);
           tu.solid.amount = Math.max(0, tu.solid.amount - dt * 0.022);
@@ -998,12 +999,12 @@ const LabBai27 = {
     if (tu.alcMl < 1.3) {
       tu.targetMl = Number((tu.acidMl + 1.5).toFixed(1));
       tu.targetTag = tu.acidMl > 0.1 ? '+1,5 mL Cồn' : '1,5 mL Cồn';
-      tu.volumeLabel = `Cồn: ${tu.alcMl.toFixed(1)} / 1,5 mL`;
+      tu.volumeLabel = `Cồn: ${fmtMl(tu.alcMl)} / 1,5 mL`;
       tu.volumeMode = 'normal';
     } else if (tu.acidMl < 1.3) {
       tu.targetMl = Number((tu.alcMl + 1.5).toFixed(1));
       tu.targetTag = '+1,5 mL Acid';
-      tu.volumeLabel = `Acid: ${tu.acidMl.toFixed(1)} / 1,5 mL`;
+      tu.volumeLabel = `Acid: ${fmtMl(tu.acidMl)} / 1,5 mL`;
       tu.volumeMode = 'normal';
     } else if (tu.h2so4Drops < 3) {
       tu.targetMl = 0;
@@ -1011,7 +1012,7 @@ const LabBai27 = {
       tu.volumeMode = 'warn';
     } else {
       tu.targetMl = 0;
-      tu.volumeLabel = `Đủ hóa chất (${tu.ml.toFixed(1)} mL) ✓`;
+      tu.volumeLabel = `Đủ hóa chất (${fmtMl(tu.ml)} mL) ✓`;
       tu.volumeMode = 'success';
     }
 
@@ -1033,7 +1034,7 @@ const LabBai27 = {
       h2.angle = damp(h2.angle, 0, 5.8, dt);
       if (overH2 && !h2.capOpen && dragTarget === 'b27_6_h2so4' && helpers.canEaster()) {
         helpers.setEasterCooldown(1.8);
-        helpers.showToast('Chạm nắp vàng lọ H₂SO₄ đặc để mở nắp trước khi nhỏ!', 'warn');
+        helpers.showToast('Chạm nắp đỏ lọ H₂SO₄ đặc để mở nắp trước khi nhỏ!', 'warn');
       }
     }
 

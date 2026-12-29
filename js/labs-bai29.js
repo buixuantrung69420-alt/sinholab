@@ -77,9 +77,9 @@ const LabBai29 = {
     if (expId === 't2') {
       const d = this.s.t2, r = d.run;
       if (!d.glucose.capOpen && d.tube1.addedMl < 0.85) return { text: 'Chạm nắp lọ Glucose 10% để mở nắp.', from: { x: d.glucose.capX, y: d.glucose.capY }, to: null };
-      if (d.tube1.addedMl < 0.85) return { text: `Kéo lọ Glucose 10% lên miệng Ống 1 rót thêm 1,0 mL (hiện thêm ${d.tube1.addedMl.toFixed(1)} / 1,0 mL).`, from: { x: d.glucose.x, y: d.glucose.y }, to: { x: d.tube1.x - 42, y: d.tube1.y - 148 } };
+      if (d.tube1.addedMl < 0.85) return { text: `Kéo lọ Glucose 10% lên miệng Ống 1 rót thêm 1,0 mL (hiện thêm ${fmtMl(d.tube1.addedMl)} / 1,0 mL).`, from: { x: d.glucose.x, y: d.glucose.y }, to: { x: d.tube1.x - 42, y: d.tube1.y - 148 } };
       if (!d.saccharose.capOpen && d.tube2.addedMl < 0.85) return { text: 'Chạm nắp tím lọ Saccharose 10% để mở nắp.', from: { x: d.saccharose.capX, y: d.saccharose.capY }, to: null };
-      if (d.tube2.addedMl < 0.85) return { text: `Kéo lọ Saccharose 10% lên miệng Ống 2 rót thêm 1,0 mL (hiện thêm ${d.tube2.addedMl.toFixed(1)} / 1,0 mL).`, from: { x: d.saccharose.x, y: d.saccharose.y }, to: { x: d.tube2.x - 42, y: d.tube2.y - 148 } };
+      if (d.tube2.addedMl < 0.85) return { text: `Kéo lọ Saccharose 10% lên miệng Ống 2 rót thêm 1,0 mL (hiện thêm ${fmtMl(d.tube2.addedMl)} / 1,0 mL).`, from: { x: d.saccharose.x, y: d.saccharose.y }, to: { x: d.tube2.x - 42, y: d.tube2.y - 148 } };
       if (!d.tube1.inBath) return { text: 'Kéo Ống 1 (Glucose) đặt vào cốc nước nóng 76 °C.', from: { x: d.tube1.x, y: d.tube1.y }, to: { x: d.beaker.x - 22, y: d.beaker.y - 30 } };
       if (!d.tube2.inBath) return { text: 'Kéo tiếp Ống 2 (Saccharose) đặt cạnh Ống 1 trong cốc nước nóng để đối chứng.', from: { x: d.tube2.x, y: d.tube2.y }, to: { x: d.beaker.x + 22, y: d.beaker.y - 30 } };
       if (!r.compared) return { text: 'Đang đun cách thủy đồng thời... Quan sát sự khác biệt rõ rệt giữa Ống 1 (Glucose) và Ống 2 (Saccharose)!', from: null, to: null };
@@ -88,7 +88,7 @@ const LabBai29 = {
 
     const d = this.s.t1, tu = d.tube, r = d.run;
     if (!d.agno3.capOpen && tu.agno3Ml < 0.85) return { text: 'Chạm vào nắp lọ nâu AgNO₃ 1% để mở nắp.', from: { x: d.agno3.capX, y: d.agno3.capY }, to: null };
-    if (tu.agno3Ml < 0.85) return { text: `Kéo lọ AgNO₃ 1% lên miệng ống nghiệm rót khoảng 1,0 mL (hiện có ${tu.agno3Ml.toFixed(1)} / 1,0 mL).`, from: { x: d.agno3.x, y: d.agno3.y }, to: { x: tu.x - 46, y: tu.y - 148 } };
+    if (tu.agno3Ml < 0.85) return { text: `Kéo lọ AgNO₃ 1% lên miệng ống nghiệm rót khoảng 1,0 mL (hiện có ${fmtMl(tu.agno3Ml)} / 1,0 mL).`, from: { x: d.agno3.x, y: d.agno3.y }, to: { x: tu.x - 46, y: tu.y - 148 } };
     if (!d.nh3.capOpen && !tu.tollensReady) return { text: 'Chạm vào nắp lọ NH₃ 5% để mở nắp.', from: { x: d.nh3.capX, y: d.nh3.capY }, to: null };
     if (!tu.tollensReady) {
       const msg = tu.nh3Drops > 0
@@ -97,7 +97,7 @@ const LabBai29 = {
       return { text: msg, from: { x: d.nh3.x, y: d.nh3.y }, to: { x: tu.x - 46, y: tu.y - 148 } };
     }
     if (!d.glucose.capOpen && tu.glucoseMl < 0.85) return { text: 'Chạm vào nắp lọ Glucose 10% để mở nắp.', from: { x: d.glucose.capX, y: d.glucose.capY }, to: null };
-    if (tu.glucoseMl < 0.85) return { text: `Kéo lọ Glucose 10% lên miệng ống nghiệm thêm 1,0 mL (hiện thêm ${tu.glucoseMl.toFixed(1)} / 1,0 mL).`, from: { x: d.glucose.x, y: d.glucose.y }, to: { x: tu.x - 46, y: tu.y - 148 } };
+    if (tu.glucoseMl < 0.85) return { text: `Kéo lọ Glucose 10% lên miệng ống nghiệm thêm 1,0 mL (hiện thêm ${fmtMl(tu.glucoseMl)} / 1,0 mL).`, from: { x: d.glucose.x, y: d.glucose.y }, to: { x: tu.x - 46, y: tu.y - 148 } };
     if (!tu.inBath && !r.silver) return { text: 'Kéo ống nghiệm đặt nhẹ nhàng vào cốc nước nóng (70–80 °C) và giữ yên không lắc.', from: { x: tu.x, y: tu.y }, to: { x: d.beaker.x, y: d.beaker.y - 36 } };
     if (tu.inBath && !r.silver) return { text: 'Đang đun cách thủy (70–80 °C)... Giữ yên ống nghiệm để lớp bạc kim loại (Ag) bám sáng bóng trên thành ống!', from: null, to: null };
     return { text: 'Tráng bạc thành công! Em có thể chuyển sang "TN 2: Đối chứng Saccharose" hoặc mở mục "Câu hỏi".', from: null, to: null };
@@ -418,14 +418,17 @@ const LabBai29 = {
       const dir = nh.x <= tu.x ? 1 : -1;
       nh.angle = damp(nh.angle, dir * 0.92, 5.2, dt);
       if (Math.abs(nh.angle) > 0.58 && nh.dropCooldown <= 0 && tu.nh3Drops < 8) {
-        nh.dropCooldown = 0.44;
-        tu.nh3Drops++;
-        tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.12 + tu.glucoseMl);
-        LabAudio.playDrop();
-        const sx = nh.x + Math.sin(nh.angle) * 74, sy = nh.y - Math.cos(nh.angle) * 74;
-        helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: tu.y + 84 - tu.ml * 34 });
+        if (tu.agno3Ml < 0.6) {
+          nh.dropCooldown = 1.2;
+          helpers.showToast('Hãy rót dung dịch AgNO₃ 1% vào ống nghiệm trước khi nhỏ NH₃!', 'warn');
+        } else {
+          nh.dropCooldown = 0.44;
+          tu.nh3Drops++;
+          tu.ml = Math.min(4.2, tu.agno3Ml + tu.nh3Drops * 0.12 + tu.glucoseMl);
+          LabAudio.playDrop();
+          const sx = nh.x + Math.sin(nh.angle) * 74, sy = nh.y - Math.cos(nh.angle) * 74;
+          helpers.spawn({ type: 'drop', x: sx, y: sy + 4, vx: (tu.x - sx) * 2.0, vy: 135, size: 2.8, life: 0.75, decay: 1.35, targetY: tu.y + 84 - tu.ml * 34 });
 
-        if (tu.agno3Ml >= 0.6) {
           if (tu.nh3Drops <= 3) {
             tu.targetCloud = Math.min(1.0, tu.nh3Drops * 0.36);
             if (tu.nh3Drops === 2) helpers.showToast('Xuất hiện kết tủa nâu xám Ag₂O! Tiếp tục nhỏ thêm NH₃ 5% cho tan hết...', 'info');
@@ -481,7 +484,7 @@ const LabBai29 = {
     if (tu.agno3Ml < 0.85) {
       tu.targetMl = 1.0;
       tu.targetTag = '1 mL AgNO₃';
-      tu.volumeLabel = `AgNO₃: ${tu.agno3Ml.toFixed(1)} / 1,0 mL`;
+      tu.volumeLabel = `AgNO₃: ${fmtMl(tu.agno3Ml)} / 1,0 mL`;
       tu.volumeMode = 'normal';
     } else if (!tu.tollensReady) {
       tu.targetMl = 0;
@@ -490,11 +493,11 @@ const LabBai29 = {
     } else if (tu.glucoseMl < 0.85) {
       tu.targetMl = Number((tu.agno3Ml + tu.nh3Drops * 0.12 + 1.0).toFixed(1));
       tu.targetTag = '+1 mL Glu';
-      tu.volumeLabel = `Glucose: ${tu.glucoseMl.toFixed(1)} / 1,0 mL`;
+      tu.volumeLabel = `Glucose: ${fmtMl(tu.glucoseMl)} / 1,0 mL`;
       tu.volumeMode = 'normal';
     } else {
       tu.targetMl = 0;
-      tu.volumeLabel = `Đủ hóa chất (${tu.ml.toFixed(1)} mL) ✓`;
+      tu.volumeLabel = `Đủ hóa chất (${fmtMl(tu.ml)} mL) ✓`;
       tu.volumeMode = 'success';
     }
 
@@ -541,11 +544,11 @@ const LabBai29 = {
 
       if (!t1.inBath) {
         const ok1 = t1.addedMl >= 0.85;
-        drawReadoutPill(ctx, t1.hx, t1.hy + 132, `Glu: +${t1.addedMl.toFixed(1)} / 1,0 mL${ok1 ? ' ✓' : ''}`, ok1 ? 'success' : 'normal', isDark, 118);
+        drawReadoutPill(ctx, t1.hx, t1.hy + 132, `Glu: +${fmtMl(t1.addedMl)} / 1,0 mL${ok1 ? ' ✓' : ''}`, ok1 ? 'success' : 'normal', isDark, 118);
       }
       if (!t2.inBath) {
         const ok2 = t2.addedMl >= 0.85;
-        drawReadoutPill(ctx, t2.hx, t2.hy + 132, `Sac: +${t2.addedMl.toFixed(1)} / 1,0 mL${ok2 ? ' ✓' : ''}`, ok2 ? 'success' : 'normal', isDark, 118);
+        drawReadoutPill(ctx, t2.hx, t2.hy + 132, `Sac: +${fmtMl(t2.addedMl)} / 1,0 mL${ok2 ? ' ✓' : ''}`, ok2 ? 'success' : 'normal', isDark, 118);
       }
 
       drawHotWaterBeakerFront(ctx, bk, isDark);
@@ -600,7 +603,7 @@ const LabBai29 = {
     }
 
     if (!tu.inBath && (tu.volumeLabel || tu.ml > 0.05)) {
-      drawReadoutPill(ctx, tu.hx, tu.hy + 132, tu.volumeLabel || (tu.ml.toFixed(1) + ' mL'), tu.volumeMode || 'normal', isDark, 126);
+      drawReadoutPill(ctx, tu.hx, tu.hy + 132, tu.volumeLabel || (fmtMl(tu.ml) + ' mL'), tu.volumeMode || 'normal', isDark, 126);
     }
 
     drawHotWaterBeakerFront(ctx, bk, isDark);

@@ -447,7 +447,13 @@ const LabARCamera = {
           resolve(ok);
         }
       };
-      const timer = setTimeout(() => done(false), timeoutMs);
+      const timer = setTimeout(() => {
+        if (!finished && typeof window.Hands === 'undefined') {
+          const stale = document.getElementById('arLegacyMediaPipeScript');
+          if (stale) stale.remove();
+        }
+        done(false);
+      }, timeoutMs);
 
       let script = document.getElementById('arLegacyMediaPipeScript');
       if (!script) {
@@ -458,26 +464,32 @@ const LabARCamera = {
         document.head.appendChild(script);
       }
       script.addEventListener('load', () => done(typeof window.Hands !== 'undefined'), { once: true });
-      script.addEventListener('error', () => done(false), { once: true });
+      script.addEventListener('error', () => {
+        try { script.remove(); } catch (_) {}
+        done(false);
+      }, { once: true });
     });
   },
 
   async start() {
-    if (this.active || this.starting) return true;
+    if (this.active) return true;
+    if (this.starting && this._startPromise) return this._startPromise;
     const session = ++this._startSession;
     this.starting = true;
-    this.videoEl = document.getElementById('arWebcamVideo');
+    this._startPromise = (async () => {
+      let localStream = null;
+      this.videoEl = document.getElementById('arWebcamVideo');
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      this.starting = false;
-      showToast('Trình duyệt không hỗ trợ AR Cam. Hãy dùng chuột hoặc chạm tay.', 'warn');
-      return false;
-    }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        this.starting = false;
+        showToast('Trình duyệt không hỗ trợ AR Cam. Hãy dùng chuột hoặc chạm tay.', 'warn');
+        return false;
+      }
 
-    this.updateHUD('Đang kết nối AR Cam...');
+      this.updateHUD('Đang kết nối AR Cam...');
 
-    // Prefer 640x360 @ 60fps for crisp low-latency tracking & zero GPU bottleneck
-    const constraintsList = [
+      // Prefer 640x360 @ 60fps for crisp low-latency tracking & zero GPU bottleneck
+      const constraintsList = [
       { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 60, min: 24 } }, audio: false },
       { video: { facingMode: this.facingMode, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false },
       { video: { facingMode: this.facingMode }, audio: false },
@@ -493,7 +505,7 @@ const LabARCamera = {
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia(c);
-        if (stream) break;
+        if (stream) { localStream = stream; break; }
       } catch (err) {
         lastErr = err;
         const name = err && err.name ? err.name : '';
@@ -505,7 +517,6 @@ const LabARCamera = {
 
     if (session !== this._startSession) {
       if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
-      this.starting = false;
       return false;
     }
 
@@ -564,13 +575,17 @@ const LabARCamera = {
       });
 
       if (session !== this._startSession) {
-        this.stop();
+        if (this.stream && this.stream !== stream) {
+          stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+        } else if (!this.active) {
+          stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+        }
         return false;
       }
 
       await v.play();
       if (session !== this._startSession) {
-        this.stop();
+        stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
         return false;
       }
 
@@ -655,11 +670,21 @@ const LabARCamera = {
       showToast(modeText, 'check');
       return true;
     } catch (e) {
+      if (session !== this._startSession) {
+        try { localStream?.getTracks().forEach(t => { try { t.stop(); } catch (_) {} }); } catch (_) {}
+        return false;
+      }
       this.starting = false;
       this.stop();
       showToast('Không thể khởi chạy luồng hình ảnh AR Cam.', 'warn');
       return false;
+    } finally {
+      if (session === this._startSession) {
+        this._startPromise = null;
+      }
     }
+    })();
+    return this._startPromise;
   },
 
   stop() {
@@ -704,11 +729,25 @@ const LabARCamera = {
   async flipCamera() {
     if (!this.active) return;
     LabAudio.playGlassClick();
+    const prevMode = this.facingMode;
+    const prevDeviceId = this._videoTrack && typeof this._videoTrack.getSettings === 'function'
+      ? (this._videoTrack.getSettings().deviceId || null)
+      : null;
     this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
     this.stop();
     const ok = await this.start();
-    if (!ok && typeof setInputMode === 'function') {
-      setInputMode('mouse', true);
+    if (!ok) {
+      this.facingMode = prevMode;
+      if (typeof setInputMode === 'function') setInputMode('mouse', true);
+      return;
+    }
+    const newDeviceId = this._videoTrack && typeof this._videoTrack.getSettings === 'function'
+      ? (this._videoTrack.getSettings().deviceId || null)
+      : null;
+    if (prevDeviceId && newDeviceId && prevDeviceId === newDeviceId) {
+      this.facingMode = prevMode;
+      if (this.videoEl) this.videoEl.classList.toggle('ar-mirror', prevMode === 'user');
+      showToast('Thiết bị này chỉ có 1 camera.', 'info');
     }
   },
 
@@ -751,7 +790,7 @@ const LabARCamera = {
       const now = performance.now();
       const due = this.targetIntervalMs <= 0 || (now - this.lastInferenceAt) >= this.targetIntervalMs;
 
-      if (due && v.readyState >= 2 && v.videoWidth > 0 && v.currentTime !== this.lastVideoTime) {
+      if (!document.hidden && due && v.readyState >= 2 && v.videoWidth > 0 && v.currentTime !== this.lastVideoTime) {
         this.lastVideoTime = v.currentTime;
         this.lastInferenceAt = now;
         const ts = Math.max(this.lastTaskTs + 1, Math.round(now));
@@ -778,6 +817,7 @@ const LabARCamera = {
         } catch (err) {
           try { this.handLandmarker?.close(); } catch (_) {}
           this.handLandmarker = null;
+          if (this.hand.grabTarget) this.releaseHandGrab(performance.now());
           this.resetHand();
           this.engineMode = 'cv_fallback';
           this.updateHUD();
@@ -805,7 +845,7 @@ const LabARCamera = {
     while (this.active && this.mpReady && this.mpHands && token === this.pumpToken) {
       const now = performance.now();
       const due = (now - this.lastInferenceAt) >= this.targetIntervalMs;
-      if (due && !this.isSendingFrame && v && v.readyState >= 2 && v.videoWidth > 0 && v.currentTime !== this.lastVideoTime) {
+      if (!document.hidden && due && !this.isSendingFrame && v && v.readyState >= 2 && v.videoWidth > 0 && v.currentTime !== this.lastVideoTime) {
         this.lastVideoTime = v.currentTime;
         this.lastInferenceAt = now;
         this.isSendingFrame = true;
@@ -830,6 +870,7 @@ const LabARCamera = {
         } catch (e) {
           this.mpReady = false;
           this.isSendingFrame = false;
+          if (this.hand.grabTarget) this.releaseHandGrab(performance.now());
           this.resetHand();
           this.engineMode = 'cv_fallback';
           this.updateHUD();
@@ -1192,7 +1233,7 @@ const LabARCamera = {
     if (el.tagName === 'INPUT' && el.type === 'range') return 'Kéo chỉnh thanh trượt';
     if (el.tagName === 'INPUT') return 'Ô nhập tìm kiếm';
     if (el.classList && el.classList.contains('backdrop')) return 'Đóng cửa sổ';
-    const raw = (el.getAttribute('aria-label') || el.innerText || el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+    const raw = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
     if (!raw) return 'Bấm chọn';
     return raw.length > 26 ? raw.slice(0, 25) + '…' : raw;
   },
@@ -1301,7 +1342,8 @@ const LabARCamera = {
     // Update UI hover highlight when not pinching
     if (h.gesture !== 'PINCH') {
       const nextHover = uiHit.clickEl || null;
-      if (h.uiHoverEl !== nextHover) {
+      const hoverChanged = h.uiHoverEl !== nextHover;
+      if (hoverChanged) {
         if (h.uiHoverEl) {
           try { h.uiHoverEl.classList.remove('ar-hover'); } catch (e) {}
         }
@@ -1309,13 +1351,10 @@ const LabARCamera = {
         if (h.uiHoverEl) {
           try { h.uiHoverEl.classList.add('ar-hover'); } catch (e) {}
         }
+        h.uiHoverLabel = h.uiHoverEl ? `👌 ${this.getElementShortLabel(h.uiHoverEl)}` : '';
       }
-      if (h.uiHoverEl) {
-        h.uiHoverLabel = `👌 ${this.getElementShortLabel(h.uiHoverEl)}`;
-      } else if (uiHit.scrollEl) {
-        h.uiHoverLabel = '👌 Chụm & kéo để cuộn';
-      } else {
-        h.uiHoverLabel = '';
+      if (!h.uiHoverEl) {
+        h.uiHoverLabel = uiHit.scrollEl ? '👌 Chụm & kéo để cuộn' : '';
       }
     }
 
@@ -1692,21 +1731,26 @@ const LabARCamera = {
       this._hudEls = {
         statusEl: document.getElementById('arHudStatus'),
         engineEl: document.getElementById('arHudEngine'),
+        engineNoteEl: document.getElementById('arHudEngineNote'),
         precBtn: document.getElementById('arPrecisionBtn')
       };
     }
-    const { statusEl, engineEl, precBtn } = this._hudEls;
+    const { statusEl, engineEl, engineNoteEl, precBtn } = this._hudEls;
 
     const nextEngine = this.engineMode === 'tasks_gpu'
-      ? 'AR Cam · GPU'
+      ? 'Tự động (Nhanh)'
       : this.engineMode === 'tasks_cpu'
-      ? 'AR Cam · CPU'
+      ? 'Tự động (Ổn định)'
       : this.engineMode === 'mediapipe'
-      ? (this.modelComplexity === 1 ? 'AR Cam · Cao' : 'AR Cam · Nhẹ')
-      : (this.engineMode === 'cv_fallback' ? 'AR Cam · Offline' : 'AR Cam');
+      ? (this.modelComplexity === 1 ? 'Cơ bản (Độ chính xác cao)' : 'Cơ bản (Mượt)')
+      : (this.engineMode === 'cv_fallback' ? 'Nhận diện không cần mạng' : 'Tự động');
     if (engineEl && this._lastHudEngine !== nextEngine) {
       this._lastHudEngine = nextEngine;
       engineEl.textContent = nextEngine;
+    }
+    if (engineNoteEl && this._lastHudEngineNote !== nextEngine) {
+      this._lastHudEngineNote = nextEngine;
+      engineNoteEl.textContent = `Chế độ xử lý: ${nextEngine}`;
     }
 
     const nextPrec = this.modelComplexity === 1 ? 'Độ nhạy: Cao' : 'Độ nhạy: Mượt';
@@ -1720,29 +1764,26 @@ const LabARCamera = {
     if (!nextStatus) {
       const h = this.hand;
       if (!this.active) {
-        nextStatus = 'AR Cam đang tắt';
+        nextStatus = 'Camera đang tắt';
       } else if (!h.active) {
-        nextStatus = 'Đưa bàn tay vào khung hình (👌 chụm để bấm nút hoặc gắp)';
+        nextStatus = 'Đưa bàn tay vào trước camera';
       } else if (h.uiSliderEl) {
-        nextStatus = '👌 Đang chỉnh thanh trượt · Xòe để thả';
+        nextStatus = 'Đang kéo thanh trượt · Xòe tay để thả';
       } else if (h.uiScrollEl) {
-        nextStatus = '👌 Đang cuộn trang · Xòe để dừng';
+        nextStatus = 'Đang cuộn trang · Xòe tay để dừng';
       } else if (h.uiHoverEl) {
-        nextStatus = h.uiHoverLabel || '👌 Chụm ngón để bấm nút';
+        const lbl = (h.uiHoverLabel || '').replace(/^👌\s*/, '');
+        nextStatus = lbl ? `Chụm 2 ngón để bấm: ${lbl}` : 'Chụm 2 ngón để bấm nút';
       } else if (h.gesture === 'PINCH') {
-        nextStatus = h.grabTarget ? '👌 Đang giữ dụng cụ · Xòe để thả' : '👌 Chụm ngón (Chọn / Gắp)';
+        nextStatus = h.grabTarget ? 'Đang cầm đồ vật · Xòe tay để thả' : 'Đang chụm tay';
       } else if (h.gesture === 'FIST') {
         nextStatus = h.fistProgress > 0 && !h.fistTriggered
-          ? `✊ Giữ bật/tắt lửa ${Math.round(h.fistProgress * 100)}%`
-          : '✊ Nắm tay';
-      } else if (h.gesture === 'OPEN') {
-        nextStatus = `🖐️ Xòe bàn tay (${h.openFingers}/5)`;
-      } else if (h.gesture === 'POINT') {
-        nextStatus = '☝️ Chỉ ngón trỏ';
-      } else if (h.gesture === 'NEUTRAL') {
-        nextStatus = `✋ Đang di chuyển (${h.openFingers}/5)`;
+          ? `Giữ nắm tay để bật / tắt lửa (${Math.round(h.fistProgress * 100)}%)`
+          : 'Đang nắm tay';
+      } else if (h.gesture === 'OPEN' || h.gesture === 'NEUTRAL' || h.gesture === 'POINT') {
+        nextStatus = 'Đã nhận tay · Chụm 2 ngón để cầm hoặc bấm';
       } else {
-        nextStatus = 'Đang theo dõi tay...';
+        nextStatus = 'Đang nhận diện bàn tay...';
       }
     }
     if (this._lastHudStatus !== nextStatus) {

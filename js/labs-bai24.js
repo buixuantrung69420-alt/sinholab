@@ -25,7 +25,7 @@ const LabBai24 = {
           ml: 0, targetMl: 2.0, targetTag: '2 mL', pxPerMl: 30,
           brColor: 1.0, decolorized: false,
           liquidTop: 'rgba(234,88,12,0.90)', liquidBot: 'rgba(234,88,12,0.83)',
-          volumeLabel: 'Nước Br₂ (0.0 / 2 mL)', volumeMode: 'normal'
+          volumeLabel: 'Nước Br₂ (0,0 / 2,0 mL)', volumeMode: 'normal'
         },
         bromine: { x: 805, y: 362, hx: 805, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 805, capY: 280 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
@@ -64,12 +64,12 @@ const LabBai24 = {
         return { text: 'Chạm vào nắp lọ nước bromine (Br₂) để mở nắp.', from: { x: d.bromine.capX, y: d.bromine.capY }, to: null };
       }
       if (d.tube.ml < 1.8) {
-        return { text: `Kéo lọ nước Br₂ lên miệng ống nghiệm rót 2,0 mL (hiện có ${d.tube.ml.toFixed(1)} / 2,0 mL).`, from: { x: d.bromine.x, y: d.bromine.y }, to: { x: d.tube.x - 42, y: d.tube.y - 135 } };
+        return { text: `Kéo lọ nước Br₂ lên miệng ống nghiệm rót 2,0 mL (hiện có ${fmtMl(d.tube.ml)} / 2,0 mL).`, from: { x: d.bromine.x, y: d.bromine.y }, to: { x: d.tube.x - 42, y: d.tube.y - 135 } };
       }
-      if (!d.lamp.on) {
+      if (!d.lamp.on && !r.decolorized) {
         return { text: 'Chạm vào đèn cồn để thắp lửa.', from: { x: d.lamp.x, y: d.lamp.y - 16 }, to: null };
       }
-      if (!r.heated) {
+      if ((!r.heated || !d.lamp.under) && !r.decolorized) {
         return { text: 'Kéo đèn cồn đang cháy đặt vào dưới bình cầu để đun sinh khí ethylene (C₂H₄).', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.flask.x, y: 392 } };
       }
       if (!r.decolorized) {
@@ -79,10 +79,10 @@ const LabBai24 = {
     }
 
     const d = this.s.tn1, r = d.run;
-    if (!d.lamp.on) {
+    if (!d.lamp.on && !r.jetLit) {
       return { text: 'Chạm vào đèn cồn để thắp lửa.', from: { x: d.lamp.x, y: d.lamp.y - 16 }, to: null };
     }
-    if (!r.heated) {
+    if ((!r.heated || d.flask.gasFlow <= 0.35) && !r.jetLit) {
       return { text: 'Kéo đèn cồn đang cháy đặt vào dưới bình cầu để đun nóng hỗn hợp C₂H₅OH + H₂SO₄ đặc.', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.flask.x, y: 392 } };
     }
     if (!r.jetLit) {
@@ -165,7 +165,8 @@ const LabBai24 = {
       }
       d.splint.x = damp(d.splint.x, d.splint.hx, 5.5, dt);
       d.splint.y = damp(d.splint.y, d.splint.hy, 5.5, dt);
-      if (autoDemo.t > 0.8 && d.lamp.on) {
+      d.flask.jetBurnT = (d.flask.jetBurnT || 0) + dt;
+      if (d.flask.jetBurnT >= 1.2) {
         d.lamp.on = false;
         helpers.stopAutoDemo();
       }
@@ -333,7 +334,7 @@ const LabBai24 = {
     const bCol = Math.round(12 * c + 252 * (1 - c));
     tu.liquidTop = `rgba(${rCol},${gCol},${bCol},${(0.45 + 0.45 * c).toFixed(2)})`;
     tu.liquidBot = `rgba(${rCol},${gCol},${bCol},${(0.28 + 0.55 * c).toFixed(2)})`;
-    tu.volumeLabel = tu.decolorized ? 'Mất màu nước Br₂!' : `Nước Br₂ (${tu.ml.toFixed(1)} / 2 mL)`;
+    tu.volumeLabel = tu.decolorized ? 'Mất màu nước Br₂!' : `Nước Br₂ (${fmtMl(tu.ml)} / 2,0 mL)`;
     tu.volumeMode = tu.decolorized ? 'success' : 'normal';
   },
 

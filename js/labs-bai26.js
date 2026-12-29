@@ -71,20 +71,20 @@ const LabBai26 = {
       if (r.burned && r.exothermic) return { text: 'Hoàn thành Thí nghiệm 1! Hãy bấm "Câu hỏi" ở thanh công cụ để rút ra kiến thức.', from: null, to: null };
       if (!s.dish.burning && s.dish.ml < 0.8) {
         if (!s.bottle.capOpen) return { text: 'Chạm vào nắp xanh của chai cồn 96° để mở nắp.', from: { x: s.bottle.capX, y: s.bottle.capY }, to: null };
-        return { text: `Kéo chai cồn 96° lên bát sứ để rót khoảng 1,0 mL (hiện có ${s.dish.ml.toFixed(1)} / 1,0 mL).`, from: { x: s.bottle.x, y: s.bottle.y }, to: { x: s.dish.x, y: s.dish.y - 108 } };
+        return { text: `Kéo chai cồn 96° lên bát sứ để rót khoảng 1,0 mL (hiện có ${fmtMl(s.dish.ml)} / 1,0 mL).`, from: { x: s.bottle.x, y: s.bottle.y }, to: { x: s.dish.x, y: s.dish.y - 108 } };
       }
       if (!s.dish.burning) {
         if (s.splint.burntOut) return { text: 'Que đóm gỗ đã cháy hết. Chạm vào que đóm để lấy que mới.', from: { x: s.splint.x, y: s.splint.y }, to: null };
         if (!s.lighter.on && !s.splint.lit) return { text: 'Chạm vào bật lửa để bật lửa, sau đó châm vào đầu que đóm gỗ dài để đảm bảo an toàn.', from: { x: s.lighter.x, y: s.lighter.y }, to: null };
         if (s.lighter.on && !s.splint.lit) return { text: 'Kéo đầu que đóm gỗ chạm vào ngọn lửa bật lửa để châm đóm (tránh dùng bật lửa đốt trực tiếp).', from: { x: s.splint.x, y: s.splint.y }, to: { x: s.lighter.x, y: s.lighter.y - 54 } };
-        return { text: 'Kéo đầu que đóm đang cháy lại sát miệng bát sứ để đốt cháy ethylic alcohol.', from: { x: s.splint.x - 65, y: s.splint.y }, to: { x: s.dish.x, y: s.dish.y - 18 } };
+        return { text: 'Kéo đầu que đóm đang cháy lại sát miệng bát sứ để đốt cháy ethylic alcohol.', from: { x: s.splint.x, y: s.splint.y }, to: { x: s.dish.x, y: s.dish.y - 18 }, allowRadius: 170 };
       }
       return { text: 'Kéo bầu nhiệt kế lại gần phía trên ngọn lửa xanh lam nhạt để kiểm chứng phản ứng tỏa nhiệt.', from: { x: s.thermo.x, y: s.thermo.y }, to: { x: s.dish.x + 28, y: s.dish.y - 98 } };
     }
     const s = this.tn2, r = s.run;
     if (r.reacted && r.h2Pop) return { text: 'Hoàn thành Thí nghiệm 2! Mở mục "Câu hỏi" để tổng kết kiến thức Bài 26.', from: null, to: null };
     if (!s.bottle.capOpen && s.tube.ml < 4.5) return { text: 'Chạm vào nắp xanh của chai cồn tuyệt đối để mở nắp.', from: { x: s.bottle.capX, y: s.bottle.capY }, to: null };
-    if (s.tube.ml < 4.5) return { text: `Kéo chai cồn tuyệt đối lên miệng ống nghiệm rót tới vạch 5,0 mL (hiện có ${s.tube.ml.toFixed(1)} / 5,0 mL).`, from: { x: s.bottle.x, y: s.bottle.y }, to: { x: s.tube.x + 12, y: s.tube.y - 155 } };
+    if (s.tube.ml < 4.5) return { text: `Kéo chai cồn tuyệt đối lên miệng ống nghiệm rót tới vạch 5,0 mL (hiện có ${fmtMl(s.tube.ml)} / 5,0 mL).`, from: { x: s.bottle.x, y: s.bottle.y }, to: { x: s.tube.x + 12, y: s.tube.y - 155 } };
     if (!s.jar.lidOpen && !s.tube.naInTube) return { text: 'Chạm vào nắp đen của lọ natri (Na) ngâm dầu hỏa để mở nắp.', from: { x: s.jar.lidX, y: s.jar.lidY }, to: null };
     if (!s.forceps.holdingNa && !s.tube.naInTube) return { text: 'Kéo chiếc panh kẹp vào lọ natri đang mở để gắp 1 mẩu natri bằng hạt ngô.', from: { x: s.forceps.x, y: s.forceps.y }, to: { x: s.jar.x, y: s.jar.y - 14 } };
     if (s.forceps.holdingNa) return { text: 'Kéo panh đang kẹp mẩu natri lên miệng ống nghiệm rồi thả vào cồn tuyệt đối.', from: { x: s.forceps.x, y: s.forceps.y }, to: { x: s.tube.x, y: s.tube.y - 108 } };
@@ -398,6 +398,7 @@ const LabBai26 = {
       // Direct ignition with lighter (allowed in manual mode, triggers safety warning!)
       if (l.on && !d.burning && d.ml >= 0.25 && helpers.hitCircle(l.x - 4, l.y - 54, d.x, d.y - 14, 62)) {
         d.burning = true;
+        s.run.poured = true;
         d.directIgniteAt = performance.now();
         LabAudio.playIgnite();
         if (d.ml > 1.8) {
@@ -486,7 +487,7 @@ const LabBai26 = {
       }
 
       if (sp.lit && !d.burning && d.ml >= 0.25 && helpers.hitCircle(tipX, tipY, d.x, d.y - 12, 62)) {
-        d.burning = true; LabAudio.playIgnite();
+        d.burning = true; s.run.poured = true; LabAudio.playIgnite();
         if (d.ml > 1.8) {
           d.overburn = true; helpers.shake(0.65); LabAudio.setFlame(true, true);
           helpers.presentTopBanner('dangerBanner');
@@ -521,7 +522,8 @@ const LabBai26 = {
         }
         if (d.ml <= 0.005 && d.spillMl <= 0.005) {
           d.ml = 0; d.spillMl = 0; d.spillWarned = false; d.burning = false; d.overburn = false; d.warned = false; d.directLitWarned = false;
-          LabAudio.setFlame(false); helpers.dismissTopBanner('dangerBanner');
+          if (!bs.burning) LabAudio.setFlame(false);
+          helpers.dismissTopBanner('dangerBanner');
           helpers.showToast('Cồn trong bát sứ đã cháy hết!', 'info');
         } else {
           const fuelScale = Math.min(1, 0.4 + (d.ml / 0.45) * 0.6);
@@ -728,7 +730,7 @@ const LabBai26 = {
           size: 13 + Math.random() * 12, life: 0.9, decay: 0.95
         });
       }
-      if (bs.ml <= 0.02) { bs.burning = false; bs.active = false; LabAudio.setFlame(false); }
+      if (bs.ml <= 0.02) { bs.ml = 0; bs.x = 0; bs.burning = false; bs.active = false; LabAudio.setFlame(false); }
     } else {
       LabAudio.setFlame(false);
     }
@@ -763,6 +765,7 @@ const LabBai26 = {
         }
       } else if (tu.ml >= 1.2 && !tu.done) {
         tu.reacting = true;
+        s.run.poured = true;
         s.run.reacted = true;
         LabAudio.setFizz(true, tu.temp > 45);
         helpers.unlockDiscovery('b26_naReaction', 'Phản ứng giữa Sodium (Na) và Ethylic alcohol');

@@ -38,6 +38,7 @@ const LabK6 = {
       spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
       evapDish: { x: 500, y: 318, ml: 0, saltCrust: 0, temp: 25 },
       lamp: { x: 780, y: 392, hx: 780, hy: 392, on: false, under: false },
+      warnedNoBrine: false,
       run: { brinePoured: false, lampHeated: false, crystallized: false }
     };
   },
@@ -314,7 +315,7 @@ const LabK6 = {
       const bC = Math.round(253 * (1 - p) + 195 * p);
       tu.liquidTop = `rgba(${rC},${gC},${bC},${(0.55 + 0.35 * p).toFixed(2)})`;
       tu.liquidBot = `rgba(${rC},${gC},${bC},${(0.38 + 0.48 * p).toFixed(2)})`;
-      tu.volumeLabel = tu.done ? 'dd KMnO₄ tím đồng nhất' : `Ống nghiệm (${tu.ml.toFixed(1)} / 3,0 mL)`;
+      tu.volumeLabel = tu.done ? 'dd KMnO₄ tím đồng nhất' : `Ống nghiệm (${fmtMl(tu.ml)} / 3,0 mL)`;
       tu.volumeMode = tu.done ? 'success' : (r.waterPoured ? 'success' : 'normal');
       return;
     }
@@ -351,6 +352,10 @@ const LabK6 = {
       }
       LabAudio.setFlame(lp.on, false);
 
+      if (under && !r.brinePoured && !r.crystallized && !d.warnedNoBrine) {
+        d.warnedNoBrine = true;
+        helpers.showToast('Hãy rót khoảng 2 mL nước muối (NaCl) vào bát sứ trước khi đun!', 'warn');
+      }
       if (under && r.brinePoured && !r.crystallized) {
         r.lampHeated = true;
         ed.temp = Math.min(104, ed.temp + dt * 36);
@@ -497,7 +502,7 @@ const LabK6 = {
         }
       }
       ctx.restore();
-      drawReadoutPill(ctx, ed.x, 464, ed.saltCrust >= 0.98 ? 'Muối ăn NaCl kết tinh trắng!' : `Bát sứ cô cạn (${ed.ml.toFixed(1)} / 2 mL)`, ed.saltCrust >= 0.98 ? 'success' : (ed.temp > 80 ? 'hot' : 'normal'), isDark, 155);
+      drawReadoutPill(ctx, ed.x, 464, ed.saltCrust >= 0.98 ? 'Muối ăn NaCl kết tinh trắng!' : `Bát sứ cô cạn (${fmtMl(ed.ml)} / 2,0 mL)`, ed.saltCrust >= 0.98 ? 'success' : (ed.temp > 80 ? 'hot' : 'normal'), isDark, 155);
 
       drawBenchSpill(ctx, d.spill);
       if (dragTarget === 'k6_brine') drawActiveHalo(ctx, b.x, b.y, 50);

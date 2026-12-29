@@ -174,23 +174,53 @@ const CURRICULUM = {
   ],
 
   labLessons: [
-    // ================= KHỐI 6 (3 SẴN SÀNG + 5 ĐANG HOÀN THIỆN) =================
+    // ================= KHỐI 6 (3 SẴN SÀNG + 11 ĐANG HOÀN THIỆN) =================
     {
-      id: 'k6_b3', grade: 6, code: 'KHTN 6 · Bài 3', title: 'Sử dụng kính lúp & kính hiển vi quang học', expCount: '2 hoạt động', status: 'wip',
-      sgkRef: 'Thực hành Bài 3 · SGK KHTN 6 KNTT',
-      wipNote: 'Đang hoàn thiện mô phỏng quan sát gân lá bằng kính lúp cầm tay và tiêu bản tế bào vảy hành dưới kính hiển vi quang học.',
+      id: 'k6_b3', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 3–4', title: 'Sử dụng kính lúp & kính hiển vi quang học', expCount: '2 hoạt động', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'HĐ 1: Kính lúp soi gân lá', fullLabel: 'Hoạt động 1 · Dùng kính lúp cầm tay quan sát chi tiết gân lá (3×–20×)', quizKey: 'k6_b3', poeKey: 'k6_b3_tn1' },
+        { id: 'tn2', shortLabel: 'HĐ 2: Kính hiển vi', fullLabel: 'Hoạt động 2 · Chỉnh nét tiêu bản tế bào vảy hành dưới kính hiển vi', quizKey: 'k6_b3', poeKey: 'k6_b3_tn2' }
+      ],
+      sgkRef: 'Thực hành Bài 3–4 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng quan sát gân lá bằng kính lúp cầm tay (3×–20×) và tiêu bản tế bào vảy hành dưới kính hiển vi quang học (40×–3000×).',
       wipExperiments: [
         'HĐ 1: Dùng kính lúp cầm tay quan sát chi tiết gân lá cây và các vật nhỏ trong tự nhiên.',
         'HĐ 2: Điều chỉnh ốc sơ cấp, vi cấp trên kính hiển vi quang học để quan sát rõ tế bào biểu bì vảy hành.'
+      ],
+      wipKnowledge: [
+        'Kính lúp có độ phóng đại 3×–20×; kính hiển vi quang học có độ phóng đại 40×–3000×.'
       ]
     },
     {
-      id: 'k6_b8', grade: 6, code: 'KHTN 6 · Bài 8', title: 'Các thể cơ bản & Tính chất của chất', expCount: '2 thí nghiệm', status: 'wip',
-      sgkRef: 'Hoạt động thực hành Bài 8 · SGK KHTN 6 KNTT',
+      id: 'k6_b8', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 10', title: 'Các thể của chất & Sự chuyển thể', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Nóng chảy Paraffin', fullLabel: 'Thí nghiệm 1 · Đun nóng chảy và để nguội đông đặc sáp paraffin', quizKey: 'k6_b8', poeKey: 'k6_b8_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Đun sôi nước 100 °C', fullLabel: 'Thí nghiệm 2 · Đun sôi nước cất và theo dõi nhiệt kế ổn định ở 100 °C', quizKey: 'k6_b8', poeKey: 'k6_b8_tn2' }
+      ],
+      sgkRef: 'Hoạt động thực hành Bài 10 · SGK KHTN 6 KNTT',
       wipNote: 'Đang hoàn thiện bộ thí nghiệm theo dõi sự nóng chảy của nến (paraffin) và đo nhiệt độ sôi của nước bằng nhiệt kế.',
       wipExperiments: [
-        'TN 1: Đun nóng chảy paraffin trong bát sứ và để nguội → quan sát sự chuyển thể rắn ⇌ lỏng (biến đổi vật lí).',
-        'TN 2: Đun sôi nước cất và dùng nhiệt kế theo dõi nhiệt độ tăng dần rồi giữ không đổi ở 100 °C trong suốt thời gian sôi.'
+        'TN 1: Đun nóng chảy paraffin (hoặc nước đá) trong bát sứ rồi để nguội → quan sát sự chuyển thể rắn ⇌ lỏng.',
+        'TN 2: Đun sôi nước cất và đọc nhiệt kế thấy nhiệt độ giữ ổn định ở 100 °C trong suốt thời gian sôi.'
+      ],
+      wipKnowledge: [
+        'Nóng chảy (rắn → lỏng), đông đặc (lỏng → rắn), bay hơi (lỏng → hơi), sôi (nước sôi ở 100 °C), ngưng tụ (hơi → lỏng) đều là biến đổi vật lí (không tạo chất mới).'
+      ]
+    },
+    {
+      id: 'k6_b11_kk', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 11', title: 'Không khí có hơi nước & % thể tích Oxygen', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Hơi nước ngưng tụ', fullLabel: 'Thí nghiệm 1 · Chứng minh không khí có hơi nước bằng ống nước đá', quizKey: 'k6_b11_kk', poeKey: 'k6_b11_kk_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: % Oxygen (Nến)', fullLabel: 'Thí nghiệm 2 · Xác định khoảng 1/5 thể tích không khí là Oxygen', quizKey: 'k6_b11_kk', poeKey: 'k6_b11_kk_tn2' }
+      ],
+      sgkRef: 'Thực hành Bài 11 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện 2 thí nghiệm chứng minh không khí chứa hơi nước và xác định khoảng 1/5 thể tích không khí là khí oxygen.',
+      wipExperiments: [
+        'TN 1 (Hơi nước trong không khí): Cho nước đá vào ống nghiệm A có nút, để ống B đối chứng → mặt ngoài ống A đọng các giọt nước ngưng tụ.',
+        'TN 2 (% thể tích O₂): Đặt nến cháy trong chậu nước, úp ngược cốc thủy tinh có vạch chia → khi nến tắt, mực nước dâng lên chiếm khoảng 1/5 thể tích cốc.'
+      ],
+      wipKnowledge: [
+        'Không khí là hỗn hợp gồm khoảng 78% nitrogen, 21% oxygen và 1% các khí khác (CO₂, hơi nước, khí hiếm).'
       ]
     },
     {
@@ -200,7 +230,11 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k6_b12', grade: 6, code: 'KHTN 6 · Bài 12', title: 'Một số vật liệu thông dụng', expCount: '2 thí nghiệm', status: 'wip',
+      id: 'k6_b12', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 12', title: 'Một số vật liệu thông dụng', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Dẫn nhiệt vật liệu', fullLabel: 'Thí nghiệm 1 · So sánh dẫn nhiệt của thìa kim loại, nhựa, gỗ, sứ', quizKey: 'k6_b12', poeKey: 'k6_b12_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Dẫn điện vật liệu', fullLabel: 'Thí nghiệm 2 · Thử tính dẫn điện của đồng, nhựa, gỗ, cao su', quizKey: 'k6_b12', poeKey: 'k6_b12_tn2' }
+      ],
       sgkRef: 'Hoạt động khám phá Bài 12 · SGK KHTN 6 KNTT',
       wipNote: 'Đang hoàn thiện thí nghiệm khảo sát tính dẫn nhiệt và khả năng bị ăn mòn của kim loại, nhựa, thủy tinh, cao su, gỗ.',
       wipExperiments: [
@@ -209,7 +243,10 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k6_b13', grade: 6, code: 'KHTN 6 · Bài 13', title: 'Một số nguyên liệu (Đá vôi CaCO₃)', expCount: '1 thí nghiệm', status: 'wip',
+      id: 'k6_b13', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 13', title: 'Một số nguyên liệu (Đá vôi CaCO₃)', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Đá vôi + HCl loãng', fullLabel: 'Thí nghiệm · Vạch thử độ cứng và nhỏ HCl loãng lên đá vôi CaCO₃', quizKey: 'k6_b13', poeKey: 'k6_b13_tn1' }
+      ],
       sgkRef: 'Hoạt động thực hành Bài 13 · SGK KHTN 6 KNTT',
       wipNote: 'Đang hoàn thiện thí nghiệm nhận biết tính chất của nguyên liệu đá vôi khi nhỏ giọt acid loãng/giấm ăn.',
       wipExperiments: [
@@ -217,7 +254,11 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k6_b15', grade: 6, code: 'KHTN 6 · Bài 15–17', title: 'Huyền phù, Nhũ tương · Lọc & Chiết', expCount: '2 thí nghiệm', status: 'wip',
+      id: 'k6_b15', grade: 6, subject: 'chem', code: 'KHTN 6 · Bài 15–17', title: 'Huyền phù, Nhũ tương · Lọc & Chiết', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Phương pháp lọc', fullLabel: 'Thí nghiệm 1 · Lọc hỗn hợp nước lẫn cát bằng phễu giấy lọc', quizKey: 'k6_b15', poeKey: 'k6_b15_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Phương pháp chiết', fullLabel: 'Thí nghiệm 2 · Tách riêng dầu ăn và nước bằng phễu chiết', quizKey: 'k6_b15', poeKey: 'k6_b15_tn2' }
+      ],
       sgkRef: 'Thực hành Bài 16 & Bài 17 · SGK KHTN 6 KNTT',
       wipNote: 'Đang hoàn thiện mô phỏng tách chất không tan bằng phễu lọc giấy và tách hai chất lỏng không tan vào nhau bằng phễu chiết.',
       wipExperiments: [
@@ -238,11 +279,89 @@ const CURRICULUM = {
       ]
     },
 
-    // ================= KHỐI 7 (3 SẴN SÀNG + 4 ĐANG HOÀN THIỆN) =================
+    // ================= VẬT LÍ LỚP 6 (5 BÀI ĐANG HOÀN THIỆN) =================
     {
-      id: 'k7_ion', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 6', title: 'Liên kết Ion & Cộng hóa trị', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'vl6_b5_8', grade: 6, subject: 'phys', code: 'Lí 6 · Bài 5–8', title: 'Thực hành đo chiều dài, khối lượng, thời gian, nhiệt độ', expCount: '4 hoạt động', status: 'ready',
       experiments: [
-        { id: 'tn1', shortLabel: 'TN: Thử tính dẫn điện', fullLabel: 'Thí nghiệm · So sánh độ dẫn điện của nước đường và nước muối NaCl', quizKey: 'k7_ion', poeKey: 'k7_ion' }
+        { id: 'tn1', shortLabel: '1. Đo chiều dài', fullLabel: 'Thực hành · Đo chiều dài bút chì bằng thước mm (Bài 5)', quizKey: 'vl6_b5_8', poeKey: 'vl6_b5_8_tn1' },
+        { id: 'tn2', shortLabel: '2. Đo khối lượng', fullLabel: 'Thực hành · Đo khối lượng bằng cân điện tử (Bài 6)', quizKey: 'vl6_b5_8', poeKey: 'vl6_b5_8_tn2' },
+        { id: 'tn3', shortLabel: '3. Đo thời gian', fullLabel: 'Thực hành · Đo thời gian chuyển động bằng đồng hồ bấm giây (Bài 7)', quizKey: 'vl6_b5_8', poeKey: 'vl6_b5_8_tn3' },
+        { id: 'tn4', shortLabel: '4. Đo nhiệt độ', fullLabel: 'Thực hành · Đo nhiệt độ 3 cốc nước bằng nhiệt kế (Bài 8)', quizKey: 'vl6_b5_8', poeKey: 'vl6_b5_8_tn4' }
+      ],
+      sgkRef: 'Thực hành Bài 5–8 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện bộ dụng cụ đo lường cơ bản với thước mm, cân điện tử/đồng hồ, đồng hồ bấm giây và nhiệt kế.',
+      wipExperiments: [
+        'HĐ 1: Ước lượng, chọn thước có GHĐ và ĐCNN phù hợp, đặt mắt vuông góc vạch chia để đo chiều dài.',
+        'HĐ 2: Hiệu chỉnh cân về vạch 0 và đo khối lượng các vật mẫu.',
+        'HĐ 3: Sử dụng đồng hồ bấm giây để đo thời gian chuyển động.',
+        'HĐ 4 (Bài 8): Cảm nhận nhiệt độ 3 cốc nước (lạnh, nguội, ấm) rồi kiểm chứng bằng nhiệt kế.'
+      ],
+      wipKnowledge: [
+        'Đơn vị chuẩn SI: mét (m), kilôgam (kg), giây (s), độ C (°C) / Kelvin (K).'
+      ]
+    },
+    {
+      id: 'vl6_b40', grade: 6, subject: 'phys', code: 'Lí 6 · Bài 40', title: 'Nhận biết tác dụng của lực', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Tác dụng của lực', fullLabel: 'Thí nghiệm · Đẩy xe lăn, ép lò xo lá tròn, hút bi sắt bằng nam châm', quizKey: 'vl6_b40', poeKey: 'vl6_b40_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 40 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng tác dụng lực lên xe lăn, lò xo lá tròn và viên bi sắt bằng nam châm.',
+      wipExperiments: [
+        'TN 1: Đẩy/kéo xe lăn, ép lò xo lá tròn, đưa nam châm lại gần bi sắt để quan sát biến đổi chuyển động và biến dạng.'
+      ],
+      wipKnowledge: [
+        'Lực có thể làm vật biến dạng hoặc thay đổi tốc độ / hướng chuyển động của vật.'
+      ]
+    },
+    {
+      id: 'vl6_b42', grade: 6, subject: 'phys', code: 'Lí 6 · Bài 42', title: 'Khảo sát độ dãn của lò xo', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Độ dãn lò xo', fullLabel: 'Thí nghiệm · Treo 1, 2, 3 quả nặng 50 g đo Δl = l − l₀', quizKey: 'vl6_b42', poeKey: 'vl6_b42_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 42 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện giá treo lò xo xoắn kèm thước mm và các quả nặng 50 g.',
+      wipExperiments: [
+        'TN 1: Đo chiều dài tự nhiên l₀; lần lượt treo 1, 2, 3 quả nặng (50 g), đo l tương ứng và tính Δl = l − l₀.'
+      ],
+      wipKnowledge: [
+        'Trong giới hạn đàn hồi, độ dãn của lò xo Δl = l − l₀ tỉ lệ thuận với khối lượng vật treo.'
+      ]
+    },
+    {
+      id: 'vl6_b43', grade: 6, subject: 'phys', code: 'Lí 6 · Bài 43', title: 'Thực hành đo lực / trọng lượng bằng lực kế', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Đo bằng lực kế', fullLabel: 'Thực hành · Hiệu chỉnh 0 N và đo trọng lượng vật mẫu (P = 10·m)', quizKey: 'vl6_b43', poeKey: 'vl6_b43_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 43 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện lực kế lò xo có thể hiệu chỉnh vạch 0 để đo trọng lượng vật mẫu.',
+      wipExperiments: [
+        'TN 1: Hiệu chỉnh kim lực kế về vạch 0, ước lượng trọng lượng, treo vật thẳng đứng và đọc số chỉ vuông góc với bảng chia.'
+      ],
+      wipKnowledge: [
+        'Trọng lượng P = 10 · m (đơn vị Newton, kí hiệu N).'
+      ]
+    },
+    {
+      id: 'vl6_b45', grade: 6, subject: 'phys', code: 'Lí 6 · Bài 45', title: 'Khảo sát lực cản của nước', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Lực cản của nước', fullLabel: 'Thí nghiệm · So sánh lực kéo trong không khí và trong nước', quizKey: 'vl6_b45', poeKey: 'vl6_b45_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 45 · SGK KHTN 6 KNTT',
+      wipNote: 'Đang hoàn thiện máng nước và 2 tấm cản có diện tích mặt cắt khác nhau kéo bằng lực kế.',
+      wipExperiments: [
+        'TN 1: Kéo vật chuyển động đều trong không khí và trong nước bằng lực kế; đổi tấm cản lớn hơn và so sánh số chỉ lực kế.'
+      ],
+      wipKnowledge: [
+        'Lực cản của nước phụ thuộc diện tích mặt cản và hình dạng vật (ứng dụng thiết kế khí động học/thủy động học).'
+      ]
+    },
+
+    // ================= KHỐI 7 (3 SẴN SÀNG + 3 ĐANG HOÀN THIỆN) =================
+    {
+      id: 'k7_ion', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 6 (Mở rộng)', title: 'Liên kết Ion & Cộng hóa trị', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Thử tính dẫn điện', fullLabel: 'Thí nghiệm mở rộng · So sánh độ dẫn điện của nước đường và nước muối NaCl', quizKey: 'k7_ion', poeKey: 'k7_ion' }
       ]
     },
     {
@@ -252,47 +371,70 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k7_b19', grade: 7, code: 'KHTN 7 · Bài 19', title: 'Từ trường & Đường sức từ', expCount: '2 thí nghiệm', status: 'wip',
-      sgkRef: 'Thực hành Bài 19 · SGK KHTN 7 KNTT',
-      wipNote: 'Đang hoàn thiện mô phỏng từ phổ bằng mạt sắt và xác định chiều đường sức từ quanh thanh nam châm bằng kim nam châm thử.',
-      wipExperiments: [
-        'TN 1: Rắc đều mạt sắt lên tấm nhựa trong đặt trên thanh nam châm và gõ nhẹ → tạo hình ảnh từ phổ rõ nét.',
-        'TN 2: Đặt nối tiếp các kim nam châm nhỏ dọc theo đường sức từ để xác định chiều đi ra từ cực Bắc (N) và đi vào cực Nam (S).'
-      ]
-    },
-    {
-      id: 'k7_b20', grade: 7, code: 'KHTN 7 · Bài 20', title: 'Chế tạo nam châm điện đơn giản', expCount: '1 thí nghiệm', status: 'wip',
+      id: 'k7_b20', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 20', title: 'Chế tạo nam châm điện đơn giản', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Nam châm điện', fullLabel: 'Thực hành · Đóng ngắt khóa K hút kẹp giấy & tăng số vòng dây', quizKey: 'k7_b20', poeKey: 'k7_b20_tn1' }
+      ],
       sgkRef: 'Thực hành Bài 20 · SGK KHTN 7 KNTT',
       wipNote: 'Đang hoàn thiện mô phỏng mạch nam châm điện với lõi đinh sắt, dây đồng quấn quanh và nguồn pin điều chỉnh được dòng điện.',
       wipExperiments: [
-        'TN 1: Đóng khóa điện cho dòng điện chạy qua ống dây có lõi sắt non → hút được các ghim giấy sắt; ngắt điện ghim sắt rơi xuống.'
+        'TN 1: Đóng khóa điện cho dòng điện chạy qua ống dây có lõi sắt non → hút được kẹp giấy; ngắt điện kẹp giấy rơi xuống. Thử tăng số vòng dây hoặc số pin để quan sát lực hút mạnh lên.'
+      ],
+      wipKnowledge: [
+        'Nam châm điện có từ tính khi có dòng điện chạy qua, mất từ tính khi ngắt điện; lực từ tăng khi tăng cường độ dòng điện hoặc tăng số vòng dây.'
       ]
     },
     {
-      id: 'k7_b23', grade: 7, code: 'KHTN 7 · Bài 23–24', title: 'Quang hợp & Phát hiện tinh bột bằng Iodine', expCount: '2 thí nghiệm', status: 'wip',
+      id: 'k7_b23', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 24', title: 'Thực hành: Chứng minh quang hợp ở cây xanh', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Tinh bột (Iodine)', fullLabel: 'Thí nghiệm 1 · Che lá, tẩy diệp lục và thử tinh bột bằng Iodine', quizKey: 'k7_b23', poeKey: 'k7_b23_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Quang hợp thải O₂', fullLabel: 'Thí nghiệm 2 · Thu khí O₂ từ rong đuôi chó và thử que đóm tàn đỏ', quizKey: 'k7_b23', poeKey: 'k7_b23_tn2' }
+      ],
       sgkRef: 'Thực hành Bài 24 · SGK KHTN 7 KNTT',
       wipNote: 'Đang hoàn thiện thí nghiệm chứng minh tinh bột được tạo thành trong quang hợp nhờ ánh sáng và thuốc thử Iodine.',
       wipExperiments: [
-        'TN 1: Che kín một phần lá cây bằng băng giấy đen để ngoài nắng, đun sôi cách thủy trong cồn để tẩy diệp lục rồi nhỏ dung dịch Iodine → phần không bị che hóa xanh tím.',
-        'TN 2: Thu khí Oxygen do cành rong đuôi chó thoát ra khi chiếu sáng và thử bằng que đóm còn tàn đỏ.'
+        'TN 1: Che kín một phần lá cây khoai lang bằng băng giấy đen, chiếu sáng, đun cách thủy lá trong cồn 90° tẩy diệp lục rồi nhỏ dung dịch Iodine → phần không bị che hóa xanh tím.',
+        'TN 2: Thu khí Oxygen do cành rong đuôi chó thoát ra khi chiếu sáng và thử bằng que đóm còn tàn đỏ (bùng cháy).'
+      ],
+      wipKnowledge: [
+        'Quang hợp tạo tinh bột (làm dung dịch iodine hóa xanh tím) và giải phóng khí O₂.'
       ]
     },
     {
-      id: 'k7_hohap', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 25', title: 'Hô hấp tế bào thải khí CO₂', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k7_hohap', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 27', title: 'Hô hấp tế bào thải khí CO₂', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Khí CO₂ từ hạt nảy mầm', fullLabel: 'Thí nghiệm · Dẫn khí từ bình hạt nảy mầm qua nước vôi trong Ca(OH)₂', quizKey: 'k7_hohap', poeKey: 'k7_hohap' }
       ]
     },
     {
-      id: 'k7_b28', grade: 7, code: 'KHTN 7 · Bài 28–29', title: 'Vận chuyển nước ở thân cây', expCount: '1 thí nghiệm', status: 'wip',
-      sgkRef: 'Thực hành Bài 29 · SGK KHTN 7 KNTT',
-      wipNote: 'Đang hoàn thiện mô phỏng cắm cành hoa trắng vào cốc nước pha phẩm màu thực phẩm để quan sát con đường vận chuyển nước qua mạch gỗ.',
+      id: 'k7_b28', grade: 7, subject: 'chem', code: 'KHTN 7 · Bài 32', title: 'Thực hành: Thân vận chuyển nước và lá thoát hơi nước', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Vận chuyển nước', fullLabel: 'Thí nghiệm 1 · Cắm hoa trắng vào cốc nước màu đỏ & xanh', quizKey: 'k7_b28', poeKey: 'k7_b28_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Thoát hơi nước', fullLabel: 'Thí nghiệm 2 · Trùm túi nylon lên chậu ngắt lá và chậu còn lá', quizKey: 'k7_b28', poeKey: 'k7_b28_tn2' }
+      ],
+      sgkRef: 'Thực hành Bài 32 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng cắm cành hoa trắng vào cốc nước pha màu và trùm túi nylon kiểm chứng thoát hơi nước ở lá.',
       wipExperiments: [
-        'TN 1: Cắm hai cành hoa cúc/huệ trắng vào hai cốc nước pha màu đỏ và xanh → cánh hoa chuyển màu tương ứng và lát cắt ngang thân hiện rõ bó mạch gỗ nhuộm màu.'
+        'TN 1: Cắm hoa trắng/cần tây vào cốc nước pha màu đỏ và xanh → cánh hoa đổi màu và lát cắt ngang thân soi kính lúp hiện rõ bó mạch gỗ nhuộm màu.',
+        'TN 2: Trùm túi nylon trong suốt lên chậu A (ngắt hết lá) và chậu B (nguyên lá) → chậu B đọng hơi nước bên trong túi.'
+      ],
+      wipKnowledge: [
+        'Nước và muối khoáng vận chuyển theo chiều từ dưới lên qua mạch gỗ; lá thực hiện quá trình thoát hơi nước.'
       ]
     },
 
-    // ================= KHỐI 8 (3 SẴN SÀNG + 5 ĐANG HOÀN THIỆN) =================
+    // ================= KHỐI 8 — HÓA HỌC (3 SẴN SÀNG + 6 ĐANG HOÀN THIỆN) =================
+    {
+      id: 'k8_b1_ph', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 1', title: 'Làm quen thiết bị đo pH và dụng cụ phòng TN', expCount: '1 hoạt động', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'HĐ: Máy đo pH điện tử', fullLabel: 'Thực hành · Đo pH nước chanh, nước mưa, nước máy và nước vôi trong', quizKey: 'k8_b1_ph', poeKey: 'k8_b1_ph_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 1 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện máy đo pH điện tử và làm quen giới hạn đo, độ chia nhỏ nhất của ampe kế, vôn kế.',
+      wipExperiments: [
+        'HĐ 1: Nhúng đầu đo pH vào nước máy, nước mưa, nước chanh, nước vôi trong và đọc giá trị pH hiển thị; quan sát GHĐ và ĐCNN của ampe kế, vôn kế.'
+      ]
+    },
     {
       id: 'k8_puhh', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 2', title: 'Phản ứng hóa học (Fe + S)', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
@@ -300,26 +442,41 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k8_b4', grade: 8, code: 'KHTN 8 · Bài 4', title: 'Định luật bảo toàn khối lượng', expCount: '1 thí nghiệm', status: 'wip',
-      sgkRef: 'Hoạt động thực hành Bài 4 · SGK KHTN 8 KNTT',
+      id: 'k8_b4', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 5', title: 'Định luật bảo toàn khối lượng', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: BaCl₂ + Na₂SO₄', fullLabel: 'Thí nghiệm · Kiểm chứng m₁ = m₂ khi tạo kết tủa trắng BaSO₄', quizKey: 'k8_b4', poeKey: 'k8_b4_tn1' }
+      ],
+      sgkRef: 'Hoạt động thực hành Bài 5 · SGK KHTN 8 KNTT',
       wipNote: 'Đang hoàn thiện mô phỏng cân điện tử kiểm chứng tổng khối lượng các chất trước và sau phản ứng giữa BaCl₂ và Na₂SO₄.',
       wipExperiments: [
-        'TN 1: Đặt 2 cốc chứa dung dịch BaCl₂ và Na₂SO₄ lên cân điện tử ghi nhận khối lượng; rót trộn 2 dung dịch xuất hiện kết tủa trắng BaSO₄ nhưng số chỉ trên cân giữ nguyên không đổi.'
+        'TN 1: Đặt 2 cốc chứa dung dịch BaCl₂ và Na₂SO₄ lên cân điện tử ghi m₁; rót trộn 2 dung dịch tạo kết tủa trắng BaSO₄ rồi cân lại ghi m₂ = m₁.'
+      ],
+      wipKnowledge: [
+        'BaCl₂ + Na₂SO₄ → BaSO₄↓ (trắng) + 2NaCl',
+        'Tổng khối lượng các chất sản phẩm bằng tổng khối lượng các chất tham gia phản ứng.'
       ]
     },
     {
-      id: 'k8_xuctac', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 6', title: 'Tốc độ phản ứng & Chất xúc tác', expCount: '1 thí nghiệm', status: 'ready',
+      id: 'k8_xuctac', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 7', title: 'Tốc độ phản ứng & Chất xúc tác', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
         { id: 'tn1', shortLabel: 'TN: Xúc tác MnO₂ + H₂O₂', fullLabel: 'Thí nghiệm · MnO₂ tăng tốc phân hủy H₂O₂ giải phóng khí O₂', quizKey: 'k8_xuctac', poeKey: 'k8_xuctac' }
       ]
     },
     {
-      id: 'k8_b8_kl', grade: 8, code: 'KHTN 8 · Bài 8', title: 'Tính chất của Acid loãng với Kim loại', expCount: '2 thí nghiệm', status: 'wip',
+      id: 'k8_b8_kl', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 8', title: 'Tính chất của Acid loãng với Kim loại', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Zn + HCl 1 M', fullLabel: 'Thí nghiệm 1 · Mảnh kẽm (Zn) tác dụng với dung dịch HCl 1 M', quizKey: 'k8_b8_kl', poeKey: 'k8_b8_kl_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Fe + HCl 1 M', fullLabel: 'Thí nghiệm 2 · Đinh sắt (Fe) tác dụng với dung dịch HCl 1 M', quizKey: 'k8_b8_kl', poeKey: 'k8_b8_kl_tn2' }
+      ],
       sgkRef: 'Hoạt động Bài 8 · SGK KHTN 8 KNTT',
       wipNote: 'Đang hoàn thiện thí nghiệm cho kim loại Kẽm (Zn) và Sắt (Fe) tác dụng với dung dịch HCl loãng giải phóng khí Hydrogen (H₂).',
       wipExperiments: [
-        'TN 1: Thả viên kẽm (Zn) vào ống nghiệm đựng 2 mL dung dịch HCl → viên kẽm tan dần, bọt khí H₂ thoát ra mạnh (Zn + 2HCl → ZnCl₂ + H₂↑).',
-        'TN 2: Thả đinh sắt sạch (Fe) vào dung dịch HCl đối chứng với dây đồng (Cu) → chỉ ống có Fe sủi bọt khí không màu.'
+        'TN 1: Thả mảnh kẽm (Zn) vào ống nghiệm đựng 2 mL dung dịch HCl 1 M → Zn tan dần, bọt khí H₂ thoát ra mạnh.',
+        'TN 2: Thả đinh sắt sạch (Fe) vào ống nghiệm đựng 2 mL dung dịch HCl → sủi bọt khí không màu H₂.'
+      ],
+      wipKnowledge: [
+        'Zn + 2HCl → ZnCl₂ + H₂↑',
+        'Fe + 2HCl → FeCl₂ + H₂↑'
       ]
     },
     {
@@ -329,30 +486,56 @@ const CURRICULUM = {
       ]
     },
     {
-      id: 'k8_b10', grade: 8, code: 'KHTN 8 · Bài 10', title: 'Thang pH', expCount: '1 thí nghiệm', status: 'wip',
-      sgkRef: 'Thực hành đo pH Bài 10 · SGK KHTN 8 KNTT',
-      wipNote: 'Đang hoàn thiện bộ giấy chỉ thị vạn năng và bảng so màu pH 1–14 để đo môi trường các dung dịch quen thuộc trong đời sống.',
+      id: 'k8_b10', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 9', title: 'Base & Đo thang pH', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Đo thang pH 1–14', fullLabel: 'Thực hành · Dùng giấy chỉ thị vạn năng đo 6 mẫu dung dịch đời sống', quizKey: 'k8_b10', poeKey: 'k8_b10_tn1' }
+      ],
+      sgkRef: 'Thực hành đo pH Bài 9 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện bộ giấy chỉ thị vạn năng và bảng màu pH 1–14 để đo 6 mẫu dung dịch đời sống.',
       wipExperiments: [
-        'TN 1: Nhỏ lần lượt nước cốt chanh, giấm ăn, nước cất, nước muối sinh lí, nước xà phòng và NaOH loãng lên giấy pH rồi đối chiếu thang màu chuẩn.'
+        'TN 1: Nhỏ nước chanh, giấm, nước lọc, nước ngọt, nước rửa bát, baking soda lên giấy pH rồi đối chiếu bảng màu chuẩn.'
+      ],
+      wipKnowledge: [
+        'pH < 7: môi trường acid · pH = 7: trung tính · pH > 7: môi trường base (kiềm).'
       ]
     },
     {
-      id: 'k8_b11', grade: 8, code: 'KHTN 8 · Bài 11', title: 'Oxide (Oxide acid & Oxide base)', expCount: '2 thí nghiệm', status: 'wip',
+      id: 'k8_b11', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 10', title: 'Tính chất hóa học của Oxide (CO₂ & CuO)', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: CO₂ + Ca(OH)₂', fullLabel: 'Thí nghiệm 1 · Sục khí CO₂ vào nước vôi trong tạo kết tủa trắng', quizKey: 'k8_b11', poeKey: 'k8_b11_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: CuO + H₂SO₄', fullLabel: 'Thí nghiệm 2 · Bột CuO đen tan trong H₂SO₄ loãng tạo dung dịch xanh', quizKey: 'k8_b11', poeKey: 'k8_b11_tn2' }
+      ],
+      sgkRef: 'Hoạt động thực hành Bài 10 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng phản ứng của CO₂ với nước vôi trong và bột CuO đen với dung dịch H₂SO₄ loãng.',
+      wipExperiments: [
+        'TN 1: Điều chế CO₂ từ đá vôi + HCl 0,1 M dẫn qua nước vôi trong Ca(OH)₂ → vẩn đục trắng CaCO₃.',
+        'TN 2: Cho bột CuO đen tác dụng với 2 mL dung dịch H₂SO₄ loãng, lắc nhẹ → tạo dung dịch CuSO₄ màu xanh lam.'
+      ],
+      wipKnowledge: [
+        'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O',
+        'CuO + H₂SO₄ → CuSO₄ (xanh lam) + H₂O'
+      ]
+    },
+    {
+      id: 'k8_b12', grade: 8, subject: 'chem', code: 'KHTN 8 · Bài 11', title: 'Tính chất hóa học của Muối (4 ống nghiệm)', expCount: '4 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'Ống 1: Fe + CuSO₄', fullLabel: 'Ống 1 · Ngâm đinh sắt sạch vào dung dịch CuSO₄', quizKey: 'k8_b12', poeKey: 'k8_b12_tn1' },
+        { id: 'tn2', shortLabel: 'Ống 2: BaCl₂ + H₂SO₄', fullLabel: 'Ống 2 · Trộn BaCl₂ với H₂SO₄ loãng tạo kết tủa trắng', quizKey: 'k8_b12', poeKey: 'k8_b12_tn2' },
+        { id: 'tn3', shortLabel: 'Ống 3: BaCl₂ + Na₂SO₄', fullLabel: 'Ống 3 · Trộn BaCl₂ với Na₂SO₄ tạo kết tủa trắng', quizKey: 'k8_b12', poeKey: 'k8_b12_tn3' },
+        { id: 'tn4', shortLabel: 'Ống 4: CuSO₄ + NaOH', fullLabel: 'Ống 4 · Trộn CuSO₄ với NaOH tạo kết tủa xanh lam', quizKey: 'k8_b12', poeKey: 'k8_b12_tn4' }
+      ],
       sgkRef: 'Hoạt động thực hành Bài 11 · SGK KHTN 8 KNTT',
-      wipNote: 'Đang hoàn thiện mô phỏng phản ứng của oxide base (CuO) với dung dịch acid HCl và phản ứng của CO₂ với dung dịch base.',
+      wipNote: 'Đang hoàn thiện cụm 4 ống nghiệm về tính chất hóa học của muối và điều kiện phản ứng trao đổi.',
       wipExperiments: [
-        'TN 1: Cho bột CuO màu đen tác dụng với dung dịch HCl loãng → bột đen tan tạo dung dịch muối Copper(II) chloride (CuCl₂) màu xanh lam.',
-        'TN 2: Thổi khí CO₂ vào dung dịch nước vôi trong Ca(OH)₂ tạo kết tủa trắng CaCO₃.'
-      ]
-    },
-    {
-      id: 'k8_b12', grade: 8, code: 'KHTN 8 · Bài 12', title: 'Muối & Phản ứng trao đổi', expCount: '3 thí nghiệm', status: 'wip',
-      sgkRef: 'Hoạt động thực hành Bài 12 · SGK KHTN 8 KNTT',
-      wipNote: 'Đang hoàn thiện cụm 3 thí nghiệm về tính chất hóa học của muối và điều kiện xảy ra phản ứng trao đổi trong dung dịch.',
-      wipExperiments: [
-        'TN 1 (Muối + Kim loại): Ngâm đinh sắt sạch vào dung dịch CuSO₄ màu xanh → lớp đồng đỏ bám ngoài đinh sắt.',
-        'TN 2 (Muối + Base): Nhỏ dung dịch NaOH vào dung dịch CuSO₄ → xuất hiện kết tủa xanh lam Cu(OH)₂↓.',
-        'TN 3 (Muối + Muối): Nhỏ dung dịch AgNO₃ vào dung dịch NaCl → xuất hiện kết tủa trắng AgCl↓.'
+        'Ống 1 (Muối + Kim loại): Ngâm đinh sắt sạch vào dung dịch CuSO₄ → lớp đồng đỏ bám ngoài đinh sắt.',
+        'Ống 2 (Muối + Acid): BaCl₂ + H₂SO₄ loãng → kết tủa trắng BaSO₄↓.',
+        'Ống 3 (Muối + Muối): BaCl₂ + Na₂SO₄ → kết tủa trắng BaSO₄↓.',
+        'Ống 4 (Muối + Base): CuSO₄ + NaOH loãng → kết tủa xanh lam Cu(OH)₂↓.'
+      ],
+      wipKnowledge: [
+        'Fe + CuSO₄ → FeSO₄ + Cu',
+        'BaCl₂ + H₂SO₄ → BaSO₄↓ (trắng) + 2HCl',
+        'CuSO₄ + 2NaOH → Cu(OH)₂↓ (xanh lam) + Na₂SO₄'
       ]
     },
 
@@ -424,7 +607,91 @@ const CURRICULUM = {
       ]
     },
 
-    // ================= VẬT LÍ LỚP 7 (CHƯƠNG 6: TỪ) =================
+    // ================= VẬT LÍ LỚP 7 (2 SẴN SÀNG + 7 ĐANG HOÀN THIỆN) =================
+    {
+      id: 'vl7_b9', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 9', title: 'Đo tốc độ bằng đồng hồ bấm giây & cổng quang điện', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Đo tốc độ v = s/t', fullLabel: 'Thực hành · Thả bi qua 2 cổng quang điện 3 lần lấy trung bình', quizKey: 'vl7_b9', poeKey: 'vl7_b9_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 9 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng máng nghiêng, thước thẳng, đồng hồ bấm giây và 2 cổng quang điện hiện số.',
+      wipExperiments: [
+        'TN 1: Đo quãng đường s, thả vật chuyển động, đo thời gian t (lặp lại 3 lần lấy trung bình) rồi tính v = s / t.'
+      ],
+      wipKnowledge: ['v = s / t (1 m/s = 3,6 km/h).']
+    },
+    {
+      id: 'vl7_b12', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 12', title: 'Sóng âm và môi trường truyền âm', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Sóng âm & truyền âm', fullLabel: 'Thí nghiệm · Âm thoa & hộp đồng hồ trong chậu nước', quizKey: 'vl7_b12', poeKey: 'vl7_b12_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 12 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện thí nghiệm âm thoa, dây đàn và hộp kín đựng đồng hồ báo thức trong chậu nước.',
+      wipExperiments: [
+        'TN 1: Gảy dây đàn/gõ âm thoa quan sát sự rung động; nhúng hộp kín có đồng hồ đang reo vào chậu nước kiểm chứng truyền âm qua rắn, lỏng, khí.'
+      ],
+      wipKnowledge: ['v(rắn) > v(lỏng) > v(khí); sóng âm không truyền được trong chân không.']
+    },
+    {
+      id: 'vl7_b13', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 13', title: 'Khảo sát độ to và độ cao của âm', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Biên độ & tần số', fullLabel: 'Thí nghiệm · Bật thước thép khảo sát độ to (dB) và độ cao (Hz)', quizKey: 'vl7_b13', poeKey: 'vl7_b13_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 13 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện thước thép đàn hồi gắn trên mép bàn để khảo sát biên độ và tần số dao động.',
+      wipExperiments: [
+        'TN 1: Bật nhẹ/mạnh thước thép so sánh biên độ – độ to; thay đổi chiều dài phần nhô ra so sánh tần số – độ cao (trầm/bổng).'
+      ],
+      wipKnowledge: ['Biên độ càng lớn → âm càng to (dB); tần số f (Hz) càng lớn → âm càng bổng.']
+    },
+    {
+      id: 'vl7_b14', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 14', title: 'Phản xạ âm và vật liệu cách âm', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Vật liệu cách âm', fullLabel: 'Thí nghiệm · So sánh gỗ nhẵn, gỗ sần sùi và xốp mềm', quizKey: 'vl7_b14', poeKey: 'vl7_b14_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 14 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện hộp vật liệu cách âm với tấm gỗ nhẵn, gỗ sần sùi và tấm xốp mềm.',
+      wipExperiments: [
+        'TN 1: Đặt từng tấm chắn trước nguồn âm để so sánh vật phản xạ âm tốt (cứng, nhẵn) và vật hấp thụ âm tốt (mềm, xốp, gồ ghề).'
+      ],
+      wipKnowledge: ['Tiếng vang nghe được khi âm phản xạ tới tai chậm hơn âm trực tiếp ít nhất 1/15 s.']
+    },
+    {
+      id: 'vl7_b15', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 15', title: 'Năng lượng ánh sáng, tia sáng và vùng tối', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Pin mặt trời & vùng tối', fullLabel: 'Thí nghiệm · Chiếu đèn vào pin mặt trời và đặt vật cản sáng', quizKey: 'vl7_b15', poeKey: 'vl7_b15_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 15 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện pin mặt trời nối điện kế, đèn pin, tấm bìa khoét lỗ và vật cản tạo vùng tối.',
+      wipExperiments: [
+        'TN 1: Chiếu đèn vào pin mặt trời quan sát kim điện kế lệch; đặt vật cản trước đèn quan sát vùng tối và vùng nửa tối.'
+      ],
+      wipKnowledge: ['Ánh sáng truyền thẳng trong môi trường trong suốt, đồng tính.']
+    },
+    {
+      id: 'vl7_b16', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 16', title: 'Kiểm chứng định luật phản xạ ánh sáng', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Góc tới & phản xạ', fullLabel: 'Thực hành · Đo góc tới i = 20°, 40°, 60° kiểm chứng i′ = i', quizKey: 'vl7_b16', poeKey: 'vl7_b16_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 16 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện đèn chiếu tia hẹp, gương phẳng và bảng chia độ gấp được làm 2 nửa.',
+      wipExperiments: [
+        'TN 1: Chiếu tia tới ở các góc i = 20°, 40°, 60°, đo góc phản xạ i′ tương ứng và xoay bảng chia độ kiểm tra mặt phẳng tới.'
+      ],
+      wipKnowledge: ['Định luật phản xạ ánh sáng: tia phản xạ nằm trong mặt phẳng tới và i′ = i.']
+    },
+    {
+      id: 'vl7_b17', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 17', title: 'Khảo sát ảnh của vật qua gương phẳng', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Ảnh qua gương phẳng', fullLabel: 'Thực hành · Đặt nến B trùng ảnh nến A và kiểm tra ảnh ảo bằng màn chắn', quizKey: 'vl7_b17', poeKey: 'vl7_b17_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 17 · SGK KHTN 7 KNTT',
+      wipNote: 'Đang hoàn thiện tấm kính phẳng đóng vai trò gương, 2 cây nến giống nhau, thước thẳng và màn chắn.',
+      wipExperiments: [
+        'TN 1: Đặt nến B phía sau kính trùng ảnh nến A; đo d và d′; đặt màn chắn kiểm tra ảnh ảo không hứng được trên màn.'
+      ],
+      wipKnowledge: ['Ảnh qua gương phẳng là ảnh ảo, cao bằng vật và đối xứng với vật qua gương (d′ = d).']
+    },
     {
       id: 'vl7_b18', grade: 7, subject: 'phys', code: 'Lí 7 · Bài 18', title: 'Nam châm', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
@@ -440,7 +707,79 @@ const CURRICULUM = {
       ]
     },
 
-    // ================= VẬT LÍ LỚP 8 (ĐIỆN) =================
+    // ================= VẬT LÍ LỚP 8 (3 SẴN SÀNG + 8 ĐANG HOÀN THIỆN) =================
+    {
+      id: 'vl8_b13_14', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 13–14', title: 'Thực hành xác định khối lượng riêng', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Đo D = m / V', fullLabel: 'Thực hành · Cân khối lượng và đo thể tích bằng bình tràn', quizKey: 'vl8_b13_14', poeKey: 'vl8_b13_14_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 13–14 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện cân điện tử, thước mm, ống đong, bình tràn để đo D = m/V.',
+      wipExperiments: [
+        'TN 1: Đo khối lượng m bằng cân điện tử, đo thể tích V bằng ống đong/bình tràn và tính khối lượng riêng D = m / V (3 lần lấy trung bình).'
+      ],
+      wipKnowledge: ['D = m / V (kg/m³ hoặc g/cm³); trọng lượng riêng d = 10D.']
+    },
+    {
+      id: 'vl8_b15', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 15', title: 'Khảo sát áp suất trên một bề mặt', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Áp suất p = F / S', fullLabel: 'Thí nghiệm · Thử 3 cách đặt khối sắt trên khay bột mịn', quizKey: 'vl8_b15', poeKey: 'vl8_b15_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 15 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện 2 khối sắt hình hộp chữ nhật và khay bột/cát mịn.',
+      wipExperiments: [
+        'TN 1: Đặt 1 khối nằm ngang, chồng 2 khối (tăng F), dựng đứng 1 khối (giảm S) và đo độ lún trên khay bột mịn.'
+      ],
+      wipKnowledge: ['Áp suất p = F / S (đơn vị Pa hoặc N/m²).']
+    },
+    {
+      id: 'vl8_b16', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 16', title: 'Khảo sát áp suất chất lỏng', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Áp suất chất lỏng', fullLabel: 'Thí nghiệm · Đổ nước quan sát độ phồng 3 màng cao su theo độ sâu', quizKey: 'vl8_b16', poeKey: 'vl8_b16_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 16 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện bình trụ có lỗ đáy C và lỗ thành A, B bịt màng cao su mỏng.',
+      wipExperiments: [
+        'TN 1: Đổ nước vào bình và quan sát độ phồng ra ngoài của các màng cao su theo độ sâu.'
+      ],
+      wipKnowledge: ['Áp suất chất lỏng tác dụng theo mọi phương và tăng theo độ sâu.']
+    },
+    {
+      id: 'vl8_b17', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 17', title: 'Kiểm chứng Lực đẩy Archimedes', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Lực đẩy Archimedes', fullLabel: 'Thực hành · Đo P₁, P₂ và trọng lượng nước tràn Pₙ kiểm chứng Fₐ', quizKey: 'vl8_b17', poeKey: 'vl8_b17_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 17 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện lực kế 2 N, bình tràn đựng nước và cốc hứng.',
+      wipExperiments: [
+        'TN 1: Đo P₁ ngoài không khí, nhúng chìm đọc P₂, đo trọng lượng nước tràn Pₙ và kiểm chứng Fₐ = P₁ − P₂ = Pₙ.'
+      ],
+      wipKnowledge: ['Fₐ = d · V; vật nổi khi d(vật) < d(lỏng).']
+    },
+    {
+      id: 'vl8_b18_19', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 18–19', title: 'Tác dụng làm quay của lực (Moment lực) & Đòn bẩy', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Cân bằng đòn bẩy', fullLabel: 'Thí nghiệm · Dịch quả nặng kiểm chứng quy tắc F₁·d₁ = F₂·d₂', quizKey: 'vl8_b18_19', poeKey: 'vl8_b18_19_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 18–19 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện thanh nhựa có lỗ cách đều, trục quay cố định, lực kế và các quả nặng.',
+      wipExperiments: [
+        'TN 1: Treo quả nặng thay đổi khoảng cách tới trục quay d và lực F để khảo sát sự cân bằng và lợi ích đòn bẩy.'
+      ],
+      wipKnowledge: ['Tác dụng làm quay phụ thuộc độ lớn lực F và khoảng cách d từ trục quay đến giá của lực.']
+    },
+    {
+      id: 'vl8_b20', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 20', title: 'Hiện tượng nhiễm điện do cọ xát', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Nhiễm điện cọ xát', fullLabel: 'Thí nghiệm · Cọ xát đũa nhựa vào len rồi hút giấy vụn', quizKey: 'vl8_b20', poeKey: 'vl8_b20_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 20 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện đũa nhựa, đũa thủy tinh, mảnh len/lụa và giấy vụn.',
+      wipExperiments: [
+        'TN 1: Cọ xát đũa nhựa/thủy tinh vào len/lụa rồi đưa lại gần giấy vụn và đũa đã cọ xát khác để quan sát hút/đẩy.'
+      ],
+      wipKnowledge: ['Có 2 loại điện tích (+, −); cùng dấu đẩy, trái dấu hút.']
+    },
     {
       id: 'vl8_b22', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 22', title: 'Mạch điện đơn giản', expCount: '1 thí nghiệm', status: 'ready',
       experiments: [
@@ -462,8 +801,84 @@ const CURRICULUM = {
         { id: 'tn2', shortLabel: 'II. Hiệu điện thế', fullLabel: 'II. Hiệu điện thế · Thay nguồn 1,5 V / 3,0 V / 4,5 V đo vôn kế & ampe kế', quizKey: 'vl8_b24', poeKey: 'vl8_b24_tn2' }
       ]
     },
+    {
+      id: 'vl8_b27', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 27', title: 'Thực hành đo năng lượng nhiệt bằng joulemeter', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Đo nhiệt lượng (J)', fullLabel: 'Thực hành · Đun nước bằng nguồn 12 V và đọc số chỉ joulemeter', quizKey: 'vl8_b27', poeKey: 'vl8_b27_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 27 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện bình nhiệt lượng kế, joulemeter, nhiệt kế và nguồn 12 V.',
+      wipExperiments: [
+        'TN 1: Cấp điện đun nước, khuấy đều và ghi số chỉ joulemeter khi nhiệt độ tăng thêm 3 °C, 6 °C, 9 °C với các khối lượng nước khác nhau.'
+      ],
+      wipKnowledge: ['Năng lượng nhiệt truyền cho vật tỉ lệ với khối lượng và độ tăng nhiệt độ.']
+    },
+    {
+      id: 'vl8_b28_29', grade: 8, subject: 'phys', code: 'Lí 8 · Bài 28–29', title: 'Sự truyền nhiệt & Sự nở vì nhiệt', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Dẫn nhiệt', fullLabel: 'Thí nghiệm 1 · Đun thanh đồng gắn 4 đinh sắt bằng sáp', quizKey: 'vl8_b28_29', poeKey: 'vl8_b28_29_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Nở vì nhiệt', fullLabel: 'Thí nghiệm 2 · Nhúng bình nước màu vào nước nóng và nước lạnh', quizKey: 'vl8_b28_29', poeKey: 'vl8_b28_29_tn2' }
+      ],
+      sgkRef: 'Hoạt động Bài 28–29 · SGK KHTN 8 KNTT',
+      wipNote: 'Đang hoàn thiện thanh đồng gắn đinh bằng sáp, bộ thanh nhôm/đồng/sắt và bình nước màu có ống thủy tinh.',
+      wipExperiments: [
+        'TN 1 (Dẫn nhiệt): Đun một đầu thanh đồng, quan sát thứ tự các đinh sắt gắn sáp rơi xuống.',
+        'TN 2 (Nở vì nhiệt): Nung nóng các thanh kim loại và nhúng bình nước màu vào nước nóng/lạnh.'
+      ],
+      wipKnowledge: ['3 hình thức truyền nhiệt: dẫn nhiệt, đối lưu, bức xạ nhiệt. Chất khí nở vì nhiệt nhiều nhất, rắn ít nhất.']
+    },
 
-    // ================= VẬT LÍ LỚP 9 (ĐIỆN) =================
+    // ================= VẬT LÍ LỚP 9 (2 SẴN SÀNG + 5 ĐANG HOÀN THIỆN) =================
+    {
+      id: 'vl9_b5', grade: 9, subject: 'phys', code: 'Lí 9 · Bài 5', title: 'Khúc xạ ánh sáng', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Khúc xạ ánh sáng', fullLabel: 'Thực hành · Đo góc khúc xạ r tại i = 20°, 40°, 60°', quizKey: 'vl9_b5', poeKey: 'vl9_b5_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 5 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang hoàn thiện bảng chia độ, bản bán trụ thủy tinh và đèn khe sáng 12 V–21 W.',
+      wipExperiments: [
+        'TN 1–3: Chiếu tia sáng từ không khí vào bản bán trụ thủy tinh ở góc tới i = 0°, 20°, 40°, 60°, đo góc khúc xạ r và tính tỉ số sin i / sin r.'
+      ],
+      wipKnowledge: ['Định luật khúc xạ ánh sáng: sin i / sin r = n₂ / n₁ = hằng số.']
+    },
+    {
+      id: 'vl9_b6', grade: 9, subject: 'phys', code: 'Lí 9 · Bài 6', title: 'Phản xạ toàn phần', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Phản xạ toàn phần', fullLabel: 'Thực hành · Tăng góc tới i vượt góc tới hạn iₜₕ = 41,8°', quizKey: 'vl9_b6', poeKey: 'vl9_b6_tn1' }
+      ],
+      sgkRef: 'Thực hành Bài 6 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang hoàn thiện mô phỏng tia sáng truyền từ thủy tinh ra không khí để xác định góc tới hạn iₜₕ.',
+      wipExperiments: [
+        'TN 1: Chiếu tia sáng từ bản bán trụ thủy tinh ra không khí, tăng dần góc tới i cho tới khi tia khúc xạ biến mất hoàn toàn.'
+      ],
+      wipKnowledge: ['Điều kiện phản xạ toàn phần: n₁ > n₂ và i ≥ iₜₕ với sin iₜₕ = n₂ / n₁ (ứng dụng cáp quang).']
+    },
+    {
+      id: 'vl9_b7', grade: 9, subject: 'phys', code: 'Lí 9 · Bài 7', title: 'Tán sắc ánh sáng qua lăng kính', expCount: '1 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN: Tán sắc lăng kính', fullLabel: 'Thí nghiệm · Chiếu sáng trắng qua lăng kính thu dải màu cầu vồng', quizKey: 'vl9_b7', poeKey: 'vl9_b7_tn1' }
+      ],
+      sgkRef: 'Hoạt động Bài 7 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang hoàn thiện lăng kính thủy tinh, nguồn sáng trắng khe hẹp và màn hứng ảnh.',
+      wipExperiments: [
+        'TN 1: Chiếu chùm sáng trắng hẹp vào mặt bên lăng kính và quan sát dải màu từ đỏ đến tím trên màn.'
+      ],
+      wipKnowledge: ['Lăng kính tán sắc ánh sáng trắng thành dải màu cầu vồng (đỏ lệch ít nhất, tím lệch nhiều nhất).']
+    },
+    {
+      id: 'vl9_b8_9', grade: 9, subject: 'phys', code: 'Lí 9 · Bài 8–9', title: 'Khảo sát thấu kính & Đo tiêu cự TKHT (Silbermann)', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: TKHT & TKPK', fullLabel: 'Thí nghiệm 1 · Chiếu chùm tia song song qua TKHT và TKPK', quizKey: 'vl9_b8_9', poeKey: 'vl9_b8_9_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Đo f (Silbermann)', fullLabel: 'Thí nghiệm 2 · Đo tiêu cự TKHT tại vị trí h′ = h (d = d′ = 2f)', quizKey: 'vl9_b8_9', poeKey: 'vl9_b8_9_tn2' }
+      ],
+      sgkRef: 'Thực hành Bài 8–9 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang hoàn thiện bộ thấu kính hội tụ/phân kì và giá quang học với vật sáng chữ F.',
+      wipExperiments: [
+        'TN 1 (Bài 8): Chiếu chùm sáng song song qua TKHT và TKPK quan sát tia ló.',
+        'TN 2 (Bài 9 – Silbermann): Dịch chuyển vật và màn để h′ = h (d = d′ = 2f) và tính f = (d + d′) / 4.'
+      ],
+      wipKnowledge: ['TKHT rìa mỏng hội tụ tia song song tại tiêu điểm F; TKPK rìa dày phân kì tia sáng.']
+    },
     {
       id: 'vl9_b11', grade: 9, subject: 'phys', code: 'Lí 9 · Bài 11', title: 'Điện trở & Định luật Ohm', expCount: '2 thí nghiệm', status: 'ready',
       experiments: [
@@ -477,42 +892,67 @@ const CURRICULUM = {
         { id: 'tn1', shortLabel: 'I. Đoạn mạch nối tiếp', fullLabel: 'I. Đoạn mạch nối tiếp · Đo I₁, I₂ với 3 cặp điện trở R₁, R₂, R₃', quizKey: 'vl9_b12', poeKey: 'vl9_b12_tn1' },
         { id: 'tn2', shortLabel: 'II. Đoạn mạch song song', fullLabel: 'II. Đoạn mạch song song · Đo I, I₁, I₂ trên 3 ampe kế A, A₁, A₂', quizKey: 'vl9_b12', poeKey: 'vl9_b12_tn2' }
       ]
+    },
+    {
+      id: 'vl9_b14', grade: 9, subject: 'phys', code: 'Lí 9 · Bài 14', title: 'Cảm ứng điện từ & Tạo dòng điện xoay chiều', expCount: '2 thí nghiệm', status: 'ready',
+      experiments: [
+        { id: 'tn1', shortLabel: 'TN 1: Cảm ứng điện từ', fullLabel: 'Thí nghiệm 1 · Đưa nam châm ra vào cuộn dây kín làm lệch điện kế', quizKey: 'vl9_b14', poeKey: 'vl9_b14_tn1' },
+        { id: 'tn2', shortLabel: 'TN 2: Dòng xoay chiều', fullLabel: 'Thí nghiệm 2 · Quay nam châm làm 2 đèn LED sáng luân phiên', quizKey: 'vl9_b14', poeKey: 'vl9_b14_tn2' }
+      ],
+      sgkRef: 'Thực hành Bài 14 · SGK KHTN 9 KNTT',
+      wipNote: 'Đang hoàn thiện bộ cuộn dây dẫn kín, nam châm, 2 đèn LED ngược chiều và mô hình máy phát điện xoay chiều.',
+      wipExperiments: [
+        'TN 1–5: Đưa nam châm lại gần/ra xa cuộn dây; đóng/ngắt nam châm điện; quay nam châm trước cuộn dây gắn 2 LED ngược chiều; làm biến dạng tiết diện cuộn dây trong từ trường.'
+      ],
+      wipKnowledge: ['Dòng điện cảm ứng xuất hiện khi số đường sức từ xuyên qua tiết diện cuộn dây kín biến thiên.']
     }
   ],
 
   theoryLessons: [
-    // Khối 6
-    { id: 'k6_t1', grade: 6, code: 'Bài 1',  title: 'Giới thiệu về Khoa học tự nhiên' },
-    { id: 'k6_t2', grade: 6, code: 'Bài 2',  title: 'An toàn trong phòng thực hành' },
-    { id: 'k6_t9', grade: 6, code: 'Bài 9',  title: 'Sự chuyển thể của chất' },
-    { id: 'k6_t10', grade: 6, code: 'Bài 10', title: 'Không khí và bảo vệ môi trường không khí' },
-    { id: 'k6_t14', grade: 6, code: 'Bài 14', title: 'Một số nhiên liệu & Lương thực – thực phẩm' },
+    // Khối 6 — Hóa & Chung
+    { id: 'k6_t1',  grade: 6, subject: 'chem', code: 'Bài 1',  title: 'Giới thiệu về Khoa học tự nhiên', summary: 'KHTN nghiên cứu các sự vật, hiện tượng tự nhiên gồm Vật lí, Hóa học, Sinh học, Khoa học Trái Đất và Thiên văn học.' },
+    { id: 'k6_t2',  grade: 6, subject: 'chem', code: 'Bài 2',  title: 'An toàn trong phòng thực hành', summary: 'Nhận biết biển cảnh báo hóa chất độc, dễ cháy, ăn mòn, điện cao áp và tuân thủ quy tắc an toàn khi làm thí nghiệm.' },
+    { id: 'k6_t9',  grade: 6, subject: 'chem', code: 'Bài 9',  title: 'Sự đa dạng của chất', summary: 'Phân biệt tính chất vật lí và tính chất hóa học của các chất quen thuộc.' },
+    { id: 'k6_t14', grade: 6, subject: 'chem', code: 'Bài 14–15', title: 'Nhiên liệu & Lương thực – thực phẩm', summary: 'Nhiên liệu (rắn, lỏng, khí) và sử dụng an toàn; lương thực – thực phẩm (carbohydrate, protein, lipid, vitamin).' },
+    // Khối 6 — Vật lí
+    { id: 'vl6_t41', grade: 6, subject: 'phys', code: 'Bài 41 & 44', title: 'Biểu diễn lực & Lực ma sát', summary: 'Biểu diễn lực bằng mũi tên (điểm đặt, phương, chiều, độ dài tỉ lệ độ lớn). Phân biệt ma sát nghỉ, ma sát trượt, ma sát lăn.' },
+    { id: 'vl6_t46', grade: 6, subject: 'phys', code: 'Bài 46–51', title: 'Chương 9 – Năng lượng & Năng lượng tái tạo', summary: 'Các dạng năng lượng, định luật bảo toàn năng lượng, năng lượng hao phí, năng lượng tái tạo (Mặt Trời, gió, thủy triều, sinh khối).' },
 
-    // Khối 7
-    { id: 'k7_t2', grade: 7, code: 'Bài 2', title: 'Nguyên tử' },
-    { id: 'k7_t3', grade: 7, code: 'Bài 3', title: 'Nguyên tố hóa học' },
-    { id: 'k7_t4', grade: 7, code: 'Bài 4', title: 'Sơ lược về bảng tuần hoàn các nguyên tố hóa học' },
-    { id: 'k7_t5', grade: 7, code: 'Bài 5', title: 'Phân tử – Đơn chất – Hợp chất' },
-    { id: 'k7_t7', grade: 7, code: 'Bài 7', title: 'Hóa trị và công thức hóa học' },
+    // Khối 7 — Hóa & Chung
+    { id: 'k7_t1', grade: 7, subject: 'chem', code: 'Bài 1', title: 'Phương pháp và kĩ năng học tập môn KHTN', summary: 'Quy trình tìm hiểu tự nhiên: quan sát → đặt câu hỏi → giả thuyết → kiểm chứng → kết luận.' },
+    { id: 'k7_t2', grade: 7, subject: 'chem', code: 'Bài 2', title: 'Nguyên tử', summary: 'Hạt nhân gồm proton (+) và neutron (không mang điện); lớp vỏ gồm electron (−). Khối lượng nguyên tử tính bằng amu.' },
+    { id: 'k7_t3', grade: 7, subject: 'chem', code: 'Bài 3', title: 'Nguyên tố hóa học', summary: 'Tập hợp các nguyên tử có cùng số proton trong hạt nhân; mỗi nguyên tố có tên gọi và kí hiệu hóa học riêng.' },
+    { id: 'k7_t4', grade: 7, subject: 'chem', code: 'Bài 4', title: 'Sơ lược về bảng tuần hoàn các nguyên tố hóa học', summary: 'Cấu tạo ô nguyên tố, chu kì, nhóm; phân biệt vị trí kim loại, phi kim và khí hiếm.' },
+    { id: 'k7_t5', grade: 7, subject: 'chem', code: 'Bài 5', title: 'Phân tử – Đơn chất – Hợp chất', summary: 'Phân biệt đơn chất (1 nguyên tố) và hợp chất (≥ 2 nguyên tố); tính khối lượng phân tử.' },
+    { id: 'k7_t7', grade: 7, subject: 'chem', code: 'Bài 7', title: 'Hóa trị và công thức hóa học', summary: 'Quy tắc hóa trị (a × x = b × y), lập công thức hóa học và tính % khối lượng các nguyên tố.' },
+    // Khối 7 — Vật lí
+    { id: 'vl7_t8', grade: 7, subject: 'phys', code: 'Bài 8, 10–11', title: 'Đồ thị s–t, Tốc độ & An toàn giao thông', summary: 'Đọc đồ thị quãng đường – thời gian (s–t), tốc độ và quy tắc giữ khoảng cách an toàn khi tham gia giao thông.' },
 
-    // Khối 8
-    { id: 'k8_t1',  grade: 8, code: 'Bài 1',  title: 'Sử dụng hóa chất, thiết bị cơ bản trong phòng thí nghiệm' },
-    { id: 'k8_t3',  grade: 8, code: 'Bài 3',  title: 'Mol và tỉ khối chất khí' },
-    { id: 'k8_t5',  grade: 8, code: 'Bài 5',  title: 'Tính theo phương trình hóa học' },
-    { id: 'k8_t7',  grade: 8, code: 'Bài 7',  title: 'Nồng độ dung dịch' },
-    { id: 'k8_t13', grade: 8, code: 'Bài 13', title: 'Phân bón hóa học' },
+    // Khối 8 — Hóa học (chuẩn số bài SGK KNTT)
+    { id: 'k8_t3',  grade: 8, subject: 'chem', code: 'Bài 3',  title: 'Mol và tỉ khối chất khí', summary: '1 mol = 6,022 × 10²³ hạt; n = m / M; ở đkc (25 °C, 1 bar) V = 24,79 · n (L); tỉ khối d(A/B) = M(A) / M(B).' },
+    { id: 'k8_t4',  grade: 8, subject: 'chem', code: 'Bài 4',  title: 'Dung dịch và nồng độ', summary: 'Độ tan S = (m(ct) / m(H₂O)) × 100; C% = (m(ct) / m(dd)) × 100%; Cₘ = n / V.' },
+    { id: 'k8_t6',  grade: 8, subject: 'chem', code: 'Bài 6',  title: 'Tính theo phương trình hóa học', summary: 'Tính lượng chất tham gia/sản phẩm theo tỉ lệ mol và hiệu suất H% = (m(TT) / m(LT)) × 100%.' },
+    { id: 'k8_t12', grade: 8, subject: 'chem', code: 'Bài 12', title: 'Phân bón hóa học', summary: 'Phân đạm (N), phân lân (P), phân kali (K), NPK hỗn hợp, phân vi lượng và bảo vệ môi trường.' },
+    // Khối 8 — Vật lí
+    { id: 'vl8_t21', grade: 8, subject: 'phys', code: 'Bài 21 & 26', title: 'Nguồn điện, Vật dẫn/Cách điện & Nội năng', summary: 'Nguồn điện duy trì dòng điện qua mạch kín; nội năng là tổng động năng và thế năng của các phân tử cấu tạo nên vật.' },
 
-    // Khối 9
-    { id: 'bai1',  grade: 9, code: 'Bài 1',  title: 'Nhận biết dụng cụ, hóa chất & Quy tắc an toàn (tr.9)' },
-    { id: 'bai20', grade: 9, code: 'Bài 20', title: 'Tách kim loại và việc sử dụng hợp kim' },
-    { id: 'bai21', grade: 9, code: 'Bài 21', title: 'Sự khác nhau cơ bản giữa phi kim và kim loại' },
-    { id: 'bai22', grade: 9, code: 'Bài 22', title: 'Giới thiệu về hợp chất hữu cơ' },
-    { id: 'bai25', grade: 9, code: 'Bài 25', title: 'Nguồn nhiên liệu' },
-    { id: 'bai28', grade: 9, code: 'Bài 28', title: 'Lipid' },
-    { id: 'bai32', grade: 9, code: 'Bài 32', title: 'Polymer' },
-    { id: 'bai33', grade: 9, code: 'Bài 33', title: 'Sơ lược hóa học vỏ Trái Đất & khai thác tài nguyên' },
-    { id: 'bai34', grade: 9, code: 'Bài 34', title: 'Khai thác đá vôi. Công nghiệp silicate' },
-    { id: 'bai35', grade: 9, code: 'Bài 35', title: 'Nhiên liệu hóa thạch & Chu trình carbon' }
+    // Khối 9 — Hóa học
+    { id: 'bai1',  grade: 9, subject: 'chem', code: 'Bài 1',  title: 'Nhận biết dụng cụ, hóa chất & Quy tắc an toàn (tr.9)', summary: 'Nhận biết dụng cụ phòng thí nghiệm và quy tắc an toàn khi dùng hóa chất dễ bay hơi, độc hại, ăn mòn (như H₂SO₄ đặc).' },
+    { id: 'bai20', grade: 9, subject: 'chem', code: 'Bài 20', title: 'Tách kim loại và việc sử dụng hợp kim', summary: 'Điện phân nóng chảy cho kim loại mạnh; nhiệt luyện (C, CO, H₂) cho kim loại trung bình; hợp kim gang, thép, duralumin.' },
+    { id: 'bai21', grade: 9, subject: 'chem', code: 'Bài 21', title: 'Sự khác nhau cơ bản giữa phi kim và kim loại', summary: 'So sánh tính chất vật lí (dẫn điện, ánh kim, tính dẻo) và tính chất hóa học giữa kim loại và phi kim (C, S, Cl₂).' },
+    { id: 'bai22', grade: 9, subject: 'chem', code: 'Bài 22', title: 'Giới thiệu về hợp chất hữu cơ', summary: 'Hợp chất của carbon (trừ CO, CO₂, muối carbonate...); phân loại hydrocarbon và dẫn xuất hydrocarbon.' },
+    { id: 'bai25', grade: 9, subject: 'chem', code: 'Bài 25', title: 'Nguồn nhiên liệu', summary: 'Dầu mỏ, khí thiên nhiên, than mỏ và sử dụng nhiên liệu an toàn, tiết kiệm.' },
+    { id: 'bai28', grade: 9, subject: 'chem', code: 'Bài 28', title: 'Lipid', summary: 'Chất béo là triester của glycerol và acid béo; có phản ứng xà phòng hóa.' },
+    { id: 'bai32', grade: 9, subject: 'chem', code: 'Bài 32', title: 'Polymer', summary: 'Chất dẻo, tơ, cao su và vấn đề ô nhiễm rác thải nhựa.' },
+    { id: 'bai33', grade: 9, subject: 'chem', code: 'Bài 33', title: 'Sơ lược hóa học vỏ Trái Đất & khai thác tài nguyên', summary: 'Thành phần nguyên tố phổ biến trong vỏ Trái Đất và khai thác bền vững tài nguyên.' },
+    { id: 'bai34', grade: 9, subject: 'chem', code: 'Bài 34', title: 'Khai thác đá vôi. Công nghiệp silicate', summary: 'Ứng dụng đá vôi và sản xuất thủy tinh, gốm, xi măng.' },
+    { id: 'bai35', grade: 9, subject: 'chem', code: 'Bài 35', title: 'Nhiên liệu hóa thạch & Chu trình carbon', summary: 'Hiệu ứng nhà kính, biến đổi khí hậu và chu trình carbon trong tự nhiên.' },
+    // Khối 9 — Vật lí
+    { id: 'vl9_t2_4', grade: 9, subject: 'phys', code: 'Bài 2–4', title: 'Năng lượng cơ học, Công & Công suất', summary: 'Wđ = ½mv²; Wt = Ph = 10mh; W = Wđ + Wt; A = F·s (J); P = A/t (W).' },
+    { id: 'vl9_t10',  grade: 9, subject: 'phys', code: 'Bài 10',  title: 'Kính lúp', summary: 'Thấu kính hội tụ tiêu cự ngắn (f < 25 cm); số bội giác G = 25/f; đặt vật d < f cho ảnh ảo lớn hơn vật.' },
+    { id: 'vl9_t13',  grade: 9, subject: 'phys', code: 'Bài 13',  title: 'Năng lượng điện & Công suất điện', summary: 'W = U·I·t (J hoặc kWh); P = U·I = I²R = U²/R (W).' },
+    { id: 'vl9_t15',  grade: 9, subject: 'phys', code: 'Bài 15',  title: 'Tác dụng của dòng điện xoay chiều', summary: 'Có tác dụng nhiệt, phát sáng, từ, sinh lí; ứng dụng truyền tải điện năng và thiết bị gia dụng.' },
+    { id: 'vl9_t16',  grade: 9, subject: 'phys', code: 'Bài 16–17', title: 'Vòng năng lượng & Năng lượng tái tạo', summary: 'Vòng năng lượng trên Trái Đất; so sánh năng lượng hóa thạch với mặt trời, gió, nước, sinh khối, địa nhiệt.' }
   ]
 };
 
@@ -1751,7 +2191,7 @@ const EXP_INTRO_BANK = {
   },
   vl9_b12_tn1: {
     goal: 'Tìm hiểu đặc điểm của cường độ dòng điện trong đoạn mạch mắc nối tiếp.',
-    doing: 'Đóng K và lần lượt thử 3 cặp điện trở nối tiếp (R₁ &amp; R₂, R₁ &amp; R₃, R₂ &amp; R₃), so sánh số chỉ 2 ampe kế A₁ và A₂.',
+    doing: 'Đóng K và lần lượt thử 3 cặp điện trở nối tiếp (R₁ & R₂, R₁ & R₃, R₂ & R₃), so sánh số chỉ 2 ampe kế A₁ và A₂.',
     outcome: 'Chứng minh trong đoạn mạch nối tiếp, cường độ dòng điện có giá trị như nhau tại mọi điểm: I = I₁ = I₂.'
   },
   vl9_b12_tn2: {

@@ -13,6 +13,11 @@ function damp(current, target, lambda, dt) {
   return current + (target - current) * (1 - Math.exp(-lambda * dt));
 }
 
+// Consistent Vietnamese decimal formatting for poured volumes (e.g. 1.0 -> "1,0")
+function fmtMl(v) {
+  return Math.max(0, Number(v) || 0).toFixed(1).replace('.', ',');
+}
+
 const _textWidthCache = new Map();
 function measureTextWidth(ctx, text) {
   const key = `${ctx.font}|${text}`;
@@ -23,6 +28,22 @@ function measureTextWidth(ctx, text) {
     _textWidthCache.set(key, w);
   }
   return w;
+}
+
+const _gradCacheByCtx = new WeakMap();
+function getCachedLinearGradient(ctx, key, x0, y0, x1, y1, stops) {
+  let map = _gradCacheByCtx.get(ctx);
+  if (!map) {
+    map = new Map();
+    _gradCacheByCtx.set(ctx, map);
+  }
+  let g = map.get(key);
+  if (!g) {
+    g = ctx.createLinearGradient(x0, y0, x1, y1);
+    for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
+    map.set(key, g);
+  }
+  return g;
 }
 
 const _BOTTLE_TICKS = [50, 36, 22, 8];
@@ -286,12 +307,12 @@ function drawReagentBottle(ctx, b, opts, isDark) {
   ctx.clip();
 
   if (amber) {
-    const amb = ctx.createLinearGradient(-38, 0, 38, 0);
-    amb.addColorStop(0, 'rgba(120,53,15,0.92)');
-    amb.addColorStop(0.28, 'rgba(217,119,6,0.72)');
-    amb.addColorStop(0.75, 'rgba(180,83,9,0.78)');
-    amb.addColorStop(1, 'rgba(92,38,9,0.94)');
-    ctx.fillStyle = amb;
+    ctx.fillStyle = getCachedLinearGradient(ctx, 'bottle_amber', -38, 0, 38, 0, [
+      [0, 'rgba(120,53,15,0.92)'],
+      [0.28, 'rgba(217,119,6,0.72)'],
+      [0.75, 'rgba(180,83,9,0.78)'],
+      [1, 'rgba(92,38,9,0.94)']
+    ]);
     ctx.fillRect(-42, -80, 84, 160);
   } else {
     ctx.fillStyle = isDark ? 'rgba(226,232,240,0.08)' : 'rgba(255,255,255,0.58)';
@@ -398,29 +419,32 @@ function drawReagentBottle(ctx, b, opts, isDark) {
   roundRect(ctx, -35, -15, 70, 6.5, 2.5, true, false);
 
   ctx.textAlign = 'center';
+  const maxLblW = 62;
   if (formula) {
     ctx.fillStyle = '#334155';
-    const mainSz = labelMain.length > 10 ? 9.5 : (labelMain.length > 8 ? 10.5 : 11.5);
+    const mainSz = labelMain.length > 13 ? 8.3 : (labelMain.length > 10 ? 9.1 : (labelMain.length > 8 ? 10.2 : 11.2));
     ctx.font = `800 ${mainSz}px ${FONT}`;
-    ctx.fillText(labelMain, 0, 7);
+    ctx.fillText(labelMain, 0, 7, maxLblW);
 
     ctx.fillStyle = '#0f172a';
-    const formSz = formula.length > 12 ? 9.5 : (formula.length > 8 ? 11.2 : 13);
+    const formSz = formula.length > 13 ? 8.8 : (formula.length > 10 ? 10.2 : (formula.length > 8 ? 11.2 : 12.8));
     ctx.font = `800 ${formSz}px ${FONT}`;
-    ctx.fillText(formula, 0, 25);
+    ctx.fillText(formula, 0, 25, maxLblW);
 
     ctx.fillStyle = '#475569';
-    ctx.font = `700 9.5px ${FONT}`;
-    ctx.fillText(subNote, 0, 40);
+    const subSz = subNote.length > 14 ? 8.2 : (subNote.length > 11 ? 8.8 : 9.4);
+    ctx.font = `700 ${subSz}px ${FONT}`;
+    ctx.fillText(subNote, 0, 40, maxLblW);
   } else {
     ctx.fillStyle = '#0f172a';
-    const mainSz = labelMain.length > 10 ? 10.5 : (labelMain.length > 7 ? 11.8 : 13);
+    const mainSz = labelMain.length > 13 ? 9.2 : (labelMain.length > 10 ? 10.2 : (labelMain.length > 7 ? 11.5 : 12.8));
     ctx.font = `800 ${mainSz}px ${FONT}`;
-    ctx.fillText(labelMain, 0, 17);
+    ctx.fillText(labelMain, 0, 17, maxLblW);
 
     ctx.fillStyle = '#475569';
-    ctx.font = `700 9.5px ${FONT}`;
-    ctx.fillText(subNote, 0, 34);
+    const subSz = subNote.length > 14 ? 8.2 : (subNote.length > 11 ? 8.8 : 9.4);
+    ctx.font = `700 ${subSz}px ${FONT}`;
+    ctx.fillText(subNote, 0, 34, maxLblW);
   }
 
   // Rolled neck ring & screw threads (visible when open)
@@ -502,13 +526,13 @@ function drawPorcelainDish(ctx, d, isDark) {
   ctx.fill();
 
   // Glazed ceramic outer bowl with realistic specular falloff
-  const bodyG = ctx.createLinearGradient(-66, 0, 66, 0);
-  bodyG.addColorStop(0, '#cfd8e3');
-  bodyG.addColorStop(0.22, '#f8fafc');
-  bodyG.addColorStop(0.45, '#ffffff');
-  bodyG.addColorStop(0.82, '#e2e8f0');
-  bodyG.addColorStop(1, '#bcc7d6');
-  ctx.fillStyle = bodyG;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'dish_body', -66, 0, 66, 0, [
+    [0, '#cfd8e3'],
+    [0.22, '#f8fafc'],
+    [0.45, '#ffffff'],
+    [0.82, '#e2e8f0'],
+    [1, '#bcc7d6']
+  ]);
   ctx.beginPath();
   ctx.moveTo(-68, -14);
   ctx.bezierCurveTo(-62, 18, -42, 30, -28, 30);
@@ -595,20 +619,22 @@ function drawPorcelainDish(ctx, d, isDark) {
   if (d.targetMl > 0 || d.ml > 0.05) {
     if (d.spillMl > 0.05) {
       const totalShown = d.ml + d.spillMl;
-      const lbl = d.targetMl > 0 ? `Tràn (${totalShown.toFixed(1)} / ${d.targetMl.toFixed(1)} mL)` : `Tràn (${totalShown.toFixed(1)} mL)`;
+      const lbl = d.targetMl > 0 ? `Tràn (${fmtMl(totalShown)} / ${fmtMl(d.targetMl)} mL)` : `Tràn (${fmtMl(totalShown)} mL)`;
       drawReadoutPill(ctx, 0, 50, lbl, 'danger', isDark, 134);
+    } else if (d.burning) {
+      drawReadoutPill(ctx, 0, 50, `Đang cháy (${fmtMl(d.ml)} mL)`, d.overburn ? 'danger' : 'hot', isDark, 128);
     } else if (d.targetMl > 0) {
       const t = d.targetMl;
       const overDanger = d.ml > 1.8;
-      const inZone = !d.burning && d.ml >= t - 0.2 && d.ml <= t + 0.35;
-      const slightlyHigh = !d.burning && d.ml > t + 0.35 && d.ml <= 1.8;
+      const inZone = d.ml >= t - 0.2 && d.ml <= t + 0.35;
+      const slightlyHigh = d.ml > t + 0.35 && d.ml <= 1.8;
       const mode = overDanger ? 'danger' : (inZone ? 'success' : (slightlyHigh ? 'warn' : 'normal'));
       const suffix = overDanger ? ' · Quá mức!' : (inZone ? ' ✓' : '');
-      const lbl = `${d.ml.toFixed(1)} / ${t.toFixed(1)} mL${suffix}`;
+      const lbl = `${fmtMl(d.ml)} / ${fmtMl(t)} mL${suffix}`;
       drawReadoutPill(ctx, 0, 50, lbl, mode, isDark, 108);
     } else {
       const warn = d.ml > 1.8;
-      drawReadoutPill(ctx, 0, 50, `${d.ml.toFixed(1)} mL`, warn ? 'danger' : 'normal', isDark, 72);
+      drawReadoutPill(ctx, 0, 50, `${fmtMl(d.ml)} mL`, warn ? 'danger' : 'normal', isDark, 72);
     }
   }
   ctx.restore();
@@ -627,13 +653,13 @@ function drawUtilityLighter(ctx, x, y, on, spark, sc = 1.0, angle = 0, scorched 
   ctx.rotate(angle);
 
   // Translucent butane body
-  const bodyG = ctx.createLinearGradient(-13, 0, 13, 0);
-  if (scorched > 0.1) {
-    bodyG.addColorStop(0, '#1e293b'); bodyG.addColorStop(0.5, '#475569'); bodyG.addColorStop(1, '#0f172a');
-  } else {
-    bodyG.addColorStop(0, '#0369a1'); bodyG.addColorStop(0.32, '#38bdf8'); bodyG.addColorStop(0.75, '#0284c7'); bodyG.addColorStop(1, '#0c4a6e');
-  }
-  ctx.fillStyle = bodyG;
+  ctx.fillStyle = scorched > 0.1
+    ? getCachedLinearGradient(ctx, 'lighter_body_scorched', -13, 0, 13, 0, [
+      [0, '#1e293b'], [0.5, '#475569'], [1, '#0f172a']
+    ])
+    : getCachedLinearGradient(ctx, 'lighter_body', -13, 0, 13, 0, [
+      [0, '#0369a1'], [0.32, '#38bdf8'], [0.75, '#0284c7'], [1, '#0c4a6e']
+    ]);
   roundRect(ctx, -13, -15, 26, 61, 6, true, false);
 
   // Visible butane fuel chamber & white central dip tube inside
@@ -655,10 +681,9 @@ function drawUtilityLighter(ctx, x, y, on, spark, sc = 1.0, angle = 0, scorched 
   roundRect(ctx, -13.5, -21, 27, 8, 2.5, true, false);
 
   // Contoured red ignition thumb lever on right
-  const redG = ctx.createLinearGradient(3, -30, 14, -20);
-  redG.addColorStop(0, '#f87171');
-  redG.addColorStop(1, '#dc2626');
-  ctx.fillStyle = redG;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'lighter_red', 3, -30, 14, -20, [
+    [0, '#f87171'], [1, '#dc2626']
+  ]);
   ctx.beginPath();
   ctx.moveTo(3, -29);
   ctx.lineTo(13, -27);
@@ -668,12 +693,9 @@ function drawUtilityLighter(ctx, x, y, on, spark, sc = 1.0, angle = 0, scorched 
   ctx.fill();
 
   // Brushed stainless wind guard hood on left
-  const metalG = ctx.createLinearGradient(-13, 0, 5, 0);
-  metalG.addColorStop(0, '#94a3b8');
-  metalG.addColorStop(0.4, '#f8fafc');
-  metalG.addColorStop(0.85, '#cbd5e1');
-  metalG.addColorStop(1, '#64748b');
-  ctx.fillStyle = metalG;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'lighter_metal', -13, 0, 5, 0, [
+    [0, '#94a3b8'], [0.4, '#f8fafc'], [0.85, '#cbd5e1'], [1, '#64748b']
+  ]);
   ctx.strokeStyle = 'rgba(71,85,105,0.4)';
   ctx.lineWidth = 0.8;
   roundRect(ctx, -12.5, -42, 16.5, 22, 3.5, true, true);
@@ -772,10 +794,9 @@ function drawSpiritLamp(ctx, lamp, isDark, nowMs = 0) {
   ctx.fillRect(-44, -30, 88, 76);
 
   // Alcohol inside lamp
-  const alcG = ctx.createLinearGradient(0, 0, 0, 42);
-  alcG.addColorStop(0, 'rgba(186,230,253,0.52)');
-  alcG.addColorStop(1, 'rgba(125,211,252,0.34)');
-  ctx.fillStyle = alcG;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'lamp_alc', 0, 0, 0, 42, [
+    [0, 'rgba(186,230,253,0.52)'], [1, 'rgba(125,211,252,0.34)']
+  ]);
   ctx.fillRect(-44, 2, 88, 42);
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
   ctx.beginPath(); ctx.ellipse(0, 2, 34, 3.2, 0, 0, Math.PI * 2); ctx.fill();
@@ -792,23 +813,21 @@ function drawSpiritLamp(ctx, lamp, isDark, nowMs = 0) {
 
   // Glass outline & highlights
   lampBody();
-  const sheen = ctx.createLinearGradient(-38, 0, 38, 0);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.44)');
-  sheen.addColorStop(0.25, 'rgba(255,255,255,0.05)');
-  sheen.addColorStop(0.85, 'rgba(148,163,184,0.10)');
-  sheen.addColorStop(1, 'rgba(255,255,255,0.35)');
-  ctx.fillStyle = sheen;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'lamp_sheen', -38, 0, 38, 0, [
+    [0, 'rgba(255,255,255,0.44)'],
+    [0.25, 'rgba(255,255,255,0.05)'],
+    [0.85, 'rgba(148,163,184,0.10)'],
+    [1, 'rgba(255,255,255,0.35)']
+  ]);
   ctx.fill();
   ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.46)' : 'rgba(71,85,105,0.34)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   // Brass wick collar
-  const brass = ctx.createLinearGradient(-12, 0, 12, 0);
-  brass.addColorStop(0, '#b45309');
-  brass.addColorStop(0.45, '#fde68a');
-  brass.addColorStop(1, '#92400e');
-  ctx.fillStyle = brass;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'lamp_brass', -12, 0, 12, 0, [
+    [0, '#b45309'], [0.45, '#fde68a'], [1, '#92400e']
+  ]);
   roundRect(ctx, -12, -31, 24, 9, 3, true, false);
 
   // Wick tip protruding above collar
@@ -1145,6 +1164,7 @@ function drawAmberSodiumJar(ctx, j) {
 // =========================================================================
 function drawTestTubeContents(ctx, tu, isDark) {
   ctx.save();
+  ctx.save();
   ctx.beginPath();
   ctx.moveTo(-18.5, -96);
   ctx.lineTo(18.5, -96);
@@ -1182,7 +1202,8 @@ function drawTestTubeContents(ctx, tu, isDark) {
       ctx.beginPath();
       for (let i = 0; i < 14; i++) {
         const px = ((i * 19) % 30) - 15;
-        const py = topY + 12 + ((i * 23) % Math.max(18, liqH - 10));
+        const maxSpan = Math.max(4, Math.min(liqH - 6, 84 - topY));
+        const py = Math.min(88, topY + 4 + ((i * 23) % maxSpan));
         ctx.moveTo(px + 1.5, py);
         ctx.arc(px, py, 1.5, 0, Math.PI * 2);
       }
@@ -1363,9 +1384,10 @@ function drawTestTubeContents(ctx, tu, isDark) {
     ctx.fillStyle = '#ffffff';
     ctx.font = `800 8.5px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(tu.tagText, 0, -67.5);
+    ctx.fillText(tu.tagText, 0, -67.5, 34);
     ctx.restore();
   }
+  ctx.restore();
 }
 
 function drawTestTubeInRack(ctx, tu, isDark, showVolume = true) {
@@ -1382,20 +1404,17 @@ function drawTestTubeInRack(ctx, tu, isDark, showVolume = true) {
   }
 
   // Back wooden rack frame (natural warm oak gradient)
-  const oakBack = ctx.createLinearGradient(-60, 0, 60, 0);
-  oakBack.addColorStop(0, '#8b5e34');
-  oakBack.addColorStop(0.5, '#b07d4b');
-  oakBack.addColorStop(1, '#7a502a');
-  ctx.fillStyle = oakBack;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'rack_oak_back', -60, 0, 60, 0, [
+    [0, '#8b5e34'], [0.5, '#b07d4b'], [1, '#7a502a']
+  ]);
   roundRect(ctx, -56, -15, 112, 11, 3.5, true, false);
   // Side wooden dowel pillars
   roundRect(ctx, -50, -6, 11, 112, 2.5, true, false);
   roundRect(ctx, 39, -6, 11, 112, 2.5, true, false);
   // Solid chamfered rack base
-  const baseG = ctx.createLinearGradient(0, 102, 0, 118);
-  baseG.addColorStop(0, '#c6925e');
-  baseG.addColorStop(1, '#85572e');
-  ctx.fillStyle = baseG;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'rack_base', 0, 102, 0, 118, [
+    [0, '#c6925e'], [1, '#85572e']
+  ]);
   roundRect(ctx, -62, 102, 124, 15, 4.5, true, false);
 
   // Recessed socket shadow on rack base
@@ -1406,11 +1425,9 @@ function drawTestTubeInRack(ctx, tu, isDark, showVolume = true) {
   drawTestTubeContents(ctx, tu, isDark);
 
   // Front rail of wooden rack overlapping test tube
-  const oakFront = ctx.createLinearGradient(-56, 0, 56, 0);
-  oakFront.addColorStop(0, '#be8b58');
-  oakFront.addColorStop(0.5, '#d8aa79');
-  oakFront.addColorStop(1, '#9e6d3d');
-  ctx.fillStyle = oakFront;
+  ctx.fillStyle = getCachedLinearGradient(ctx, 'rack_oak_front', -56, 0, 56, 0, [
+    [0, '#be8b58'], [0.5, '#d8aa79'], [1, '#9e6d3d']
+  ]);
   roundRect(ctx, -56, -8, 112, 10, 3.5, true, false);
   ctx.strokeStyle = 'rgba(255,255,255,0.22)';
   ctx.lineWidth = 1;
@@ -1445,10 +1462,10 @@ function drawTestTubeInRack(ctx, tu, isDark, showVolume = true) {
       const inZone = tu.ml >= t - 0.25 && tu.ml <= t + 0.45;
       const over = tu.ml > t + 0.45;
       const mode = inZone ? 'success' : (over ? 'warn' : 'normal');
-      const lbl = `${Math.min(6, tu.ml).toFixed(1)} / ${t.toFixed(1)} mL${inZone ? ' ✓' : ''}`;
+      const lbl = `${fmtMl(Math.min(6, tu.ml))} / ${fmtMl(t)} mL${inZone ? ' ✓' : ''}`;
       drawReadoutPill(ctx, 0, 136, lbl, mode, isDark, 106);
     } else if (tu.ml > 0.08) {
-      drawReadoutPill(ctx, 0, 136, Math.min(6, tu.ml).toFixed(1) + ' mL', 'normal', isDark, 74);
+      drawReadoutPill(ctx, 0, 136, fmtMl(Math.min(6, tu.ml)) + ' mL', 'normal', isDark, 74);
     }
   }
   ctx.restore();
@@ -1459,7 +1476,7 @@ function drawTestTubeInRack(ctx, tu, isDark, showVolume = true) {
 // =========================================================================
 function drawPipette(ctx, p, isDark) {
   ctx.save();
-  const lifted = Math.hypot(p.x - p.hx, p.y - p.hy) > 10;
+  const lifted = Math.hypot(p.x - (p.hx ?? p.x), p.y - (p.hy ?? p.y)) > 10;
   if (!lifted) drawContactShadow(ctx, p.x, p.y + 72, 14, 4.5, false);
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle || 0);
@@ -2046,7 +2063,11 @@ function drawBenchSpill(ctx, spill) {
   const ry = 7 + spill.ml * 9;
   const c0 = spill.burning ? 'rgba(251,146,60,0.68)' : (spill.color || 'rgba(186,230,253,0.72)');
   const c1 = spill.burning ? 'rgba(239,68,68,0.42)' : (spill.edgeColor || 'rgba(125,211,252,0.38)');
-  const cOut = spill.burning ? 'rgba(239,68,68,0)' : (spill.edgeColor ? spill.edgeColor.replace(/[\d.]+\)\s*$/, '0)') : 'rgba(125,211,252,0)');
+  const cOut = spill.burning
+    ? 'rgba(239,68,68,0)'
+    : (spill.edgeColor && /^rgba\(/i.test(spill.edgeColor)
+      ? spill.edgeColor.replace(/[\d.]+\)\s*$/, '0)')
+      : 'rgba(125,211,252,0)');
   ctx.save();
   const pg = ctx.createRadialGradient(x, y, 4, x, y, rx);
   pg.addColorStop(0, c0);

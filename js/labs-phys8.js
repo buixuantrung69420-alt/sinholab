@@ -34,7 +34,12 @@ const LabVL8B22 = {
     const d = this.s.tn1;
     if (!d.wired && helpers.hitBox(p.x, p.y, 250, 295, 130 * pad, 160 * pad)) {
       d.wired = true; d.run.wired = true; LabAudio.playGlassClick();
-      helpers.showToast('Đã nối xong dây dẫn! Chạm công tắc K để đóng mạch.', 'info');
+      if (d.switchOn && !d.run.lit) {
+        d.run.lit = true;
+        helpers.unlock('vl8_b22_circuit', 'Mạch điện kín! Dòng điện chạy từ cực dương qua đèn về cực âm.');
+      } else {
+        helpers.showToast('Đã nối xong dây dẫn! Chạm công tắc K để đóng mạch.', 'info');
+      }
       return { consumed: true };
     }
     if (helpers.hitBox(p.x, p.y, 650, 395, 120 * pad, 85 * pad)) {

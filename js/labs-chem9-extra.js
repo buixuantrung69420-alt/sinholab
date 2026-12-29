@@ -711,7 +711,7 @@ const LabBai30 = {
       this.s.tn2 = {
         lamp: { x: 255, y: 412, hx: 255, hy: 412, on: false },
         beaker: { x: 255, y: 292, temp: 25, boiling: false },
-        t1: { x: 525, y: 360, hx: 525, hy: 360, hasHCl: false, inBath: false, boilT: 0, hydrolyzed: false, iodine: false, bluePurple: 0 },
+        t1: { x: 525, y: 360, hx: 525, hy: 360, hclMl: 0, hasHCl: false, inBath: false, boilT: 0, hydrolyzed: false, iodine: false, bluePurple: 0 },
         t2: { x: 645, y: 360, hx: 645, hy: 360, inBath: false, boilT: 0, iodine: false, bluePurple: 0 },
         hcl: { x: 785, y: 368, hx: 785, hy: 368, angle: 0, pouring: false, capOpen: false, capX: 785, capY: 286 },
         dropper: { x: 880, y: 345, hx: 880, hy: 345 },
@@ -750,8 +750,8 @@ const LabBai30 = {
       return { text: 'Hoàn thành! Hồ tinh bột phản ứng với iodine tạo hợp chất có màu xanh tím đặc trưng.', from: null, to: null };
     }
     const d = this.s.tn2;
-    if (!d.hcl.capOpen && !d.run.hclAdded) return { text: 'Chạm vào nắp chai HCl 2 M để mở nắp.', from: { x: d.hcl.capX, y: d.hcl.capY }, to: null };
-    if (!d.run.hclAdded) return { text: 'Kéo chai HCl 2 M rót 1 mL vào ống nghiệm (1) chứa 3 mL hồ tinh bột.', from: { x: d.hcl.x, y: d.hcl.y }, to: { x: d.t1.x - 38, y: d.t1.y - 105 } };
+    if (!d.hcl.capOpen && !d.run.hclAdded && !d.run.boiled) return { text: 'Chạm vào nắp chai HCl 2 M để mở nắp.', from: { x: d.hcl.capX, y: d.hcl.capY }, to: null };
+    if (!d.run.hclAdded && !d.run.boiled) return { text: 'Kéo chai HCl 2 M rót 1 mL vào ống nghiệm (1) chứa 3 mL hồ tinh bột.', from: { x: d.hcl.x, y: d.hcl.y }, to: { x: d.t1.x - 38, y: d.t1.y - 105 } };
     if (!d.lamp.on && !d.run.boiled) return { text: 'Chạm vào đèn cồn để đun sôi cốc nước 50 mL.', from: { x: d.lamp.x, y: d.lamp.y - 38 }, to: null };
     if (!d.t1.inBath && !d.run.boiled) return { text: 'Kéo ống nghiệm (1) đặt vào cốc nước sôi để đun cách thủy.', from: { x: d.t1.x, y: d.t1.y }, to: { x: d.beaker.x - 24, y: d.beaker.y - 10 } };
     if (!d.t2.inBath && !d.run.boiled) return { text: 'Kéo ống nghiệm (2) đặt vào cốc nước sôi cùng ống (1).', from: { x: d.t2.x, y: d.t2.y }, to: { x: d.beaker.x + 24, y: d.beaker.y - 10 } };
@@ -782,8 +782,8 @@ const LabBai30 = {
     }
     if (helpers.hitBox(p.x, p.y, d.hcl.x, d.hcl.y, 80 * pad, 150 * pad)) return { target: 'b30_hcl', obj: d.hcl };
     if (helpers.hitBox(p.x, p.y, d.dropper.x, d.dropper.y, 68 * pad, 128 * pad)) return { target: 'b30_dropper2', obj: d.dropper };
-    if (!d.run.boiled && helpers.hitBox(p.x, p.y, d.t1.x, d.t1.y, 62 * pad, 160 * pad)) return { target: 'b30_t1', obj: d.t1 };
-    if (!d.run.boiled && helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 62 * pad, 160 * pad)) return { target: 'b30_t2', obj: d.t2 };
+    if (!d.run.boiled && !d.t1.inBath && helpers.hitBox(p.x, p.y, d.t1.x, d.t1.y, 62 * pad, 160 * pad)) return { target: 'b30_t1', obj: d.t1 };
+    if (!d.run.boiled && !d.t2.inBath && helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 62 * pad, 160 * pad)) return { target: 'b30_t2', obj: d.t2 };
     return null;
   },
 
@@ -924,11 +924,12 @@ const LabBai30 = {
       const overHcl2 = !d.t1.inBath && Math.abs(d.hcl.x - d.t1.x) < 88 && d.hcl.y > d.t1.y - 175 && d.hcl.y < d.t1.y - 40;
       const pouringHcl2 = helpers.updateBottlePour({
         bottle: d.hcl, targetX: d.t1.x, targetY: d.t1.y - 68,
-        overTarget: overHcl2, isFull: d.t1.hasHCl,
+        overTarget: overHcl2, isFull: (d.t1.hclMl || 0) >= 1.5,
         isDragging: dragTarget === 'b30_hcl', dt, spill: d.spill,
         streamColor: 'rgba(186, 230, 253, 0.72)', dropColor: 'rgba(186, 230, 253, 0.9)', spillColor: 'rgba(186, 230, 253, 0.55)',
         onPour: () => {
-          if (!d.t1.hasHCl) {
+          d.t1.hclMl = Math.min(1.5, (d.t1.hclMl || 0) + dt * 1.4);
+          if (!d.t1.hasHCl && d.t1.hclMl >= 0.9) {
             d.t1.hasHCl = true; d.run.hclAdded = true;
             helpers.showToast('Đã thêm 1 mL HCl 2 M vào ống (1)! Hãy đun cách thủy cả 2 ống.', 'info');
           }
@@ -1019,8 +1020,16 @@ const LabBai30 = {
       roundRect(ctx, -26, -86, 52, 180, [4, 4, 26, 26], false, true);
       ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
       ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
-      ctx.fillText(bp > 0.5 ? 'Hồ tinh bột + I₂ (Xanh tím)' : 'Ống nghiệm (5 mL)', 0, 118);
       ctx.restore();
+      drawReadoutPill(
+        ctx,
+        d.tube.x,
+        d.tube.y + 118,
+        bp > 0.5 ? 'Hồ tinh bột + I₂ (Xanh tím)' : `Hồ tinh bột (${fmtMl(d.tube.ml)} / 5,0 mL)`,
+        bp > 0.5 || d.run.poured ? 'success' : 'normal',
+        isDark,
+        148
+      );
 
       drawReagentBottle(ctx, d.starch, { title: 'HỒ TINH BỘT', formula: '(C₆H₁₀O₅)ₙ', sub: 'Dung dịch 2%', accent: '#0ea5e9', liquidColor: 'rgba(241,245,249,0.75)' }, isDark);
       drawBottlePourEffects(ctx, d.starch, nowMs);
@@ -1064,7 +1073,7 @@ const LabBai30 = {
         ctx.fillText(label, 0, 102);
         ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
         ctx.font = `600 11px ${FONT}`;
-        ctx.fillText(t.iodine ? (bp > 0.4 ? 'Xanh tím' : 'Không đổi màu') : (hasHCl ? 'Hồ TB + HCl' : 'Hồ tinh bột'), 0, 118);
+        ctx.fillText(t.iodine ? (bp > 0.4 ? 'Xanh tím' : 'Không đổi màu') : (hasHCl ? 'Hồ TB + HCl ✓' : (t.hclMl > 0.05 ? `HCl: ${fmtMl(t.hclMl)} / 1,0 mL` : 'Hồ tinh bột')), 0, 118);
         ctx.restore();
       };
       drawTube(d.t1, 'Ống (1)', d.t1.bluePurple, d.t1.hasHCl);

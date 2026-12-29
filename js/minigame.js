@@ -20,6 +20,7 @@ const LabMinigame = {
   lastResult: '',
   completeTimer: null,
   _els: null,
+  _trackW: 0,
 
   _getEls() {
     if (!this._els) {
@@ -57,11 +58,12 @@ const LabMinigame = {
     this.dropAnim = 0;
     this.lastResult = '';
 
-    const { overlay } = this._getEls();
+    const { overlay, track } = this._getEls();
     if (overlay) {
       overlay.classList.remove('hidden', 'anim-toast-out');
       overlay.classList.add('anim-toast-in');
     }
+    this._trackW = track ? track.clientWidth : 0;
     this.syncDOM();
     LabAudio.playGlassClick();
   },
@@ -74,6 +76,7 @@ const LabMinigame = {
     this.config = null;
     const { overlay } = this._getEls();
     if (overlay) overlay.classList.add('hidden');
+    if (overlay) overlay.classList.remove('anim-toast-in');
     if (!silent) LabAudio.playGlassClick();
   },
 
@@ -140,7 +143,12 @@ const LabMinigame = {
 
     const { needle, track } = this._getEls();
     if (needle) {
-      needle.style.left = `${(this.cursor * 100).toFixed(2)}%`;
+      const w = this._trackW || (track ? (this._trackW = track.clientWidth) : 0);
+      if (w > 0) {
+        needle.style.transform = `translate3d(${(this.cursor * w).toFixed(1)}px, 0, 0)`;
+      } else {
+        needle.style.transform = `translate3d(0, 0, 0)`;
+      }
     }
     if (track) {
       track.classList.toggle('mg-hit', this.flash > 0.15);
