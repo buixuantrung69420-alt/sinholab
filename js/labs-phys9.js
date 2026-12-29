@@ -106,6 +106,7 @@ const LabVL9B11 = {
       if (idx !== d.stepIdx) {
         d.stepIdx = idx;
         if (d.switchOn) d.recorded[idx] = true;
+        LabAudio.playGlassClick();
       }
     }
   },
@@ -205,9 +206,14 @@ const LabVL9B11 = {
       ctx.moveTo(490, 205); ctx.lineTo(490, 128); ctx.lineTo(610, 128); ctx.lineTo(610, 205);
       ctx.stroke();
 
-      // Rheostat Rb
+      // Rheostat Rb with 5 discrete U detents
       ctx.fillStyle = isDark ? '#334155' : '#cbd5e1';
       roundRect(ctx, 195, 193, 220, 24, 6, true, false);
+      for (let i = 0; i < 5; i++) {
+        const dx = 195 + i * 55;
+        ctx.fillStyle = i === d.stepIdx ? '#10b981' : (isDark ? '#94a3b8' : '#64748b');
+        ctx.beginPath(); ctx.arc(dx, 205, i === d.stepIdx ? 4.2 : 2.6, 0, Math.PI * 2); ctx.fill();
+      }
       const kx = 195 + d.stepIdx * 55;
       ctx.fillStyle = '#0ea5e9'; roundRect(ctx, kx - 13, 178, 26, 54, 7, true, false);
       ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center';

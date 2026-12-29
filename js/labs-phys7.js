@@ -22,6 +22,7 @@ const LabVL7B18 = {
         dragAngOffset: 0,
         _dragCalibrated: false,
         pushed: false,
+        snapped0: true,
         run: { pushed: false, returned: false }
       };
     }
@@ -123,9 +124,19 @@ const LabVL7B18 = {
       d.vel += accel * dt;
       a += d.vel * dt;
       d.angle = a;
-      if (d.pushed && Math.abs(a) < 0.04 && Math.abs(d.vel) < 0.12 && !d.run.returned) {
-        d.run.returned = true;
-        helpers.unlock('vl7_b18_compass', 'Kim nam châm tự do luôn tự định hướng theo phương Bắc – Nam!');
+      if (d.pushed && Math.abs(a) < 0.04 && Math.abs(d.vel) < 0.12) {
+        if (!d.snapped0) {
+          d.snapped0 = true;
+          LabAudio.playGlassClick();
+        }
+        d.angle = 0;
+        d.vel = 0;
+        if (!d.run.returned) {
+          d.run.returned = true;
+          helpers.unlock('vl7_b18_compass', 'Kim nam châm tự do luôn tự định hướng theo phương Bắc – Nam!');
+        }
+      } else if (Math.abs(a) > 0.08) {
+        d.snapped0 = false;
       }
     }
   },
@@ -142,6 +153,15 @@ const LabVL7B18 = {
     ctx.setLineDash([5, 5]);
     ctx.beginPath(); ctx.moveTo(0, -148); ctx.lineTo(0, 148); ctx.moveTo(-148, 0); ctx.lineTo(148, 0); ctx.stroke();
     ctx.setLineDash([]);
+
+    // 0 deg North-South snap detent indicator
+    if (Math.abs(d.angle) < 0.05) {
+      ctx.strokeStyle = '#10b981';
+      ctx.fillStyle = 'rgba(16,185,129,0.18)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, -148, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 148, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
 
     // Cardinal directions
     ctx.font = `800 15px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -172,6 +192,11 @@ const LabVL7B18 = {
     ctx.restore();
 
     ctx.restore();
+    if (d.run.returned) {
+      drawReadoutPill(ctx, d.cx, d.cy + 198, 'Khấc 0° · Cân bằng hướng Bắc – Nam ✓', 'success', isDark, 235);
+    } else if (d.pushed) {
+      drawReadoutPill(ctx, d.cx, d.cy + 198, 'Đang tự quay về phương Bắc – Nam (0°)...', 'normal', isDark, 240);
+    }
   }
 };
 
@@ -460,14 +485,16 @@ const LabVL7B19 = {
     }
 
     const cx = expId === 'tn2' ? 460 : 500, cy = 310;
-    // Bar magnet
-    ctx.save(); ctx.translate(cx, cy);
-    ctx.fillStyle = '#ef4444'; roundRect(ctx, -130, -24, 130, 48, [8, 0, 0, 8], true, false);
-    ctx.fillStyle = '#2563eb'; roundRect(ctx, 0, -24, 130, 48, [0, 8, 8, 0], true, false);
-    ctx.fillStyle = '#ffffff'; ctx.font = `800 18px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('N', -68, 0); ctx.fillText('S', 68, 0);
+    const drawMagnetBase = () => {
+      ctx.fillStyle = '#ef4444'; roundRect(ctx, -130, -24, 130, 48, [8, 0, 0, 8], true, false);
+      ctx.fillStyle = '#2563eb'; roundRect(ctx, 0, -24, 130, 48, [0, 8, 8, 0], true, false);
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 18px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('N', -68, 0); ctx.fillText('S', 68, 0);
+    };
 
     if (expId === 'tn2') {
+      ctx.save(); ctx.translate(cx, cy);
+      drawMagnetBase();
       if (d.plateOn) {
         ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.14)' : 'rgba(255, 255, 255, 0.52)';
         ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.5)' : 'rgba(100, 116, 139, 0.45)';
@@ -503,6 +530,8 @@ const LabVL7B19 = {
       ctx.restore();
     } else {
       // tn3: Magnetic field lines + mini compass
+      ctx.save(); ctx.translate(cx, cy);
+      drawMagnetBase();
       ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.12)' : 'rgba(255, 255, 255, 0.45)';
       ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.45)' : 'rgba(100, 116, 139, 0.4)';
       ctx.lineWidth = 2;

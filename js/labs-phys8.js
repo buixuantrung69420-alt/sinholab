@@ -361,7 +361,7 @@ const LabVL8B24 = {
   s: {},
   init(expId) {
     if (!expId || expId === 'tn1') {
-      this.s.tn1 = { switchOn: false, slider: 0.4, _lastTapX: null, run: { closed: false, varied: false, unlocked: false } };
+      this.s.tn1 = { switchOn: false, slider: 0.4, snappedDetent: null, _lastTapX: null, run: { closed: false, varied: false, unlocked: false } };
     }
     if (!expId || expId === 'tn2') {
       this.s.tn2 = { switchOn: false, voltageIdx: 0, tested: [false, false, false], run: { allTested: false } };
@@ -419,7 +419,16 @@ const LabVL8B24 = {
   onDragMove(target, nx) {
     if (target === 'vl8_b24_slider') {
       const d = this.s.tn1;
-      d.slider = Math.max(0, Math.min(1, (nx - 400) / 200));
+      const raw = Math.max(0, Math.min(1, (nx - 400) / 200));
+      const detents = [0, 0.25, 0.5, 0.75, 1.0];
+      let snapped = null;
+      for (const dtVal of detents) {
+        if (Math.abs(raw - dtVal) <= 0.045) { snapped = dtVal; break; }
+      }
+      const prevDetent = d.snappedDetent;
+      d.slider = snapped !== null ? snapped : raw;
+      d.snappedDetent = snapped;
+      if (snapped !== null && prevDetent !== snapped) LabAudio.playGlassClick();
       if (d.switchOn && Math.abs(d.slider - 0.4) > 0.22) d.run.varied = true;
     }
   },
@@ -481,14 +490,19 @@ const LabVL8B24 = {
       ctx.moveTo(657, 405); ctx.lineTo(395, 405); ctx.moveTo(310, 405); ctx.lineTo(220, 405);
       ctx.stroke();
 
-      // Rheostat
+      // Rheostat with 25% detent notches
       ctx.fillStyle = isDark ? '#334155' : '#cbd5e1';
       roundRect(ctx, 400, 183, 200, 24, 6, true, false);
+      for (const dtVal of [0, 0.25, 0.5, 0.75, 1.0]) {
+        const dx = 400 + dtVal * 200;
+        ctx.fillStyle = d.snappedDetent === dtVal ? '#10b981' : (isDark ? '#94a3b8' : '#64748b');
+        ctx.beginPath(); ctx.arc(dx, 195, d.snappedDetent === dtVal ? 4.2 : 2.6, 0, Math.PI * 2); ctx.fill();
+      }
       const kx = 400 + d.slider * 200;
-      ctx.fillStyle = '#0ea5e9';
+      ctx.fillStyle = d.snappedDetent !== null ? '#10b981' : '#0ea5e9';
       roundRect(ctx, kx - 14, 168, 28, 54, 8, true, false);
       ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b'; ctx.font = `700 12.5px ${FONT}`; ctx.textAlign = 'center';
-      ctx.fillText('Biến trở (Kéo con chạy)', 500, 154);
+      ctx.fillText(d.snappedDetent !== null ? `Biến trở (${Math.round(d.snappedDetent * 100)}%)` : 'Biến trở (Kéo con chạy)', 500, 154);
 
       drawPhysBulb(ctx, 220, 300, bright, 'Bóng đèn pin', isDark, 'left');
       drawPhysMeter(ctx, 780, 300, 'A', `${current.toFixed(2)} A`, '#0ea5e9', isDark);

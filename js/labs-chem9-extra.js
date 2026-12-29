@@ -15,6 +15,7 @@ const LabBai18 = {
   init(expId) {
     if (!expId || expId === 'tn1') {
       this.s.tn1 = {
+        lighter: { x: 120, y: 405, hx: 120, hy: 405, on: false, spark: 0 },
         lamp: { x: 245, y: 405, hx: 245, hy: 405, on: false },
         spoon: { x: 430, y: 390, hx: 430, hy: 390, heat: 0, melted: false, inJar: false, _unheatedWarned: false },
         jar: { x: 700, y: 332, gasAlpha: 0.72, reactT: 0, saltCoat: 0, done: false },
@@ -23,6 +24,7 @@ const LabBai18 = {
     }
     if (!expId || expId === 'tn2') {
       this.s.tn2 = {
+        lighter: { x: 120, y: 405, hx: 120, hy: 405, on: false, spark: 0 },
         lamp: { x: 245, y: 405, hx: 245, hy: 405, on: false },
         wire: { x: 435, y: 375, hx: 435, hy: 375, heat: 0, redHot: false, inJar: false, _unheatedWarned: false },
         jar: { x: 700, y: 332, gasAlpha: 0.72, reactT: 0, brownSmoke: 0, done: false },
@@ -35,14 +37,14 @@ const LabBai18 = {
     if (expId === 'tn1') {
       const r = this.s.tn1.run;
       return [
-        { label: 'Chạm vào đèn cồn để châm lửa', done: !!r.lampLit },
+        { label: 'Bật lửa để châm đèn cồn', done: !!r.lampLit },
         { label: 'Đưa muỗng chứa mẩu Na lên ngọn lửa đun nóng chảy', done: !!r.naMelted },
         { label: 'Đưa nhanh Na nóng chảy vào bình khí Cl₂ tạo muối NaCl trắng', done: !!r.reacted }
       ];
     }
     const r = this.s.tn2.run;
     return [
-      { label: 'Chạm vào đèn cồn để châm lửa', done: !!r.lampLit },
+      { label: 'Bật lửa để châm đèn cồn', done: !!r.lampLit },
       { label: 'Đốt đầu dây sắt lò xo trên đèn cồn đến nóng đỏ', done: !!r.feHot },
       { label: 'Đưa nhanh dây sắt nóng đỏ vào bình Cl₂ tạo khói nâu đỏ FeCl₃', done: !!r.reacted }
     ];
@@ -55,13 +57,19 @@ const LabBai18 = {
   getNextStep(expId) {
     if (expId === 'tn1') {
       const d = this.s.tn1, r = d.run;
-      if (!d.lamp.on && !r.naMelted) return { text: 'Chạm vào đèn cồn để bật lửa đun nóng chảy mẩu natri (Na).', from: { x: d.lamp.x, y: d.lamp.y - 45 }, to: null };
+      if (!d.lamp.on && !r.naMelted) {
+        if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa châm đèn cồn.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
+        return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để châm lửa.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
+      }
       if (!r.naMelted) return { text: 'Kéo muỗng sắt chứa mẩu Na đặt lên trên ngọn lửa đèn cồn đến khi Na nóng chảy.', from: { x: d.spoon.x, y: d.spoon.y }, to: { x: d.lamp.x + 12, y: d.lamp.y - 98 } };
       if (!r.reacted) return { text: 'Đưa nhanh muỗng chứa Na nóng chảy vào trong bình khí chlorine (Cl₂) màu vàng lục.', from: { x: d.spoon.x, y: d.spoon.y }, to: { x: d.jar.x, y: d.jar.y - 25 } };
       return { text: 'Hoàn thành! Na cháy sáng trong khí Cl₂ tạo tinh thể muối NaCl trắng (2Na + Cl₂ → 2NaCl).', from: null, to: null };
     }
     const d = this.s.tn2, r = d.run;
-    if (!d.lamp.on && !r.feHot) return { text: 'Chạm vào đèn cồn để bật lửa đốt nóng dây sắt lò xo.', from: { x: d.lamp.x, y: d.lamp.y - 45 }, to: null };
+    if (!d.lamp.on && !r.feHot) {
+      if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa châm đèn cồn.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
+      return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để châm lửa.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
+    }
     if (!r.feHot) return { text: 'Kéo dây sắt hình lò xo vào ngọn lửa đèn cồn đến khi đầu dây nóng đỏ.', from: { x: d.wire.x, y: d.wire.y }, to: { x: d.lamp.x + 12, y: d.lamp.y - 95 } };
     if (!r.reacted) return { text: 'Đưa nhanh dây sắt nóng đỏ vào trong bình khí chlorine (Cl₂).', from: { x: d.wire.x, y: d.wire.y }, to: { x: d.jar.x, y: d.jar.y - 25 } };
     return { text: 'Hoàn thành! Sắt cháy sáng trong Cl₂ tạo khói nâu đỏ FeCl₃ (2Fe + 3Cl₂ → 2FeCl₃).', from: null, to: null };
@@ -69,10 +77,12 @@ const LabBai18 = {
 
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s[expId];
+    if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) {
+      return { target: `b18_${expId}_lighter`, obj: d.lighter };
+    }
     if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 92 * pad, 130 * pad)) {
-      d.lamp.on = !d.lamp.on;
-      if (d.lamp.on) { d.run.lampLit = true; LabAudio.playIgnite(); }
-      else LabAudio.playGlassClick();
+      if (d.lamp.on) { d.lamp.on = false; LabAudio.playGlassClick(); }
+      else helpers.showToast('Hãy bật bật lửa rồi kéo lại gần bấc đèn cồn để châm lửa!', 'info');
       return { consumed: true };
     }
     if (expId === 'tn1' && helpers.hitBox(p.x, p.y, d.spoon.x, d.spoon.y, 95 * pad, 115 * pad)) {
@@ -87,13 +97,22 @@ const LabBai18 = {
   onDragMove(target, nx, ny) {
     if (target === 'b18_spoon') { this.s.tn1.spoon.x = nx; this.s.tn1.spoon.y = ny; }
     else if (target === 'b18_wire') { this.s.tn2.wire.x = nx; this.s.tn2.wire.y = ny; }
+    else if (target === 'b18_tn1_lighter') { this.s.tn1.lighter.x = nx; this.s.tn1.lighter.y = ny; }
+    else if (target === 'b18_tn2_lighter') { this.s.tn2.lighter.x = nx; this.s.tn2.lighter.y = ny; }
   },
 
-  onPointerUp() {},
+  onPointerUp(target, moved) {
+    if ((target === 'b18_tn1_lighter' || target === 'b18_tn2_lighter') && !moved) {
+      const expId = target.includes('tn1') ? 'tn1' : 'tn2';
+      const l = this.s[expId].lighter; l.on = !l.on;
+      if (l.on) { l.spark = 1; LabAudio.playLighter(); } else LabAudio.playGlassClick();
+    }
+  },
 
   onHover(expId, p, helpers) {
     const d = this.s[expId];
-    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 88, 124)) return { text: d.lamp.on ? 'Đèn cồn đang cháy (Chạm tắt)' : 'Đèn cồn (Chạm châm lửa)', x: d.lamp.x, y: d.lamp.y - 82, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm đèn cồn)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 88, 124)) return { text: d.lamp.on ? 'Đèn cồn đang cháy (Chạm tắt)' : 'Đèn cồn (Dùng bật lửa để châm)', x: d.lamp.x, y: d.lamp.y - 82, grab: true };
     if (expId === 'tn1' && helpers.hitBox(p.x, p.y, d.spoon.x, d.spoon.y, 90, 110)) return { text: 'Muỗng sắt chứa mẩu Na (Kéo hơ lửa rồi đưa vào bình Cl₂)', x: d.spoon.x, y: d.spoon.y - 70, grab: true };
     if (expId === 'tn2' && helpers.hitBox(p.x, p.y, d.wire.x, d.wire.y, 90, 120)) return { text: 'Dây sắt hình lò xo (Kéo đốt đỏ rồi đưa vào bình Cl₂)', x: d.wire.x, y: d.wire.y - 75, grab: true };
     if (helpers.hitBox(p.x, p.y, d.jar.x, d.jar.y, 130, 185)) return { text: 'Bình đựng khí Chlorine (Cl₂ — màu vàng lục)', x: d.jar.x, y: d.jar.y - 110, grab: false };
@@ -102,7 +121,15 @@ const LabBai18 = {
 
   updateAutoDemo(expId, ad, dt, helpers) {
     const d = this.s[expId];
-    if (!d.lamp.on && !d.run.reacted) { d.lamp.on = true; d.run.lampLit = true; LabAudio.playIgnite(); return; }
+    if (!d.lamp.on && !d.run.reacted) {
+      if (!d.lighter.on) { d.lighter.on = true; d.lighter.spark = 1; LabAudio.playLighter(); return; }
+      d.lighter.x = damp(d.lighter.x, d.lamp.x + 4, 4.6, dt);
+      d.lighter.y = damp(d.lighter.y, d.lamp.y - 4, 4.6, dt);
+      return;
+    }
+    d.lighter.on = false;
+    d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+    d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
     if (expId === 'tn1') {
       if (!d.run.naMelted) {
         d.spoon.x = damp(d.spoon.x, d.lamp.x + 12, 4.5, dt);
@@ -134,6 +161,14 @@ const LabBai18 = {
 
   update(expId, dt, dragTarget, autoActive, helpers) {
     const d = this.s[expId];
+    d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
+    if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - 4 - d.lamp.x, (d.lighter.y - 52) - (d.lamp.y - 42)) < 56) {
+      d.lamp.on = true; d.run.lampLit = true; d.lighter.on = false; LabAudio.playIgnite();
+    }
+    if (dragTarget !== `b18_${expId}_lighter` && !autoActive) {
+      d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+      d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
+    }
     LabAudio.setFlame(d.lamp.on, false);
     if (expId === 'tn1') {
       const sp = d.spoon, jar = d.jar;
@@ -203,6 +238,9 @@ const LabBai18 = {
 
   draw(ctx, expId, dragTarget, isDark, nowMs) {
     const d = this.s[expId], jar = d.jar;
+    if (dragTarget === `b18_${expId}_lighter`) drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 42);
+    drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.96, 0, 0, nowMs);
+    drawReadoutPill(ctx, d.lighter.x, 464, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 84);
     drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
 
     // Draw Cl2 Gas Jar
@@ -601,6 +639,12 @@ const LabBai19 = {
         ctx.restore();
       }
 
+      // Amber sodium storage jar + solid dishes + forceps on bench (Bài 19 TN1)
+      drawAmberSodiumJar(ctx, { x: 145, y: 378, lidOpen: true, lidX: 145, lidY: 438, flare: 0 });
+      drawSolidDish(ctx, { x: 560, y: 242, kind: 'mg', label: 'Đĩa Fe' }, isDark);
+      drawSolidDish(ctx, { x: 720, y: 242, kind: 'cuo', label: 'Đĩa Cu' }, isDark);
+      drawStainlessForceps(ctx, 845, 385, null);
+
       // Draggable pieces
       if (!d.na.dropped) {
         ctx.save(); ctx.translate(d.na.x, d.na.y);
@@ -709,6 +753,7 @@ const LabBai30 = {
     }
     if (!expId || expId === 'tn2') {
       this.s.tn2 = {
+        lighter: { x: 120, y: 412, hx: 120, hy: 412, on: false, spark: 0 },
         lamp: { x: 255, y: 412, hx: 255, hy: 412, on: false },
         beaker: { x: 255, y: 292, temp: 25, boiling: false },
         t1: { x: 525, y: 360, hx: 525, hy: 360, hclMl: 0, hasHCl: false, inBath: false, boilT: 0, hydrolyzed: false, iodine: false, bluePurple: 0 },
@@ -752,7 +797,10 @@ const LabBai30 = {
     const d = this.s.tn2;
     if (!d.hcl.capOpen && !d.run.hclAdded && !d.run.boiled) return { text: 'Chạm vào nắp chai HCl 2 M để mở nắp.', from: { x: d.hcl.capX, y: d.hcl.capY }, to: null };
     if (!d.run.hclAdded && !d.run.boiled) return { text: 'Kéo chai HCl 2 M rót 1 mL vào ống nghiệm (1) chứa 3 mL hồ tinh bột.', from: { x: d.hcl.x, y: d.hcl.y }, to: { x: d.t1.x - 38, y: d.t1.y - 105 } };
-    if (!d.lamp.on && !d.run.boiled) return { text: 'Chạm vào đèn cồn để đun sôi cốc nước 50 mL.', from: { x: d.lamp.x, y: d.lamp.y - 38 }, to: null };
+    if (!d.lamp.on && !d.run.boiled) {
+      if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa châm đèn cồn.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
+      return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để đun sôi cốc nước 50 mL.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
+    }
     if (!d.t1.inBath && !d.run.boiled) return { text: 'Kéo ống nghiệm (1) đặt vào cốc nước sôi để đun cách thủy.', from: { x: d.t1.x, y: d.t1.y }, to: { x: d.beaker.x - 24, y: d.beaker.y - 10 } };
     if (!d.t2.inBath && !d.run.boiled) return { text: 'Kéo ống nghiệm (2) đặt vào cốc nước sôi cùng ống (1).', from: { x: d.t2.x, y: d.t2.y }, to: { x: d.beaker.x + 24, y: d.beaker.y - 10 } };
     if (!d.run.boiled) return { text: 'Đang đun cách thủy 2 ống nghiệm trong nước sôi...', from: null, to: null };
@@ -772,9 +820,12 @@ const LabBai30 = {
       if (helpers.hitBox(p.x, p.y, d.dropper.x, d.dropper.y, 68 * pad, 128 * pad)) return { target: 'b30_dropper1', obj: d.dropper };
       return null;
     }
+    if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) {
+      return { target: 'b30_lighter', obj: d.lighter };
+    }
     if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 88 * pad, 125 * pad)) {
-      d.lamp.on = !d.lamp.on;
-      if (d.lamp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
+      if (d.lamp.on) { d.lamp.on = false; LabAudio.playGlassClick(); }
+      else helpers.showToast('Hãy bật bật lửa rồi kéo lại gần bấc đèn cồn để châm lửa!', 'info');
       return { consumed: true };
     }
     if (helpers.hitBox(p.x, p.y, d.hcl.capX, d.hcl.capY, 52 * pad, 40 * pad)) {
@@ -792,11 +843,17 @@ const LabBai30 = {
     else if (target === 'b30_dropper1') { this.s.tn1.dropper.x = nx; this.s.tn1.dropper.y = ny; }
     else if (target === 'b30_hcl') { this.s.tn2.hcl.x = nx; this.s.tn2.hcl.y = ny; }
     else if (target === 'b30_dropper2') { this.s.tn2.dropper.x = nx; this.s.tn2.dropper.y = ny; }
+    else if (target === 'b30_lighter') { this.s.tn2.lighter.x = nx; this.s.tn2.lighter.y = ny; }
     else if (target === 'b30_t1') { this.s.tn2.t1.x = nx; this.s.tn2.t1.y = ny; }
     else if (target === 'b30_t2') { this.s.tn2.t2.x = nx; this.s.tn2.t2.y = ny; }
   },
 
-  onPointerUp() {},
+  onPointerUp(target, moved) {
+    if (target === 'b30_lighter' && !moved) {
+      const l = this.s.tn2.lighter; l.on = !l.on;
+      if (l.on) { l.spark = 1; LabAudio.playLighter(); } else LabAudio.playGlassClick();
+    }
+  },
 
   onHover(expId, p, helpers) {
     const d = this.s[expId];
@@ -806,7 +863,8 @@ const LabBai30 = {
       if (helpers.hitBox(p.x, p.y, d.dropper.x, d.dropper.y, 64, 122)) return { text: 'Ống nhỏ giọt dung dịch Iodine (I₂)', x: d.dropper.x, y: d.dropper.y - 78, grab: true };
       return null;
     }
-    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 82, 120)) return { text: 'Đèn cồn (Chạm bật/tắt đun nước sôi)', x: d.lamp.x, y: d.lamp.y - 75, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm đèn cồn)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 82, 120)) return { text: d.lamp.on ? 'Đèn cồn đang cháy (Chạm tắt)' : 'Đèn cồn (Dùng bật lửa để châm)', x: d.lamp.x, y: d.lamp.y - 75, grab: true };
     if (helpers.hitBox(p.x, p.y, d.hcl.capX, d.hcl.capY, 46, 36)) return { text: d.hcl.capOpen ? 'Nắp chai HCl 2 M (Chạm đậy)' : 'Nắp chai HCl 2 M (Chạm mở)', x: d.hcl.capX, y: d.hcl.capY - 22, grab: true };
     if (helpers.hitBox(p.x, p.y, d.hcl.x, d.hcl.y, 76, 144)) return { text: 'Chai dung dịch HCl 2 M', x: d.hcl.x, y: d.hcl.y - 90, grab: true };
     if (helpers.hitBox(p.x, p.y, d.dropper.x, d.dropper.y, 64, 122)) return { text: 'Ống nhỏ giọt dung dịch Iodine (I₂)', x: d.dropper.x, y: d.dropper.y - 78, grab: true };
@@ -847,7 +905,15 @@ const LabBai30 = {
       if (d.hcl.capOpen) d.hcl.capOpen = false;
       d.hcl.x = damp(d.hcl.x, d.hcl.hx, 5.5, dt);
       d.hcl.y = damp(d.hcl.y, d.hcl.hy, 5.5, dt);
-      if (!d.lamp.on && !d.run.boiled) { d.lamp.on = true; LabAudio.playIgnite(); return; }
+      if (!d.lamp.on && !d.run.boiled) {
+        if (!d.lighter.on) { d.lighter.on = true; d.lighter.spark = 1; LabAudio.playLighter(); return; }
+        d.lighter.x = damp(d.lighter.x, d.lamp.x + 4, 4.6, dt);
+        d.lighter.y = damp(d.lighter.y, d.lamp.y - 4, 4.6, dt);
+        return;
+      }
+      d.lighter.on = false;
+      d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+      d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
       if (!d.t1.inBath && !d.run.boiled) { d.t1.x = damp(d.t1.x, d.beaker.x - 24, 4.6, dt); d.t1.y = damp(d.t1.y, d.beaker.y - 12, 4.6, dt); return; }
       if (!d.t2.inBath && !d.run.boiled) { d.t2.x = damp(d.t2.x, d.beaker.x + 24, 4.6, dt); d.t2.y = damp(d.t2.y, d.beaker.y - 12, 4.6, dt); return; }
       if (!d.run.boiled) return;
@@ -906,6 +972,14 @@ const LabBai30 = {
       if (d.run.iodineAdded) tb.bluePurple = Math.min(1, tb.bluePurple + dt * 1.4);
       if (dragTarget !== 'b30_dropper1' && !autoActive) { dr.x = damp(dr.x, dr.hx, 5.5, dt); dr.y = damp(dr.y, dr.hy, 5.5, dt); }
     } else {
+      d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
+      if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - 4 - d.lamp.x, (d.lighter.y - 52) - (d.lamp.y - 42)) < 56) {
+        d.lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+      }
+      if (dragTarget !== 'b30_lighter' && !autoActive) {
+        d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+        d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
+      }
       updateCap(d.hcl, -72);
       LabAudio.setFlame(d.lamp.on, false);
       if (d.lamp.on) d.beaker.temp = Math.min(100, d.beaker.temp + dt * 28);
@@ -1035,29 +1109,13 @@ const LabBai30 = {
       drawBottlePourEffects(ctx, d.starch, nowMs);
       drawDropper(d.dropper);
     } else {
-      // Tripod stand + alcohol lamp + boiling beaker
+      // Tripod stand + lighter + alcohol lamp + boiling beaker
       const bk = d.beaker;
-      ctx.save();
-      ctx.strokeStyle = isDark ? '#64748b' : '#475569';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(bk.x - 62, bk.y + 70); ctx.lineTo(bk.x + 62, bk.y + 70);
-      ctx.moveTo(bk.x - 54, bk.y + 70); ctx.lineTo(bk.x - 74, 446);
-      ctx.moveTo(bk.x + 54, bk.y + 70); ctx.lineTo(bk.x + 74, 446);
-      ctx.stroke();
-      ctx.restore();
-
+      drawTripodGauze(ctx, bk.x, bk.y + 70, 128, 96, isDark);
+      if (dragTarget === 'b30_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 42);
+      drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.94, 0, 0, nowMs);
       drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
-      ctx.save(); ctx.translate(bk.x, bk.y);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-      roundRect(ctx, -56, -10, 112, 76, [4, 4, 14, 14], true, false);
-      ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.68)' : 'rgba(51,65,85,0.58)';
-      ctx.lineWidth = 2.4;
-      roundRect(ctx, -58, -50, 116, 118, [4, 4, 16, 16], false, true);
-      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
-      ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center';
-      ctx.fillText(`Cốc nước (${Math.round(bk.temp)}°C)`, 0, -58);
-      ctx.restore();
+      drawGlassBeaker(ctx, { x: bk.x, y: bk.y + 8, w: 114, h: 116, ml: 165, maxMl: 250, temp: bk.temp, steam: bk.boiling, nowMs, label: 'Cốc nước' }, isDark);
 
       const drawTube = (t, label, bp, hasHCl) => {
         ctx.save(); ctx.translate(t.x, t.y);
@@ -1095,6 +1153,7 @@ const LabBai31 = {
   init(expId) {
     if (!expId || expId === 'tn1') {
       this.s.tn1 = {
+        lighter: { x: 105, y: 408, hx: 105, hy: 408, on: false, spark: 0 },
         lamp: { x: 205, y: 408, hx: 205, hy: 408, on: false },
         t1: { x: 425, y: 360, hx: 425, hy: 360, coag: 0, done: false },
         t2: { x: 550, y: 360, hx: 550, hy: 360, heat: 0, coag: 0, done: false },
@@ -1123,7 +1182,10 @@ const LabBai31 = {
     const d = this.s.tn1, r = d.run;
     if (!d.hcl.capOpen && !r.t1Done) return { text: 'Chạm vào nắp chai HCl 1 M để mở nắp.', from: { x: d.hcl.capX, y: d.hcl.capY }, to: null };
     if (!r.t1Done) return { text: 'Kéo chai HCl 1 M nhỏ vài giọt vào ống nghiệm (1) đựng 2 mL lòng trắng trứng.', from: { x: d.hcl.x, y: d.hcl.y }, to: { x: d.t1.x - 40, y: d.t1.y - 102 } };
-    if (!d.lamp.on && (!r.t2Done || !r.t3Done)) return { text: 'Chạm vào đèn cồn để bật lửa đun ống (2) và ống (3).', from: { x: d.lamp.x, y: d.lamp.y - 40 }, to: null };
+    if (!d.lamp.on && (!r.t2Done || !r.t3Done)) {
+      if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa châm đèn cồn.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
+      return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để châm lửa.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
+    }
     if (!r.t2Done) return { text: 'Kéo ống nghiệm (2) hơ nóng nhẹ trên ngọn lửa đèn cồn cho đến khi đông tụ.', from: { x: d.t2.x, y: d.t2.y }, to: { x: d.lamp.x, y: d.lamp.y - 112 } };
     if (!r.t3Done) return { text: 'Kéo ống nghiệm (3) đun nóng mạnh trên ngọn lửa đèn cồn đến khi có mùi khét.', from: { x: d.t3.x, y: d.t3.y }, to: { x: d.lamp.x, y: d.lamp.y - 112 } };
     return { text: 'Hoàn thành! Protein bị đông tụ khi gặp acid hoặc đun nóng, và có mùi khét khi bị đốt cháy.', from: null, to: null };
@@ -1131,9 +1193,12 @@ const LabBai31 = {
 
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s.tn1;
+    if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) {
+      return { target: 'b31_lighter', obj: d.lighter };
+    }
     if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 90 * pad, 128 * pad)) {
-      d.lamp.on = !d.lamp.on;
-      if (d.lamp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
+      if (d.lamp.on) { d.lamp.on = false; LabAudio.playGlassClick(); }
+      else helpers.showToast('Hãy bật bật lửa rồi kéo lại gần bấc đèn cồn để châm lửa!', 'info');
       return { consumed: true };
     }
     if (helpers.hitBox(p.x, p.y, d.hcl.capX, d.hcl.capY, 52 * pad, 40 * pad)) {
@@ -1148,15 +1213,22 @@ const LabBai31 = {
   onDragMove(target, nx, ny) {
     const d = this.s.tn1;
     if (target === 'b31_hcl') { d.hcl.x = nx; d.hcl.y = ny; }
+    else if (target === 'b31_lighter') { d.lighter.x = nx; d.lighter.y = ny; }
     else if (target === 'b31_t2') { d.t2.x = nx; d.t2.y = ny; }
     else if (target === 'b31_t3') { d.t3.x = nx; d.t3.y = ny; }
   },
 
-  onPointerUp() {},
+  onPointerUp(target, moved) {
+    if (target === 'b31_lighter' && !moved) {
+      const l = this.s.tn1.lighter; l.on = !l.on;
+      if (l.on) { l.spark = 1; LabAudio.playLighter(); } else LabAudio.playGlassClick();
+    }
+  },
 
   onHover(expId, p, helpers) {
     const d = this.s.tn1;
-    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 84, 122)) return { text: 'Đèn cồn (Chạm bật/tắt)', x: d.lamp.x, y: d.lamp.y - 78, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm đèn cồn)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 84, 122)) return { text: d.lamp.on ? 'Đèn cồn đang cháy (Chạm tắt)' : 'Đèn cồn (Dùng bật lửa để châm)', x: d.lamp.x, y: d.lamp.y - 78, grab: true };
     if (helpers.hitBox(p.x, p.y, d.hcl.capX, d.hcl.capY, 46, 36)) return { text: d.hcl.capOpen ? 'Nắp chai HCl 1 M (Chạm đậy)' : 'Nắp chai HCl 1 M (Chạm mở)', x: d.hcl.capX, y: d.hcl.capY - 22, grab: true };
     if (helpers.hitBox(p.x, p.y, d.hcl.x, d.hcl.y, 78, 146)) return { text: 'Chai dung dịch HCl 1 M', x: d.hcl.x, y: d.hcl.y - 90, grab: true };
     if (helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 58, 155)) return { text: 'Ống (2) — Kéo hơ nóng nhẹ trên đèn cồn', x: d.t2.x, y: d.t2.y - 86, grab: true };
@@ -1170,7 +1242,15 @@ const LabBai31 = {
     if (!r.t1Done) { d.hcl.x = damp(d.hcl.x, d.t1.x - 40, 4.6, dt); d.hcl.y = damp(d.hcl.y, d.t1.y - 104, 4.6, dt); return; }
     if (d.hcl.capOpen) d.hcl.capOpen = false;
     d.hcl.x = damp(d.hcl.x, d.hcl.hx, 5.5, dt); d.hcl.y = damp(d.hcl.y, d.hcl.hy, 5.5, dt);
-    if (!d.lamp.on && (!r.t2Done || !r.t3Done)) { d.lamp.on = true; LabAudio.playIgnite(); return; }
+    if (!d.lamp.on && (!r.t2Done || !r.t3Done)) {
+      if (!d.lighter.on) { d.lighter.on = true; d.lighter.spark = 1; LabAudio.playLighter(); return; }
+      d.lighter.x = damp(d.lighter.x, d.lamp.x + 4, 4.6, dt);
+      d.lighter.y = damp(d.lighter.y, d.lamp.y - 4, 4.6, dt);
+      return;
+    }
+    d.lighter.on = false;
+    d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+    d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
     if (!r.t2Done) { d.t2.x = damp(d.t2.x, d.lamp.x, 4.6, dt); d.t2.y = damp(d.t2.y, d.lamp.y - 118, 4.6, dt); return; }
     d.t2.x = damp(d.t2.x, d.t2.hx, 5.5, dt); d.t2.y = damp(d.t2.y, d.t2.hy, 5.5, dt);
     if (!r.t3Done) { d.t3.x = damp(d.t3.x, d.lamp.x, 4.6, dt); d.t3.y = damp(d.t3.y, d.lamp.y - 118, 4.6, dt); return; }
@@ -1183,6 +1263,14 @@ const LabBai31 = {
 
   update(expId, dt, dragTarget, autoActive, helpers) {
     const d = this.s.tn1;
+    d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
+    if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - 4 - d.lamp.x, (d.lighter.y - 52) - (d.lamp.y - 42)) < 56) {
+      d.lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+    }
+    if (dragTarget !== 'b31_lighter' && !autoActive) {
+      d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+      d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
+    }
     LabAudio.setFlame(d.lamp.on, false);
     if (d.hcl.capOpen) { d.hcl.capX = damp(d.hcl.capX, d.hcl.hx + 56, 8, dt); d.hcl.capY = damp(d.hcl.capY, 430, 8, dt); }
     else { d.hcl.capX = d.hcl.x; d.hcl.capY = d.hcl.y - 82; }
@@ -1239,6 +1327,8 @@ const LabBai31 = {
   draw(ctx, expId, dragTarget, isDark, nowMs) {
     const d = this.s.tn1;
     drawBenchSpill(ctx, d.spill);
+    if (dragTarget === 'b31_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 42);
+    drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.94, 0, 0, nowMs);
     drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
 
     const drawEggTube = (t, title, status) => {

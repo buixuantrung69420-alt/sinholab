@@ -36,8 +36,9 @@ const LabBai27 = {
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         cuoDish: { x: 325, y: 420, kind: 'cuo', label: 'Bột CuO đen' },
         tube: { x: 515, y: 334, ml: 0, targetMl: 2.0, solid: null, cuoIn: false, temp: 25, blueProgress: 0, noHeatTimer: 0, noHeatEgg: false, reacting: false, done: false },
-        spatula: { x: 695, y: 422, hx: 695, hy: 422, hasCuO: false },
-        lamp: { x: 842, y: 400, hx: 842, hy: 400, on: false },
+        spatula: { x: 675, y: 422, hx: 675, hy: 422, hasCuO: false },
+        lamp: { x: 795, y: 400, hx: 795, hy: 400, on: false },
+        lighter: { x: 905, y: 400, hx: 905, hy: 400, on: false, spark: 0 },
         run: { cuoAdded: false, poured: false, blueDone: false }
       };
     }
@@ -73,7 +74,8 @@ const LabBai27 = {
           x: 575, y: 334, ml: 0, targetMl: 1.5, targetTag: '1,5 mL', alcMl: 0, acidMl: 0, h2so4Drops: 0,
           temp: 25, esterLayer: 0, noCatTimer: 0, noCatWarned: false, done: false
         },
-        lamp: { x: 815, y: 400, hx: 815, hy: 400, on: false },
+        lamp: { x: 785, y: 400, hx: 785, hy: 400, on: false },
+        lighter: { x: 895, y: 400, hx: 895, hy: 400, on: false, spark: 0 },
         run: { mixed: false, catalyst: false, esterFormed: false }
       };
     }
@@ -158,7 +160,10 @@ const LabBai27 = {
       if (d.spatula.hasCuO) return { text: 'Kéo thìa bột CuO lên miệng ống nghiệm rồi thả vào đáy ống.', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.tube.x + 46, y: d.tube.y - 112 } };
       if (!d.bottle.capOpen && d.tube.ml < 1.75) return { text: 'Chạm nắp lọ CH₃COOH 10% để mở nắp.', from: { x: d.bottle.capX, y: d.bottle.capY }, to: null };
       if (d.tube.ml < 1.75) return { text: `Kéo lọ CH₃COOH 10% lên miệng ống nghiệm rót tới vạch 2,0 mL (hiện có ${fmtMl(d.tube.ml)} / 2,0 mL).`, from: { x: d.bottle.x, y: d.bottle.y }, to: { x: d.tube.x - 48, y: d.tube.y - 150 } };
-      if (!d.lamp.on && !r.blueDone) return { text: 'Chạm vào đèn cồn để bật lửa trước khi đun nhẹ.', from: { x: d.lamp.x, y: d.lamp.y }, to: null };
+      if (!d.lamp.on && !r.blueDone) {
+        if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa trước khi châm đèn cồn.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
+        return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để châm lửa.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
+      }
       if (!r.blueDone) return { text: 'Kéo đèn cồn đang cháy lại gần đáy ống nghiệm để đun nhẹ.', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.tube.x, y: d.tube.y + 135 } };
       return { text: 'Bột CuO đen tan dần tạo dung dịch màu xanh! Sang Phép thử 4 (+ NaOH).', from: null, to: null };
     }
@@ -187,7 +192,10 @@ const LabBai27 = {
     if (d.tube.acidMl < 1.3) return { text: `Kéo lọ Acetic acid lên miệng ống nghiệm rót thêm 1,5 mL (hiện có ${fmtMl(d.tube.acidMl)} / 1,5 mL).`, from: { x: d.acid.x, y: d.acid.y }, to: { x: d.tube.x - 48, y: d.tube.y - 148 } };
     if (!d.h2so4.capOpen && d.tube.h2so4Drops < 3) return { text: 'Chạm nắp đỏ lọ H₂SO₄ đặc để mở nắp.', from: { x: d.h2so4.capX, y: d.h2so4.capY }, to: null };
     if (d.tube.h2so4Drops < 3) return { text: 'Kéo lọ H₂SO₄ đặc lên miệng ống nghiệm nhỏ từ từ vài giọt làm xúc tác.', from: { x: d.h2so4.x, y: d.h2so4.y }, to: { x: d.tube.x - 42, y: d.tube.y - 145 } };
-    if (!d.lamp.on && !r.esterFormed) return { text: 'Chạm vào đèn cồn để châm lửa.', from: { x: d.lamp.x, y: d.lamp.y }, to: null };
+    if (!d.lamp.on && !r.esterFormed) {
+      if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa châm đèn cồn.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
+      return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để châm lửa.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
+    }
     if (!r.esterFormed) return { text: 'Kéo đèn cồn đun nóng nhẹ đáy ống nghiệm để tạo ester Ethyl acetate mùi thơm tách lớp!', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.tube.x, y: d.tube.y + 136 } };
     return { text: 'Hoàn thành phản ứng Ester hóa! Lớp Ethyl acetate mùi thơm đã nổi lên trên. Mở "Câu hỏi" để tổng kết.', from: null, to: null };
   },
@@ -219,6 +227,7 @@ const LabBai27 = {
       }
       if (helpers.hitBox(p.x, p.y, d.bottle.x, d.bottle.y, 92 * pad, 165 * pad)) return { target: 'b27_3_bottle', obj: d.bottle };
       if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 135 * pad, 50 * pad)) return { target: 'b27_3_spatula', obj: d.spatula };
+      if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) return { target: 'b27_3_lighter', obj: d.lighter };
       if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 92 * pad, 115 * pad)) return { target: 'b27_3_lamp', obj: d.lamp };
       return null;
     }
@@ -259,6 +268,7 @@ const LabBai27 = {
       if (helpers.hitBox(p.x, p.y, d.alcohol.x, d.alcohol.y, 82 * pad, 152 * pad)) return { target: 'b27_6_alc', obj: d.alcohol };
       if (helpers.hitBox(p.x, p.y, d.acid.x, d.acid.y, 82 * pad, 152 * pad)) return { target: 'b27_6_acid', obj: d.acid };
       if (helpers.hitBox(p.x, p.y, d.h2so4.x, d.h2so4.y, 74 * pad, 136 * pad)) return { target: 'b27_6_h2so4', obj: d.h2so4 };
+      if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) return { target: 'b27_6_lighter', obj: d.lighter };
       if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 92 * pad, 115 * pad)) return { target: 'b27_6_lamp', obj: d.lamp };
     }
     return null;
@@ -270,6 +280,7 @@ const LabBai27 = {
     else if (target === 'b27_2_forceps') { this.s.t2.forceps.x = nx; this.s.t2.forceps.y = ny; }
     else if (target === 'b27_3_bottle') { this.s.t3.bottle.x = nx; this.s.t3.bottle.y = ny; }
     else if (target === 'b27_3_spatula') { this.s.t3.spatula.x = nx; this.s.t3.spatula.y = ny; }
+    else if (target === 'b27_3_lighter') { this.s.t3.lighter.x = nx; this.s.t3.lighter.y = ny; }
     else if (target === 'b27_3_lamp') { this.s.t3.lamp.x = nx; this.s.t3.lamp.y = ny; }
     else if (target === 'b27_4_naoh') { this.s.t4.naoh.x = nx; this.s.t4.naoh.y = ny; }
     else if (target === 'b27_4_pheno') { this.s.t4.pheno.x = nx; this.s.t4.pheno.y = ny; }
@@ -280,6 +291,7 @@ const LabBai27 = {
     else if (target === 'b27_6_alc') { this.s.t6.alcohol.x = nx; this.s.t6.alcohol.y = ny; }
     else if (target === 'b27_6_acid') { this.s.t6.acid.x = nx; this.s.t6.acid.y = ny; }
     else if (target === 'b27_6_h2so4') { this.s.t6.h2so4.x = nx; this.s.t6.h2so4.y = ny; }
+    else if (target === 'b27_6_lighter') { this.s.t6.lighter.x = nx; this.s.t6.lighter.y = ny; }
     else if (target === 'b27_6_lamp') { this.s.t6.lamp.x = nx; this.s.t6.lamp.y = ny; }
   },
 
@@ -299,9 +311,12 @@ const LabBai27 = {
         LabAudio.playGlassClick();
         helpers.showToast('Đã cho 1/3 thìa bột CuO đen vào ống nghiệm', 'info');
       }
+    } else if (target === 'b27_3_lighter' && !moved) {
+      const l = this.s.t3.lighter; l.on = !l.on;
+      if (l.on) { l.spark = 1; LabAudio.playLighter(); } else LabAudio.playGlassClick();
     } else if (target === 'b27_3_lamp' && !moved) {
-      this.s.t3.lamp.on = !this.s.t3.lamp.on;
-      if (this.s.t3.lamp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
+      if (this.s.t3.lamp.on) { this.s.t3.lamp.on = false; LabAudio.playGlassClick(); }
+      else helpers.showToast('Hãy bật bật lửa rồi kéo lại gần bấc đèn cồn để châm lửa!', 'info');
     } else if (target === 'b27_5_forceps' && this.s.t5.forceps.holding === 'caco3') {
       const f = this.s.t5.forceps, tu = this.s.t5.tube;
       if (helpers.hitBox(f.x - 52, f.y, tu.x, tu.y - 90, 82, 110) && !tu.stoneIn) {
@@ -309,9 +324,12 @@ const LabBai27 = {
         tu.solid = { kind: 'caco3', y: tu.y - 92, amount: 1.0 };
         LabAudio.playMetalClink();
       }
+    } else if (target === 'b27_6_lighter' && !moved) {
+      const l = this.s.t6.lighter; l.on = !l.on;
+      if (l.on) { l.spark = 1; LabAudio.playLighter(); } else LabAudio.playGlassClick();
     } else if (target === 'b27_6_lamp' && !moved) {
-      this.s.t6.lamp.on = !this.s.t6.lamp.on;
-      if (this.s.t6.lamp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
+      if (this.s.t6.lamp.on) { this.s.t6.lamp.on = false; LabAudio.playGlassClick(); }
+      else helpers.showToast('Hãy bật bật lửa rồi kéo lại gần bấc đèn cồn để châm lửa!', 'info');
     }
   },
 
@@ -329,7 +347,8 @@ const LabBai27 = {
       if (helpers.hitBox(p.x, p.y, d.bottle.capX, d.bottle.capY, 44, 34)) return { text: d.bottle.capOpen ? 'Nắp lọ (Chạm đậy)' : 'Nắp lọ (Chạm mở)', x: d.bottle.capX, y: d.bottle.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.bottle.x, d.bottle.y, 86, 158)) return { text: 'Acetic acid 10%', x: d.bottle.x, y: d.bottle.y - 95, grab: true };
       if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 128, 46)) return { text: 'Thìa thủy tinh (Lấy bột CuO đen)', x: d.spatula.x, y: d.spatula.y - 30, grab: true };
-      if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 84, 108)) return { text: 'Đèn cồn (Chạm bật/tắt · Kéo đun nóng)', x: d.lamp.x, y: d.lamp.y - 68, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm đèn cồn)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 84, 108)) return { text: d.lamp.on ? 'Đèn cồn đang cháy (Kéo đun nóng)' : 'Đèn cồn (Dùng bật lửa để châm)', x: d.lamp.x, y: d.lamp.y - 68, grab: true };
     } else if (expId === 't4') {
       if (helpers.hitBox(p.x, p.y, d.naoh.capX, d.naoh.capY, 44, 34)) return { text: 'Nắp lọ NaOH 10%', x: d.naoh.capX, y: d.naoh.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.pheno.capX, d.pheno.capY, 44, 34)) return { text: 'Nắp lọ Phenolphthalein', x: d.pheno.capX, y: d.pheno.capY - 22, grab: true };
@@ -349,7 +368,8 @@ const LabBai27 = {
       if (helpers.hitBox(p.x, p.y, d.alcohol.x, d.alcohol.y, 78, 148)) return { text: 'Ethylic alcohol (C₂H₅OH)', x: d.alcohol.x, y: d.alcohol.y - 92, grab: true };
       if (helpers.hitBox(p.x, p.y, d.acid.x, d.acid.y, 78, 148)) return { text: 'Acetic acid nguyên chất (CH₃COOH)', x: d.acid.x, y: d.acid.y - 92, grab: true };
       if (helpers.hitBox(p.x, p.y, d.h2so4.x, d.h2so4.y, 70, 130)) return { text: 'Sulfuric acid đặc (H₂SO₄ đặc · Xúc tác)', x: d.h2so4.x, y: d.h2so4.y - 84, grab: true };
-      if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 84, 108)) return { text: 'Đèn cồn (Chạm bật/tắt · Kéo đun nóng)', x: d.lamp.x, y: d.lamp.y - 68, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm đèn cồn)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 84, 108)) return { text: d.lamp.on ? 'Đèn cồn đang cháy (Kéo đun nóng)' : 'Đèn cồn (Dùng bật lửa để châm)', x: d.lamp.x, y: d.lamp.y - 68, grab: true };
     }
     return null;
   },
@@ -410,8 +430,15 @@ const LabBai27 = {
         if (d.tube.ml >= 2.0) { ad.phase = 3; ad.t = 0; }
       } else if (ad.phase === 3) {
         d.bottle.x = damp(d.bottle.x, d.bottle.hx, 3.2, dt); d.bottle.y = damp(d.bottle.y, d.bottle.hy, 3.2, dt);
-        if (!d.lamp.on && ad.t > 0.65) { d.lamp.on = true; LabAudio.playIgnite(); }
+        if (!d.lamp.on && !d.run.blueDone) {
+          if (!d.lighter.on && ad.t > 0.4) { d.lighter.on = true; d.lighter.spark = 1; LabAudio.playLighter(); }
+          if (d.lighter.on) {
+            d.lighter.x = damp(d.lighter.x, d.lamp.x + 4, 4.2, dt); d.lighter.y = damp(d.lighter.y, d.lamp.y - 4, 4.2, dt);
+          }
+        }
         if (d.lamp.on) {
+          d.lighter.on = false;
+          d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.0, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.0, dt);
           d.lamp.x = damp(d.lamp.x, d.tube.x, 2.6, dt); d.lamp.y = damp(d.lamp.y, d.tube.y + 148, 2.6, dt);
         }
         if (d.tube.blueProgress >= 0.92 && ad.t > 2.6) { d.lamp.on = false; helpers.stopAutoDemo(); }
@@ -476,8 +503,15 @@ const LabBai27 = {
       if (d.tube.h2so4Drops >= 3 && ad.t > 1.2) { d.h2so4.capOpen = false; ad.phase = 4; ad.t = 0; }
     } else if (ad.phase === 4) {
       d.h2so4.x = damp(d.h2so4.x, d.h2so4.hx, 3.2, dt); d.h2so4.y = damp(d.h2so4.y, d.h2so4.hy, 3.2, dt);
-      if (!d.lamp.on && ad.t > 0.65) { d.lamp.on = true; LabAudio.playIgnite(); }
+      if (!d.lamp.on && !d.run.esterFormed) {
+        if (!d.lighter.on && ad.t > 0.4) { d.lighter.on = true; d.lighter.spark = 1; LabAudio.playLighter(); }
+        if (d.lighter.on) {
+          d.lighter.x = damp(d.lighter.x, d.lamp.x + 4, 4.2, dt); d.lighter.y = damp(d.lighter.y, d.lamp.y - 4, 4.2, dt);
+        }
+      }
       if (d.lamp.on) {
+        d.lighter.on = false;
+        d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.0, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.0, dt);
         d.lamp.x = damp(d.lamp.x, d.tube.x, 2.6, dt); d.lamp.y = damp(d.lamp.y, d.tube.y + 148, 2.6, dt);
       }
       if (d.run.esterFormed && ad.t > 2.4) { d.lamp.on = false; helpers.stopAutoDemo(); }
@@ -647,6 +681,11 @@ const LabBai27 = {
 
     if (expId === 't3') {
       const b = d.bottle, tu = d.tube, sp = d.spatula, lamp = d.lamp;
+      d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
+      if (d.lighter.on && !lamp.on && Math.hypot(d.lighter.x - 4 - lamp.x, (d.lighter.y - 52) - (lamp.y - 42)) < 56) {
+        lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+      }
+      if (dragTarget !== 'b27_3_lighter' && !autoActive) { d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.0, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.0, dt); }
       if (dragTarget !== 'b27_3_bottle' && !autoActive) { b.x = damp(b.x, b.hx, 4.2, dt); b.y = damp(b.y, b.hy, 4.2, dt); }
       if (dragTarget !== 'b27_3_spatula' && !autoActive) { sp.x = damp(sp.x, sp.hx, 4.2, dt); sp.y = damp(sp.y, sp.hy, 4.2, dt); }
       if (dragTarget !== 'b27_3_lamp' && !autoActive) { lamp.x = damp(lamp.x, lamp.hx, 4.0, dt); lamp.y = damp(lamp.y, lamp.hy, 4.0, dt); }
@@ -958,6 +997,11 @@ const LabBai27 = {
 
     // --- t6: Esterification (C2H5OH + CH3COOH <=>(H2SO4 đặc, t°) CH3COOC2H5 + H2O) ---
     const alc = d.alcohol, ac = d.acid, h2 = d.h2so4, tu = d.tube, lamp = d.lamp;
+    d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
+    if (d.lighter.on && !lamp.on && Math.hypot(d.lighter.x - 4 - lamp.x, (d.lighter.y - 52) - (lamp.y - 42)) < 56) {
+      lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+    }
+    if (dragTarget !== 'b27_6_lighter' && !autoActive) { d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.0, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.0, dt); }
     if (dragTarget !== 'b27_6_alc' && !autoActive) { alc.x = damp(alc.x, alc.hx, 4.2, dt); alc.y = damp(alc.y, alc.hy, 4.2, dt); }
     if (dragTarget !== 'b27_6_acid' && !autoActive) { ac.x = damp(ac.x, ac.hx, 4.2, dt); ac.y = damp(ac.y, ac.hy, 4.2, dt); }
     if (dragTarget !== 'b27_6_h2so4' && !autoActive) { h2.x = damp(h2.x, h2.hx, 4.2, dt); h2.y = damp(h2.y, h2.hy, 4.2, dt); }
@@ -1104,9 +1148,11 @@ const LabBai27 = {
       if (dragTarget !== 'b27_3_bottle') drawReagentBottle(ctx, d.bottle, acidOpts, isDark);
       if (dragTarget !== 'b27_3_spatula') drawGlassSpatula(ctx, d.spatula.x, d.spatula.y, d.spatula.hasCuO, isDark);
       if (dragTarget !== 'b27_3_lamp') drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
+      if (dragTarget !== 'b27_3_lighter') drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.94, 0, 0, nowMs);
       if (dragTarget === 'b27_3_bottle') drawReagentBottle(ctx, d.bottle, acidOpts, isDark);
       if (dragTarget === 'b27_3_spatula') drawGlassSpatula(ctx, d.spatula.x, d.spatula.y, d.spatula.hasCuO, isDark);
       if (dragTarget === 'b27_3_lamp') drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
+      if (dragTarget === 'b27_3_lighter') drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.94, 0, 0, nowMs);
       return;
     }
     if (expId === 't4') {
@@ -1153,10 +1199,12 @@ const LabBai27 = {
     if (dragTarget !== 'b27_6_acid') drawReagentBottle(ctx, d.acid, acPureOpts, isDark);
     if (dragTarget !== 'b27_6_h2so4') drawReagentBottle(ctx, d.h2so4, h2Opts, isDark);
     if (dragTarget !== 'b27_6_lamp') drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
+    if (dragTarget !== 'b27_6_lighter') drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.94, 0, 0, nowMs);
 
     if (dragTarget === 'b27_6_alc') drawReagentBottle(ctx, d.alcohol, alcOpts, isDark);
     if (dragTarget === 'b27_6_acid') drawReagentBottle(ctx, d.acid, acPureOpts, isDark);
     if (dragTarget === 'b27_6_h2so4') drawReagentBottle(ctx, d.h2so4, h2Opts, isDark);
     if (dragTarget === 'b27_6_lamp') drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
+    if (dragTarget === 'b27_6_lighter') drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.94, 0, 0, nowMs);
   }
 };

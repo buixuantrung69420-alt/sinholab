@@ -1368,7 +1368,7 @@ function drawTestTubeContents(ctx, tu, isDark) {
     const tagTxt = tu.targetTag || `${Number(tu.targetMl.toFixed(1))} mL`;
     ctx.font = `800 9.5px ${FONT}`;
     const tw = measureTextWidth(ctx, tagTxt) + 10;
-    ctx.fillStyle = reached ? 'rgba(5,150,105,0.92)' : (over ? 'rgba(217,119,6,0.92)' : 'rgba(2,132,199,0.90)');
+    ctx.fillStyle = reached ? 'rgba(5,150,105,0.92)' : (over ? 'rgba(217,119,6,0.92)' : 'rgba(3,105,161,0.94)');
     roundRect(ctx, 23, ty - 8, tw, 16, 5, true, false);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
@@ -1379,7 +1379,7 @@ function drawTestTubeContents(ctx, tu, isDark) {
   // Optional tube identification collar tag (e.g. "Ống 1", "Ống 2" in Bài 29 TN2)
   if (tu.tagText) {
     ctx.save();
-    ctx.fillStyle = tu.tagColor || '#0284c7';
+    ctx.fillStyle = tu.tagColor || '#0369a1';
     roundRect(ctx, -19, -78, 38, 15, 4, true, false);
     ctx.fillStyle = '#ffffff';
     ctx.font = `800 8.5px ${FONT}`;
@@ -1932,12 +1932,32 @@ function drawParticlesFast(ctx, particles) {
   ctx.restore();
 }
 
-function drawGuidanceOverlay(ctx, step, nowMs) {
+function drawGuidanceOverlay(ctx, step, nowMs, stuckActive) {
   if (!step || !step.from) return;
-  const pulse = 1 + Math.sin(nowMs * 0.005) * 0.12;
+  const t = nowMs || 0;
+  const pulse = 1 + Math.sin(t * 0.0055) * 0.14;
   ctx.save();
-  ctx.strokeStyle = '#0ea5e9';
-  ctx.lineWidth = 2.4;
+  if (stuckActive) {
+    const outerPulse = 1 + Math.sin(t * 0.007) * 0.22;
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(step.from.x, step.from.y, 38 * outerPulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(step.from.x, step.from.y, 48 * outerPulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = stuckActive ? '#f59e0b' : '#0ea5e9';
+  ctx.lineWidth = stuckActive ? 3.0 : 2.4;
   ctx.setLineDash([6, 5]);
   ctx.beginPath();
   ctx.arc(step.from.x, step.from.y, 26 * pulse, 0, Math.PI * 2);
@@ -1949,10 +1969,34 @@ function drawGuidanceOverlay(ctx, step, nowMs) {
     ctx.lineTo(step.to.x, step.to.y);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(14,165,233,0.16)';
+
+    // Directional arrowhead pointing toward step.to
+    const dx = step.to.x - step.from.x;
+    const dy = step.to.y - step.from.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 28) {
+      const ang = Math.atan2(dy, dx);
+      const ax = step.to.x - Math.cos(ang) * 20;
+      const ay = step.to.y - Math.sin(ang) * 20;
+      const headLen = stuckActive ? 13 : 10;
+      ctx.fillStyle = stuckActive ? '#f59e0b' : '#0ea5e9';
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - Math.cos(ang - 0.45) * headLen, ay - Math.sin(ang - 0.45) * headLen);
+      ctx.lineTo(ax - Math.cos(ang + 0.45) * headLen, ay - Math.sin(ang + 0.45) * headLen);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = stuckActive ? 'rgba(245, 158, 11, 0.22)' : 'rgba(14, 165, 233, 0.16)';
     ctx.beginPath();
     ctx.arc(step.to.x, step.to.y, 20 * pulse, 0, Math.PI * 2);
     ctx.fill();
+    if (stuckActive) {
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }
@@ -2164,5 +2208,1363 @@ function drawPhysMeter(ctx, x, y, symbol, valueText, color, isDark) {
   ctx.fillText(symbol, 0, -4);
   ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a'; ctx.font = `800 12.5px ${FONT}`;
   ctx.fillText(valueText, 0, 16);
+  ctx.restore();
+}
+
+
+// =========================================================================
+// 17. STANDARDIZED LAB APPARATUS HELPERS (M1 — ZERO blur, BALANCED save/restore)
+// =========================================================================
+
+// 17.1 Retort stand with base plate, stainless rod, bosshead & ring/jaw clamp
+function drawRetortStand(ctx, cfg, isDark) {
+  const c = cfg || {};
+  const x = c.x ?? 400;
+  const y = c.y ?? 428; // base bottom resting on bench
+  const h = c.h ?? 270;
+  const armY = c.armY ?? (y - h * 0.72);
+  const armLen = c.armLen ?? 88;
+  const dir = (c.clampX !== undefined && c.clampX < x) ? -1 : 1;
+  const clampX = c.clampX ?? (x + dir * armLen);
+  const clampType = c.clampType || 'jaw';
+  const topY = y - h;
+
+  ctx.save();
+  drawContactShadow(ctx, x, y + 3, 54, 8, false);
+
+  // Heavy cast-iron base plate
+  const baseG = ctx.createLinearGradient(x - 52, y - 12, x + 52, y);
+  baseG.addColorStop(0, isDark ? '#334155' : '#475569');
+  baseG.addColorStop(0.5, isDark ? '#475569' : '#64748b');
+  baseG.addColorStop(1, isDark ? '#1e293b' : '#334155');
+  ctx.fillStyle = baseG;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.32)' : 'rgba(15,23,42,0.28)';
+  ctx.lineWidth = 1.2;
+  roundRect(ctx, x - 52, y - 11, 104, 11, 4, true, true);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  roundRect(ctx, x - 48, y - 10, 96, 2.5, 1, true, false);
+
+  // Vertical stainless steel rod
+  const rodG = ctx.createLinearGradient(x - 5, 0, x + 5, 0);
+  rodG.addColorStop(0, '#64748b');
+  rodG.addColorStop(0.35, '#f1f5f9');
+  rodG.addColorStop(0.7, '#cbd5e1');
+  rodG.addColorStop(1, '#475569');
+  ctx.fillStyle = rodG;
+  roundRect(ctx, x - 4.5, topY, 9, h - 9, 4, true, false);
+  // Top rounded cap
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.arc(x, topY + 2, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Horizontal clamp arm
+  const armStart = x;
+  const armEnd = clampX;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(armStart, armY);
+  ctx.lineTo(armEnd, armY);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(armStart, armY - 1.4);
+  ctx.lineTo(armEnd, armY - 1.4);
+  ctx.stroke();
+
+  // Bosshead block + thumbscrew on vertical rod
+  ctx.fillStyle = isDark ? '#475569' : '#334155';
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.4)' : 'rgba(15,23,42,0.35)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, x - 9, armY - 10, 18, 20, 3.5, true, true);
+  // Thumbscrew knob
+  ctx.fillStyle = '#cbd5e1';
+  roundRect(ctx, x - dir * 17, armY - 3, 9, 6, 2, true, false);
+  ctx.fillStyle = '#64748b';
+  roundRect(ctx, x - dir * 20, armY - 6, 4, 12, 1.5, true, false);
+
+  // Clamp end: ring or jaw
+  if (clampType === 'ring') {
+    const rw = c.ringW || 38;
+    ctx.strokeStyle = isDark ? '#cbd5e1' : '#475569';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.ellipse(clampX, armY, rw, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(clampX, armY - 1, rw - 1, 7, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    // 2-prong rubberized jaw clamp
+    ctx.strokeStyle = isDark ? '#cbd5e1' : '#334155';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(clampX - dir * 6, armY);
+    ctx.quadraticCurveTo(clampX + dir * 4, armY - 14, clampX + dir * 18, armY - 11);
+    ctx.moveTo(clampX - dir * 6, armY);
+    ctx.quadraticCurveTo(clampX + dir * 4, armY + 14, clampX + dir * 18, armY + 11);
+    ctx.stroke();
+    // Rubber sleeve tips
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(clampX + dir * 9, armY - 12);
+    ctx.lineTo(clampX + dir * 18, armY - 11);
+    ctx.moveTo(clampX + dir * 9, armY + 12);
+    ctx.lineTo(clampX + dir * 18, armY + 11);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// 17.2 Iron tripod with ceramic-center wire gauze (kiềng 3 chân & lưới amiăng)
+function drawTripodGauze(ctx, x, y, w = 136, h = 96, isDark = false) {
+  ctx.save();
+  const half = w * 0.5;
+  const footY = y + h;
+  drawContactShadow(ctx, x, footY + 3, half + 12, 9, false);
+
+  // Back center leg
+  ctx.strokeStyle = isDark ? '#475569' : '#334155';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y + 6);
+  ctx.lineTo(x, footY - 8);
+  ctx.stroke();
+
+  // Left & right angled iron legs
+  ctx.strokeStyle = isDark ? '#64748b' : '#475569';
+  ctx.lineWidth = 6.5;
+  ctx.beginPath();
+  ctx.moveTo(x - half * 0.72, y + 4);
+  ctx.lineTo(x - half * 0.98, footY);
+  ctx.moveTo(x + half * 0.72, y + 4);
+  ctx.lineTo(x + half * 0.98, footY);
+  ctx.stroke();
+
+  // Top iron ring
+  ctx.fillStyle = isDark ? '#475569' : '#334155';
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.35)' : 'rgba(15,23,42,0.32)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, x - half * 0.86, y - 4, w * 0.86, 8, 4, true, true);
+
+  // Wire gauze square + white ceramic heat-diffuser center
+  const gw = w * 0.94;
+  ctx.fillStyle = isDark ? '#64748b' : '#94a3b8';
+  roundRect(ctx, x - gw * 0.5, y - 9, gw, 6, 2, true, false);
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.42)' : 'rgba(51,65,85,0.45)';
+  ctx.lineWidth = 1;
+  for (let gx = x - gw * 0.44; gx <= x + gw * 0.44; gx += 8) {
+    ctx.beginPath();
+    ctx.moveTo(gx, y - 9);
+    ctx.lineTo(gx, y - 3);
+    ctx.stroke();
+  }
+  // Ceramic pad (lưới amiăng)
+  ctx.fillStyle = isDark ? '#e2e8f0' : '#f8fafc';
+  roundRect(ctx, x - gw * 0.28, y - 10, gw * 0.56, 5, 2, true, false);
+
+  ctx.restore();
+}
+
+// 17.3 Borosilicate glass beaker with spout, graduations, meniscus, ice cubes, steam
+function drawGlassBeaker(ctx, bk, isDark) {
+  const b = bk || {};
+  const x = b.x ?? 500;
+  const y = b.y ?? 340;
+  const w = b.w ?? 108;
+  const h = b.h ?? 130;
+  const maxMl = b.maxMl || 250;
+  const ml = Math.max(0, Math.min(maxMl * 1.05, b.ml ?? 0));
+  const half = w * 0.5;
+  const topY = y - h * 0.5;
+  const botY = y + h * 0.5;
+  const liqColor = b.liquidColor || 'rgba(186,230,253,0.58)';
+  const liqDeep = b.liquidDeep || 'rgba(56,189,248,0.42)';
+  const nowMs = b.nowMs || 0;
+
+  ctx.save();
+  drawContactShadow(ctx, x, botY + 6, half + 8, 9, false);
+  ctx.translate(x, y);
+  if (b.angle) ctx.rotate(b.angle);
+
+  function beakerClip() {
+    ctx.beginPath();
+    ctx.moveTo(-half, -h * 0.5 + 4);
+    ctx.lineTo(-half, h * 0.5 - 10);
+    ctx.quadraticCurveTo(-half, h * 0.5, -half + 10, h * 0.5);
+    ctx.lineTo(half - 10, h * 0.5);
+    ctx.quadraticCurveTo(half, h * 0.5, half, h * 0.5 - 10);
+    ctx.lineTo(half, -h * 0.5 + 4);
+    ctx.closePath();
+  }
+
+  ctx.save();
+  beakerClip();
+  ctx.clip();
+
+  // Glass interior tint
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.08)' : 'rgba(255,255,255,0.52)';
+  ctx.fillRect(-half - 4, -h * 0.5, w + 8, h + 4);
+
+  // Liquid volume
+  if (ml > 0.01) {
+    const ratio = Math.min(1, ml / maxMl);
+    const liqH = ratio * (h - 20);
+    const ly = h * 0.5 - liqH;
+    const lg = ctx.createLinearGradient(0, ly, 0, h * 0.5);
+    lg.addColorStop(0, liqColor);
+    lg.addColorStop(1, liqDeep);
+    ctx.fillStyle = lg;
+    ctx.fillRect(-half - 2, ly, w + 4, liqH + 4);
+
+    // Optional ice cubes floating at liquid surface
+    if (b.iceCubes) {
+      const nIce = typeof b.iceCubes === 'number' ? b.iceCubes : 3;
+      for (let i = 0; i < nIce; i++) {
+        const ix = -half * 0.45 + i * (w * 0.32);
+        const iy = ly + 3 + (i % 2) * 4;
+        ctx.save();
+        ctx.translate(ix, iy);
+        ctx.rotate((i - 1) * 0.2);
+        ctx.fillStyle = 'rgba(224,242,254,0.82)';
+        ctx.strokeStyle = 'rgba(186,230,253,0.95)';
+        ctx.lineWidth = 1.1;
+        roundRect(ctx, -9, -7, 18, 14, 3, true, true);
+        ctx.restore();
+      }
+    }
+
+    // Curved meniscus ellipse
+    if (b.meniscus !== false) {
+      ctx.fillStyle = 'rgba(255,255,255,0.40)';
+      ctx.beginPath();
+      ctx.ellipse(0, ly, half - 1, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Optional gentle steam curls above rim
+  if (b.steam) {
+    ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.42)' : 'rgba(148,163,184,0.52)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = -1; i <= 1; i++) {
+      const ox = i * (w * 0.22);
+      const sw = Math.sin(nowMs * 0.005 + i * 1.4) * 5;
+      ctx.beginPath();
+      ctx.moveTo(ox, -h * 0.5 - 6);
+      ctx.quadraticCurveTo(ox + sw, -h * 0.5 - 22, ox - sw * 0.5, -h * 0.5 - 38);
+      ctx.stroke();
+    }
+  }
+
+  // Outer borosilicate contour with left pouring spout
+  ctx.beginPath();
+  ctx.moveTo(-half - 7, -h * 0.5 - 2);
+  ctx.lineTo(-half, -h * 0.5 + 6);
+  ctx.lineTo(-half, h * 0.5 - 10);
+  ctx.quadraticCurveTo(-half, h * 0.5, -half + 10, h * 0.5);
+  ctx.lineTo(half - 10, h * 0.5);
+  ctx.quadraticCurveTo(half, h * 0.5, half, h * 0.5 - 10);
+  ctx.lineTo(half, -h * 0.5 + 2);
+  ctx.lineTo(half + 4, -h * 0.5 - 2);
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.62)' : 'rgba(51,65,85,0.48)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Rolled top rim ellipse
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.48)' : 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, -h * 0.5 + 2, half, 5.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Vertical glass highlight
+  ctx.strokeStyle = 'rgba(255,255,255,0.70)';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-half + 9, -h * 0.5 + 14);
+  ctx.lineTo(-half + 9, h * 0.5 - 16);
+  ctx.stroke();
+
+  // Graduation ticks
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.44)' : 'rgba(51,65,85,0.38)';
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.68)' : 'rgba(51,65,85,0.66)';
+  ctx.font = `700 8.5px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.lineWidth = 1;
+  const steps = 4;
+  for (let i = 1; i <= steps; i++) {
+    const gy = h * 0.5 - (i / steps) * (h - 24);
+    const tickW = i % 2 === 0 ? 12 : 7;
+    ctx.beginPath();
+    ctx.moveTo(half - tickW - 4, gy);
+    ctx.lineTo(half - 4, gy);
+    ctx.stroke();
+    if (i % 2 === 0 && maxMl >= 20) {
+      ctx.fillText(String(Math.round((maxMl * i) / steps)), half - tickW - 7, gy + 3);
+    }
+  }
+
+  // Optional label or temperature badge
+  if (b.label) {
+    ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+    ctx.font = `700 11.5px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(b.label, 0, h * 0.5 + 19);
+  }
+  if (b.temp !== undefined && b.temp !== null) {
+    const tMode = b.temp >= 50 ? 'hot' : (b.temp <= 15 ? 'normal' : 'normal');
+    drawReadoutPill(ctx, 0, -h * 0.5 - 18, `${Math.round(b.temp)}°C`, tMode, isDark, 56);
+  }
+
+  ctx.restore();
+}
+
+// 17.4 Eureka displacement overflow can (bình tràn có vòi nghiêng)
+function drawOverflowCan(ctx, cfg, isDark) {
+  const c = cfg || {};
+  const x = c.x ?? 460;
+  const y = c.y ?? 340;
+  const w = c.w ?? 96;
+  const h = c.h ?? 140;
+  const dark = c.isDark !== undefined ? c.isDark : isDark;
+  const level = Math.max(0, Math.min(1, c.level ?? 0.72));
+  const half = w * 0.5;
+  const spoutLocalY = c.spoutY !== undefined ? (c.spoutY - y) : (-h * 0.18);
+
+  ctx.save();
+  drawContactShadow(ctx, x, y + h * 0.5 + 6, half + 8, 9, false);
+  ctx.translate(x, y);
+
+  // Side angled spout tube
+  ctx.fillStyle = dark ? 'rgba(186,230,253,0.34)' : 'rgba(186,230,253,0.62)';
+  ctx.strokeStyle = dark ? 'rgba(226,232,240,0.62)' : 'rgba(51,65,85,0.52)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(half - 2, spoutLocalY - 5);
+  ctx.lineTo(half + 32, spoutLocalY + 12);
+  ctx.lineTo(half + 28, spoutLocalY + 20);
+  ctx.lineTo(half - 2, spoutLocalY + 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Can body + water fill
+  ctx.save();
+  roundRectPath(ctx, -half, -h * 0.5, w, h, [4, 4, 10, 10]);
+  ctx.clip();
+  ctx.fillStyle = dark ? 'rgba(226,232,240,0.09)' : 'rgba(255,255,255,0.56)';
+  ctx.fillRect(-half, -h * 0.5, w, h);
+
+  const maxWaterY = spoutLocalY + 2;
+  const botY = h * 0.5;
+  const waterTopY = botY - level * (botY - (-h * 0.5 + 16));
+  const clampedTopY = Math.max(-h * 0.5 + 10, waterTopY);
+  const wg = ctx.createLinearGradient(0, clampedTopY, 0, botY);
+  wg.addColorStop(0, 'rgba(125,211,252,0.56)');
+  wg.addColorStop(1, 'rgba(14,165,233,0.40)');
+  ctx.fillStyle = wg;
+  ctx.fillRect(-half, clampedTopY, w, botY - clampedTopY);
+  ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(0, clampedTopY, half - 2, 4, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Glass outline & rim
+  ctx.strokeStyle = dark ? 'rgba(226,232,240,0.62)' : 'rgba(51,65,85,0.52)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, -half, -h * 0.5, w, h, [4, 4, 10, 10], false, true);
+  ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-half + 9, -h * 0.5 + 10);
+  ctx.lineTo(-half + 9, h * 0.5 - 14);
+  ctx.stroke();
+
+  // Dripping stream from spout when overflowing
+  if (c.dripping || waterTopY <= maxWaterY + 1) {
+    ctx.strokeStyle = 'rgba(125,211,252,0.88)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(half + 30, spoutLocalY + 16);
+    ctx.quadraticCurveTo(half + 36, spoutLocalY + 34, half + 36, h * 0.5 - 6);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+  ctx.font = `700 11.5px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(c.label || 'Bình tràn', 0, h * 0.5 + 19);
+  ctx.restore();
+}
+
+// 17.5 Tall borosilicate graduated cylinder with hexagonal base
+function drawGraduatedCylinder(ctx, cyl, isDark) {
+  const c = cyl || {};
+  const x = c.x ?? 620;
+  const y = c.y ?? 325;
+  const w = c.w ?? 46;
+  const h = c.h ?? 175;
+  const maxMl = c.maxMl || 100;
+  const ml = Math.max(0, Math.min(maxMl * 1.04, c.ml ?? 0));
+  const half = w * 0.5;
+  const liqColor = c.liquidColor || 'rgba(56,189,248,0.62)';
+
+  ctx.save();
+  drawContactShadow(ctx, x, y + h * 0.5 + 10, half + 16, 7, false);
+  ctx.translate(x, y);
+  if (c.angle) ctx.rotate(c.angle);
+
+  // Hexagonal glass/plastic foot base
+  const baseG = ctx.createLinearGradient(-half - 12, 0, half + 12, 0);
+  baseG.addColorStop(0, isDark ? '#334155' : '#94a3b8');
+  baseG.addColorStop(0.5, isDark ? '#64748b' : '#e2e8f0');
+  baseG.addColorStop(1, isDark ? '#1e293b' : '#64748b');
+  ctx.fillStyle = baseG;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.45)' : 'rgba(51,65,85,0.45)';
+  ctx.lineWidth = 1.4;
+  roundRect(ctx, -half - 12, h * 0.5 - 4, w + 24, 12, 4, true, true);
+
+  // Cylinder tube body
+  ctx.save();
+  roundRectPath(ctx, -half, -h * 0.5, w, h - 2, [3, 3, 5, 5]);
+  ctx.clip();
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.09)' : 'rgba(255,255,255,0.58)';
+  ctx.fillRect(-half, -h * 0.5, w, h);
+
+  if (ml > 0.01) {
+    const liqH = (Math.min(maxMl, ml) / maxMl) * (h - 22);
+    const ly = h * 0.5 - 2 - liqH;
+    ctx.fillStyle = liqColor;
+    ctx.fillRect(-half, ly, w, liqH + 4);
+    ctx.fillStyle = 'rgba(255,255,255,0.48)';
+    ctx.beginPath();
+    ctx.ellipse(0, ly, half - 1, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Outer cylinder stroke + flared rim
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.62)' : 'rgba(51,65,85,0.48)';
+  ctx.lineWidth = 1.8;
+  roundRect(ctx, -half, -h * 0.5, w, h - 2, [3, 3, 5, 5], false, true);
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.35)' : 'rgba(255,255,255,0.88)';
+  roundRect(ctx, -half - 3, -h * 0.5 - 3, w + 6, 6, 2.5, true, true);
+
+  // Specular highlight
+  ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-half + 6, -h * 0.5 + 10);
+  ctx.lineTo(-half + 6, h * 0.5 - 10);
+  ctx.stroke();
+
+  // Graduation lines
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.52)' : 'rgba(51,65,85,0.48)';
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.78)' : '#334155';
+  ctx.font = `700 8px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 5; i++) {
+    const gy = h * 0.5 - 2 - (i / 5) * (h - 22);
+    ctx.beginPath();
+    ctx.moveTo(-half + 2, gy);
+    ctx.lineTo(-half + (i % 2 === 0 ? 12 : 8), gy);
+    ctx.stroke();
+    if (i % 2 === 0 || i === 5) {
+      ctx.fillText(String(Math.round((maxMl * i) / 5)), -half + 14, gy + 3);
+    }
+  }
+
+  if (c.label) {
+    ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+    ctx.font = `700 11.5px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(c.label, 0, h * 0.5 + 24);
+  }
+  ctx.restore();
+}
+
+// 17.6 Electronic laboratory digital scale with pan, LCD readout & Tare button
+function drawDigitalScale(ctx, sc, isDark) {
+  const s = sc || {};
+  const x = s.x ?? 500;
+  const y = s.y ?? 378;
+  const grams = Number(s.grams ?? 0);
+  const tared = !!s.tared;
+
+  ctx.save();
+  drawContactShadow(ctx, x, y + 48, 108, 11, false);
+  ctx.translate(x, y);
+
+  // Rubber feet
+  ctx.fillStyle = '#0f172a';
+  roundRect(ctx, -84, 38, 18, 8, 3, true, false);
+  roundRect(ctx, 66, 38, 18, 8, 3, true, false);
+
+  // Scale housing body
+  const bodyG = ctx.createLinearGradient(-98, -8, 98, 42);
+  bodyG.addColorStop(0, isDark ? '#334155' : '#e2e8f0');
+  bodyG.addColorStop(0.5, isDark ? '#475569' : '#f8fafc');
+  bodyG.addColorStop(1, isDark ? '#1e293b' : '#cbd5e1');
+  ctx.fillStyle = bodyG;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.34)' : 'rgba(71,85,105,0.38)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-88, -6);
+  ctx.lineTo(88, -6);
+  ctx.lineTo(100, 38);
+  ctx.quadraticCurveTo(100, 42, 92, 42);
+  ctx.lineTo(-92, 42);
+  ctx.quadraticCurveTo(-100, 42, -100, 38);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Stainless weighing pan on pedestal
+  ctx.fillStyle = '#64748b';
+  roundRect(ctx, -18, -14, 36, 9, 2, true, false);
+  const panG = ctx.createLinearGradient(-84, 0, 84, 0);
+  panG.addColorStop(0, '#94a3b8');
+  panG.addColorStop(0.35, '#f8fafc');
+  panG.addColorStop(0.75, '#e2e8f0');
+  panG.addColorStop(1, '#64748b');
+  ctx.fillStyle = panG;
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(71,85,105,0.45)';
+  ctx.lineWidth = 1.2;
+  roundRect(ctx, -84, -22, 168, 9, 4, true, true);
+
+  // Backlit LCD display screen
+  ctx.fillStyle = '#0f172a';
+  roundRect(ctx, -64, 2, 100, 30, 6, true, false);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.2;
+  roundRect(ctx, -64, 2, 100, 30, 6, false, true);
+
+  ctx.fillStyle = '#34d399';
+  ctx.font = `800 16px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(`${grams.toFixed(1)} g`, 28, 23);
+
+  // Tare / Zero button
+  ctx.fillStyle = tared ? '#059669' : '#0369a1';
+  roundRect(ctx, 44, 4, 44, 26, 6, true, false);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 10.5px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(tared ? '0.0 ✓' : 'TARE', 66, 21);
+
+  if (s.label) {
+    ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+    ctx.font = `700 12px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(s.label, 0, 60);
+  }
+  ctx.restore();
+}
+
+// 17.7 Spring dynamometer / spring scale (lực kế lò xo) — vertical or horizontal
+function drawSpringScale(ctx, sp, isDark) {
+  const s = sp || {};
+  const x = s.x ?? 500;
+  const y = s.y ?? 250;
+  const maxN = s.maxN || 5;
+  const newtons = Math.max(0, Math.min(maxN, s.newtons ?? 0));
+  const zeroOff = s.zeroOffset || 0;
+  const ratio = Math.max(0, Math.min(1, (newtons + zeroOff) / maxN));
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (s.horizontal) ctx.rotate(-Math.PI * 0.5);
+  else if (s.angle) ctx.rotate(s.angle);
+
+  // Top suspension ring
+  ctx.strokeStyle = isDark ? '#cbd5e1' : '#475569';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, -88, 8, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Zero-adjust screw at top
+  ctx.fillStyle = '#f59e0b';
+  roundRect(ctx, -8, -79, 16, 7, 2, true, false);
+
+  // Graduated tubular housing
+  const bodyG = ctx.createLinearGradient(-22, 0, 22, 0);
+  bodyG.addColorStop(0, isDark ? '#334155' : '#cbd5e1');
+  bodyG.addColorStop(0.35, isDark ? '#475569' : '#f8fafc');
+  bodyG.addColorStop(0.85, isDark ? '#334155' : '#e2e8f0');
+  bodyG.addColorStop(1, isDark ? '#1e293b' : '#94a3b8');
+  ctx.fillStyle = bodyG;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.45)' : 'rgba(51,65,85,0.42)';
+  ctx.lineWidth = 1.6;
+  roundRect(ctx, -22, -72, 44, 142, 8, true, true);
+
+  // Scale window slot
+  ctx.fillStyle = isDark ? '#0f172a' : '#ffffff';
+  roundRect(ctx, -14, -58, 28, 114, 4, true, false);
+  ctx.strokeStyle = isDark ? '#475569' : '#cbd5e1';
+  ctx.lineWidth = 1;
+  roundRect(ctx, -14, -58, 28, 114, 4, false, true);
+
+  // Scale graduations (0 .. maxN)
+  const scaleTop = -44;
+  const scaleSpan = 82;
+  ctx.strokeStyle = isDark ? '#94a3b8' : '#334155';
+  ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+  ctx.font = `700 8.5px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.lineWidth = 1;
+  const ticks = Math.min(10, Math.round(maxN * 2));
+  for (let i = 0; i <= ticks; i++) {
+    const ty = scaleTop + (i / ticks) * scaleSpan;
+    const major = i % 2 === 0;
+    ctx.beginPath();
+    ctx.moveTo(-12, ty);
+    ctx.lineTo(major ? -3 : -7, ty);
+    ctx.stroke();
+    if (major) {
+      const val = ((i / ticks) * maxN);
+      ctx.fillText(Number.isInteger(val) ? String(val) : val.toFixed(1), 0, ty + 3);
+    }
+  }
+
+  // Coiled spring stretching with load
+  const pointerY = scaleTop + ratio * scaleSpan;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  const coils = 8;
+  const sTop = -55;
+  const sLen = Math.max(10, pointerY - sTop);
+  ctx.moveTo(0, sTop);
+  for (let i = 1; i < coils; i++) {
+    const cy = sTop + (i / coils) * sLen;
+    ctx.lineTo(i % 2 === 0 ? -6 : 6, cy);
+  }
+  ctx.lineTo(0, pointerY);
+  ctx.stroke();
+
+  // Red indicator pointer
+  ctx.fillStyle = '#ef4444';
+  roundRect(ctx, -13, pointerY - 2.5, 26, 5, 2, true, false);
+
+  // Pull rod + bottom hook extending downward
+  const hookY = 78 + ratio * 22;
+  ctx.strokeStyle = isDark ? '#cbd5e1' : '#475569';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 70);
+  ctx.lineTo(0, hookY);
+  ctx.arc(0, hookY + 7, 7, -Math.PI * 0.5, Math.PI * 0.85);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Crisp readout pill
+  const labelText = s.label ? `${s.label}: ${newtons.toFixed(2).replace('.', ',')} N` : `${newtons.toFixed(2).replace('.', ',')} N`;
+  drawReadoutPill(ctx, x, y + (s.horizontal ? 48 : 114), labelText, newtons > 0.05 ? 'success' : 'normal', isDark, 102);
+}
+
+// 17.8 Digital lab stopwatch with Start/Stop button indicators
+function drawStopwatch(ctx, sw, isDark) {
+  const s = sw || {};
+  const x = s.x ?? 760;
+  const y = s.y ?? 300;
+  const sec = Math.max(0, Number(s.seconds ?? 0));
+  const running = !!s.running;
+
+  ctx.save();
+  drawContactShadow(ctx, x, y + 58, 42, 8, false);
+  ctx.translate(x, y);
+
+  // Top crown + side Start/Reset pushers
+  ctx.fillStyle = '#475569';
+  roundRect(ctx, -8, -62, 16, 12, 3, true, false);
+  ctx.fillStyle = running ? '#ef4444' : '#10b981';
+  roundRect(ctx, 28, -46, 12, 14, 3, true, false);
+  ctx.fillStyle = '#64748b';
+  roundRect(ctx, -40, -46, 12, 14, 3, true, false);
+
+  // Circular case
+  const caseG = ctx.createLinearGradient(-46, -46, 46, 46);
+  caseG.addColorStop(0, isDark ? '#334155' : '#475569');
+  caseG.addColorStop(0.5, isDark ? '#1e293b' : '#334155');
+  caseG.addColorStop(1, '#0f172a');
+  ctx.fillStyle = caseG;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.42)' : 'rgba(15,23,42,0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 48, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // LCD bezel
+  ctx.fillStyle = '#ecfdf5';
+  roundRect(ctx, -34, -18, 68, 30, 6, true, false);
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, -34, -18, 68, 30, 6, false, true);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 15.5px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${sec.toFixed(2)}s`, 0, 2);
+
+  // Status pill inside watch face
+  ctx.fillStyle = running ? '#059669' : '#0369a1';
+  roundRect(ctx, -28, 18, 56, 17, 6, true, false);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 9.5px ${FONT}`;
+  ctx.fillText(running ? 'DỪNG' : 'BẮT ĐẦU', 0, 30);
+
+  if (s.label) {
+    ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+    ctx.font = `700 11.5px ${FONT}`;
+    ctx.fillText(s.label, 0, 66);
+  }
+  ctx.restore();
+}
+
+// 17.9 Digital pH meter console + flexible cable + glass-bulb probe
+function drawPhMeter(ctx, pm, isDark) {
+  const p = pm || {};
+  const x = p.x ?? 500;
+  const y = p.y ?? 150;
+  const probeX = p.probeX ?? (x + 110);
+  const probeY = p.probeY ?? (y + 135);
+  const ph = p.ph;
+  const phNum = Number(ph);
+  const hasReading = Number.isFinite(phNum);
+
+  ctx.save();
+  // Flexible sensor cable connecting console to probe top
+  ctx.strokeStyle = isDark ? '#94a3b8' : '#334155';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + 68, y + 6);
+  ctx.bezierCurveTo(x + 120, y + 6, probeX, Math.min(y + 10, probeY - 95), probeX, probeY - 46);
+  ctx.stroke();
+
+  // Console body
+  drawContactShadow(ctx, x, y + 40, 74, 8, false);
+  ctx.fillStyle = isDark ? '#1e293b' : '#f1f5f9';
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.38)' : 'rgba(51,65,85,0.38)';
+  ctx.lineWidth = 1.8;
+  roundRect(ctx, x - 74, y - 36, 148, 72, 12, true, true);
+
+  // LCD screen
+  ctx.fillStyle = '#0f172a';
+  roundRect(ctx, x - 62, y - 24, 124, 40, 7, true, false);
+  const phColor = !hasReading ? '#94a3b8' : (phNum < 6.5 ? '#fb7185' : (phNum > 7.5 ? '#60a5fa' : '#34d399'));
+  ctx.fillStyle = phColor;
+  ctx.font = `800 22px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(hasReading ? `pH ${phNum.toFixed(1)}` : 'pH —', x, y + 3);
+
+  ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+  ctx.font = `700 10px ${FONT}`;
+  ctx.fillText(p.readingLabel || 'MÁY ĐO pH ĐIỆN TỬ', x, y + 29);
+
+  // Glass electrode probe at (probeX, probeY)
+  ctx.translate(probeX, probeY);
+  // Blue handle grip
+  ctx.fillStyle = '#0369a1';
+  roundRect(ctx, -7, -48, 14, 26, 4, true, false);
+  // Probe shaft
+  ctx.fillStyle = isDark ? 'rgba(226,232,240,0.75)' : '#e2e8f0';
+  ctx.strokeStyle = isDark ? '#cbd5e1' : '#475569';
+  ctx.lineWidth = 1.3;
+  roundRect(ctx, -4.5, -22, 9, 44, 2, true, true);
+  // Protective guard + sensitive glass bulb
+  ctx.fillStyle = 'rgba(125,211,252,0.75)';
+  ctx.beginPath();
+  ctx.arc(0, 26, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// 17.10 Digital Joulemeter display unit
+function drawJoulemeter(ctx, jm, isDark) {
+  const j = jm || {};
+  const x = j.x ?? 690;
+  const y = j.y ?? 260;
+  const joules = Math.max(0, Number(j.joules ?? 0));
+  const volts = Number(j.volts ?? 0);
+  const active = !!j.active;
+
+  ctx.save();
+  drawContactShadow(ctx, x, y + 54, 72, 9, false);
+  ctx.translate(x, y);
+
+  ctx.fillStyle = isDark ? '#1e293b' : '#f8fafc';
+  ctx.strokeStyle = active ? '#10b981' : (isDark ? 'rgba(226,232,240,0.4)' : 'rgba(51,65,85,0.4)');
+  ctx.lineWidth = 2;
+  roundRect(ctx, -68, -48, 136, 96, 12, true, true);
+
+  // Header strip
+  ctx.fillStyle = '#0369a1';
+  roundRect(ctx, -68, -48, 136, 22, [12, 12, 0, 0], true, false);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 10.5px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('OÁT KẾ / JUN KẾ', 0, -33);
+
+  // Digital LCD
+  ctx.fillStyle = '#0f172a';
+  roundRect(ctx, -56, -18, 112, 42, 6, true, false);
+  ctx.fillStyle = active ? '#34d399' : '#e2e8f0';
+  ctx.font = `800 18px ${FONT}`;
+  ctx.fillText(`${Math.round(joules)} J`, 0, 6);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = `700 10px ${FONT}`;
+  ctx.fillText(`U = ${volts.toFixed(1)} V`, 0, 20);
+
+  // Terminal jacks
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath(); ctx.arc(-28, 36, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3b82f6';
+  ctx.beginPath(); ctx.arc(28, 36, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = active ? '#10b981' : '#64748b';
+  ctx.beginPath(); ctx.arc(0, 36, 4.5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.restore();
+}
+
+// 17.11 Realistic red/blue N-S bar magnet with chamfer sheen and optional iron filings
+function drawBarMagnet(ctx, m, isDark) {
+  const cfg = m || {};
+  const x = cfg.x ?? 500;
+  const y = cfg.y ?? 320;
+  const angle = cfg.angle || 0;
+  const labelN = cfg.labelN || 'N';
+  const labelS = cfg.labelS || 'S';
+
+  ctx.save();
+  if (Math.abs(angle) < 0.1 && y > 350) drawContactShadow(ctx, x, y + 20, 60, 7, false);
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  // North pole (Red)
+  const nG = ctx.createLinearGradient(0, -15, 0, 15);
+  nG.addColorStop(0, '#f87171');
+  nG.addColorStop(0.45, '#dc2626');
+  nG.addColorStop(1, '#991b1b');
+  ctx.fillStyle = nG;
+  roundRect(ctx, -56, -15, 56, 30, [5, 0, 0, 5], true, false);
+
+  // South pole (Blue)
+  const sG = ctx.createLinearGradient(0, -15, 0, 15);
+  sG.addColorStop(0, '#60a5fa');
+  sG.addColorStop(0.45, '#2563eb');
+  sG.addColorStop(1, '#1e3a8a');
+  ctx.fillStyle = sG;
+  roundRect(ctx, 0, -15, 56, 30, [0, 5, 5, 0], true, false);
+
+  // Top chamfer highlight + outline
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  roundRect(ctx, -54, -14, 108, 6, 3, true, false);
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(15,23,42,0.3)';
+  ctx.lineWidth = 1.4;
+  roundRect(ctx, -56, -15, 112, 30, 5, false, true);
+
+  // Center neutral seam
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(0, -14);
+  ctx.lineTo(0, 14);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 14px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(labelN, -28, 5);
+  ctx.fillText(labelS, 28, 5);
+
+  // Optional adhered iron filings cluster at poles
+  if (cfg.holdingFe) {
+    ctx.fillStyle = '#334155';
+    for (let i = 0; i < 10; i++) {
+      const side = i < 5 ? -56 : 56;
+      const fx = side + (i % 3 - 1) * 3.5;
+      const fy = ((i * 7) % 24) - 12;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// 17.12 Wax candle with braided wick and layered teardrop flame
+function drawCandle(ctx, c, isDark, nowMs = 0) {
+  const cfg = c || {};
+  const x = cfg.x ?? 470;
+  const y = cfg.y ?? 365; // center/base anchor
+  const h = cfg.h ?? 72;
+  const lit = !!cfg.lit;
+
+  ctx.save();
+  drawContactShadow(ctx, x, y + h * 0.5 + 3, 20, 5.5, false);
+  ctx.translate(x, y);
+  if (cfg.tilted) ctx.rotate(typeof cfg.tilted === 'number' ? cfg.tilted : 0.25);
+
+  const topY = -h * 0.5;
+  // Wax cylinder body
+  const waxG = ctx.createLinearGradient(-14, 0, 14, 0);
+  waxG.addColorStop(0, '#fde68a');
+  waxG.addColorStop(0.35, '#fffbeb');
+  waxG.addColorStop(0.8, '#fef3c7');
+  waxG.addColorStop(1, '#d97706');
+  ctx.fillStyle = waxG;
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.28)' : 'rgba(180,83,9,0.35)';
+  ctx.lineWidth = 1.2;
+  roundRect(ctx, -14, topY, 28, h, 4, true, true);
+
+  // Melted wax cup rim
+  ctx.fillStyle = '#fef9c3';
+  ctx.beginPath();
+  ctx.ellipse(0, topY + 2, 13.5, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Braided wick
+  ctx.strokeStyle = lit ? '#1e293b' : '#78350f';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, topY + 2);
+  ctx.lineTo(0, topY - 10);
+  ctx.stroke();
+
+  if (lit) {
+    const sway = Math.sin(nowMs * 0.014) * 2.2;
+    if (ParticleSprites.warmFlame) {
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      ctx.drawImage(ParticleSprites.warmFlame, -30, topY - 64, 60, 60);
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(249,115,22,0.92)';
+    ctx.beginPath();
+    ctx.moveTo(-7.5, topY - 10);
+    ctx.bezierCurveTo(-9.5, topY - 26, sway - 2.5, topY - 42, sway, topY - 50);
+    ctx.bezierCurveTo(sway + 2.5, topY - 42, 9.5, topY - 26, 7.5, topY - 10);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(-4, topY - 10);
+    ctx.bezierCurveTo(-5, topY - 22, sway * 0.6, topY - 34, sway * 0.6, topY - 37);
+    ctx.bezierCurveTo(sway * 0.6 + 1, topY - 34, 5, topY - 22, 4, topY - 10);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(56,189,248,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(0, topY - 13, 3.2, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 17.13 Millimeter/Centimeter lab ruler with optional snap detent highlight
+function drawRuler(ctx, cfg, isDark) {
+  const c = cfg || {};
+  const x = c.x ?? 200;
+  const y = c.y ?? 320;
+  const lengthPx = c.lengthPx ?? 420;
+  const cmMax = c.cmMax ?? 15;
+  const vertical = !!c.vertical;
+  const zeroPx = c.zeroPx ?? 18;
+  const usablePx = Math.max(40, lengthPx - zeroPx * 2);
+  const pxPerCm = usablePx / cmMax;
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (vertical) ctx.rotate(-Math.PI * 0.5);
+
+  // Ruler body
+  const rG = ctx.createLinearGradient(0, -18, 0, 18);
+  rG.addColorStop(0, isDark ? '#334155' : '#fef9c3');
+  rG.addColorStop(1, isDark ? '#1e293b' : '#fde68a');
+  ctx.fillStyle = rG;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.45)' : 'rgba(180,83,9,0.45)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 0, -18, lengthPx, 36, 4, true, true);
+
+  // mm & cm ticks
+  const totalMm = cmMax * 10;
+  ctx.strokeStyle = isDark ? '#e2e8f0' : '#1e293b';
+  ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+  ctx.font = `700 10px ${FONT}`;
+  ctx.textAlign = 'center';
+  for (let mm = 0; mm <= totalMm; mm++) {
+    const tx = zeroPx + (mm / 10) * pxPerCm;
+    const isCm = mm % 10 === 0;
+    const isHalf = mm % 5 === 0;
+    const tickH = isCm ? 13 : (isHalf ? 9 : 5.5);
+    ctx.lineWidth = isCm ? 1.4 : 0.85;
+    ctx.beginPath();
+    ctx.moveTo(tx, -18);
+    ctx.lineTo(tx, -18 + tickH);
+    ctx.stroke();
+    if (isCm) {
+      const cm = mm / 10;
+      if (cmMax <= 20 || cm % 2 === 0) ctx.fillText(String(cm), tx, 7);
+    }
+  }
+
+  // Highlighted snap mark or active reading marker
+  if (c.snapCm !== undefined && c.snapCm !== null) {
+    const sx = zeroPx + c.snapCm * pxPerCm;
+    ctx.fillStyle = 'rgba(16,185,129,0.28)';
+    roundRect(ctx, sx - 8, -18, 16, 36, 3, true, false);
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sx, -22);
+    ctx.lineTo(sx, 22);
+    ctx.stroke();
+  }
+  if (c.activeCm !== undefined && c.activeCm !== null) {
+    const ax = zeroPx + c.activeCm * pxPerCm;
+    ctx.fillStyle = '#0369a1';
+    ctx.beginPath();
+    ctx.moveTo(ax, -20);
+    ctx.lineTo(ax - 5, -28);
+    ctx.lineTo(ax + 5, -28);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 17.14 Degree Protractor Dial with normal axis, notch markers & snap badge
+function drawProtractorDial(ctx, cfg, isDark) {
+  const c = cfg || {};
+  const cx = c.cx ?? 500;
+  const cy = c.cy ?? 285;
+  const r = c.r ?? 155;
+  const startDeg = c.startDeg ?? -90;
+  const endDeg = c.endDeg ?? 90;
+  const stepDeg = c.stepDeg || 5;
+  const normalAxis = c.normalAxis || 'vertical';
+  const notches = Array.isArray(c.notchesDeg) ? c.notchesDeg : [];
+  const activeDeg = c.activeDeg;
+  const snappedDeg = c.snappedDeg;
+  const fullCircle = !!c.showFullCircle;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Translucent protractor disc/arc
+  ctx.fillStyle = isDark ? 'rgba(30,41,59,0.46)' : 'rgba(255,255,255,0.62)';
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.42)' : 'rgba(51,65,85,0.38)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  if (fullCircle) {
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+  } else {
+    const baseRad = normalAxis === 'horizontal' ? 0 : -Math.PI * 0.5;
+    ctx.arc(0, 0, r, baseRad + (startDeg * Math.PI) / 180, baseRad + (endDeg * Math.PI) / 180);
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+
+  // Normal dashed axis (Pháp tuyến N-N')
+  ctx.save();
+  ctx.strokeStyle = isDark ? 'rgba(125,211,252,0.75)' : 'rgba(3,105,161,0.72)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  if (normalAxis === 'horizontal') {
+    ctx.moveTo(-r - 22, 0); ctx.lineTo(r + 22, 0);
+  } else {
+    ctx.moveTo(0, -r - 22); ctx.lineTo(0, r + 22);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = isDark ? '#7dd3fc' : '#0369a1';
+  ctx.font = `700 11px ${FONT}`;
+  ctx.textAlign = 'center';
+  if (normalAxis === 'horizontal') {
+    ctx.fillText('N', -r - 30, 4); ctx.fillText("N'", r + 30, 4);
+  } else {
+    ctx.fillText('N', 0, -r - 28); ctx.fillText("N'", 0, r + 34);
+  }
+  ctx.restore();
+
+  // Degree tick marks around the dial
+  const baseAngle = normalAxis === 'horizontal' ? 0 : -Math.PI * 0.5;
+  const maxLoop = fullCircle ? 355 : endDeg;
+  const minLoop = fullCircle ? 0 : startDeg;
+  for (let deg = minLoop; deg <= maxLoop; deg += stepDeg) {
+    const rad = baseAngle + (deg * Math.PI) / 180;
+    const isMajor = deg % 15 === 0 || deg % 10 === 0;
+    const innerR = r - (isMajor ? 14 : 7);
+    ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.65)' : 'rgba(30,41,59,0.58)';
+    ctx.lineWidth = isMajor ? 1.5 : 0.9;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(rad) * innerR, Math.sin(rad) * innerR);
+    ctx.lineTo(Math.cos(rad) * r, Math.sin(rad) * r);
+    ctx.stroke();
+
+    if (deg % 30 === 0 && !(fullCircle && deg === 360)) {
+      const lr = r - 24;
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
+      ctx.font = `700 10px ${FONT}`;
+      ctx.textAlign = 'center';
+      const labelVal = fullCircle ? deg : Math.abs(deg);
+      ctx.fillText(`${labelVal}°`, Math.cos(rad) * lr, Math.sin(rad) * lr + 3.5);
+    }
+  }
+
+  // Highlight standard auto-align notch detents
+  notches.forEach(nDeg => {
+    const rad = baseAngle + (nDeg * Math.PI) / 180;
+    const isSnapped = snappedDeg !== null && snappedDeg !== undefined && Math.abs(snappedDeg - nDeg) < 0.05;
+    const nx = Math.cos(rad) * (r + 5);
+    const ny = Math.sin(rad) * (r + 5);
+    ctx.fillStyle = isSnapped ? '#10b981' : '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(nx, ny, isSnapped ? 5.5 : 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Active angle marker arc
+  if (activeDeg !== undefined && activeDeg !== null) {
+    const aRad = baseAngle + (activeDeg * Math.PI) / 180;
+    ctx.strokeStyle = (snappedDeg !== null && snappedDeg !== undefined) ? '#10b981' : '#0ea5e9';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.34, Math.min(baseAngle, aRad), Math.max(baseAngle, aRad));
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  if (snappedDeg !== null && snappedDeg !== undefined) {
+    const lbl = `Khấc ${Number.isInteger(snappedDeg) ? snappedDeg : snappedDeg.toFixed(1)}° ✓`;
+    drawReadoutPill(ctx, cx, cy + (fullCircle ? r + 24 : 36), lbl, 'success', isDark, 102);
+  }
+}
+
+// 17.15 Graduated optical bench rail with cm ticks and focal/2f markers
+function drawOpticalBench(ctx, cfg, isDark) {
+  const c = cfg || {};
+  const x = c.x ?? 120;
+  const y = c.y ?? 375;
+  const width = c.width ?? 760;
+  const cmMin = c.cmMin ?? 0;
+  const cmMax = c.cmMax ?? 40;
+  const focalCm = c.focalCm;
+  const spanCm = Math.max(1, cmMax - cmMin);
+  const pxPerCm = width / spanCm;
+
+  ctx.save();
+  drawContactShadow(ctx, x + width * 0.5, y + 24, width * 0.5 + 10, 8, false);
+
+  // Support feet
+  ctx.fillStyle = isDark ? '#334155' : '#475569';
+  roundRect(ctx, x + 16, y + 12, 26, 12, 3, true, false);
+  roundRect(ctx, x + width - 42, y + 12, 26, 12, 3, true, false);
+
+  // Metallic rail beam
+  const railG = ctx.createLinearGradient(0, y - 10, 0, y + 14);
+  railG.addColorStop(0, isDark ? '#475569' : '#e2e8f0');
+  railG.addColorStop(0.5, isDark ? '#334155' : '#cbd5e1');
+  railG.addColorStop(1, isDark ? '#1e293b' : '#94a3b8');
+  ctx.fillStyle = railG;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.4)' : 'rgba(51,65,85,0.4)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, x, y - 10, width, 24, 5, true, true);
+
+  // cm ticks along rail
+  ctx.strokeStyle = isDark ? '#e2e8f0' : '#1e293b';
+  ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+  ctx.font = `700 9.5px ${FONT}`;
+  ctx.textAlign = 'center';
+  for (let cm = cmMin; cm <= cmMax; cm++) {
+    const tx = x + (cm - cmMin) * pxPerCm;
+    const major = cm % 5 === 0;
+    ctx.lineWidth = major ? 1.4 : 0.8;
+    ctx.beginPath();
+    ctx.moveTo(tx, y - 10);
+    ctx.lineTo(tx, y - 10 + (major ? 10 : 5));
+    ctx.stroke();
+    if (major) ctx.fillText(String(cm), tx, y + 10);
+  }
+
+  // Optional F / 2F markers centered around lens position (midpoint)
+  if (focalCm) {
+    const midX = x + width * 0.5;
+    const marks = [
+      { dx: -focalCm * pxPerCm, lbl: 'F' },
+      { dx: focalCm * pxPerCm, lbl: "F'" },
+      { dx: -2 * focalCm * pxPerCm, lbl: '2F' },
+      { dx: 2 * focalCm * pxPerCm, lbl: "2F'" }
+    ];
+    marks.forEach(mk => {
+      const mx = midX + mk.dx;
+      if (mx >= x + 10 && mx <= x + width - 10) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(mx, y - 12, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = isDark ? '#fcd34d' : '#b45309';
+        ctx.font = `800 10px ${FONT}`;
+        ctx.fillText(mk.lbl, mx, y - 19);
+      }
+    });
+  }
+  ctx.restore();
+}
+
+// 17.16 Detailed Laboratory Compound Microscope with base, lamp, stage, turret, eyepiece & focus dials
+function drawCompoundMicroscope(ctx, mc, isDark) {
+  const m = mc || {};
+  const x = m.x ?? 245;
+  const y = m.y ?? 325;
+  const lampOn = !!m.lampOn;
+  const coarsePct = Math.max(0, Math.min(100, m.coarsePct ?? 20));
+  const finePct = Math.max(0, Math.min(100, m.finePct ?? 20));
+  const sharp = !!m.sharp;
+
+  ctx.save();
+  drawContactShadow(ctx, x, y + 104, 72, 10, false);
+  ctx.translate(x, y);
+
+  // Heavy horseshoe base
+  const baseG = ctx.createLinearGradient(-64, 72, 64, 102);
+  baseG.addColorStop(0, isDark ? '#334155' : '#cbd5e1');
+  baseG.addColorStop(0.5, isDark ? '#475569' : '#f1f5f9');
+  baseG.addColorStop(1, isDark ? '#1e293b' : '#94a3b8');
+  ctx.fillStyle = baseG;
+  ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.42)' : 'rgba(51,65,85,0.42)';
+  ctx.lineWidth = 1.6;
+  roundRect(ctx, -64, 74, 128, 26, 8, true, true);
+
+  // Illuminator collector lens & beam
+  ctx.fillStyle = lampOn ? '#fef08a' : '#475569';
+  ctx.beginPath();
+  ctx.ellipse(12, 74, 18, 6, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  if (lampOn) {
+    const beamG = ctx.createLinearGradient(12, 72, 12, 16);
+    beamG.addColorStop(0, 'rgba(254,240,138,0.62)');
+    beamG.addColorStop(1, 'rgba(254,240,138,0.08)');
+    ctx.fillStyle = beamG;
+    ctx.beginPath();
+    ctx.moveTo(0, 72);
+    ctx.lineTo(24, 72);
+    ctx.lineTo(20, 18);
+    ctx.lineTo(4, 18);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Illuminator power switch on base
+  ctx.fillStyle = lampOn ? '#10b981' : '#64748b';
+  roundRect(ctx, -50, 80, 44, 14, 5, true, false);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 8.5px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(lampOn ? 'ĐÈN BẬT' : 'BẬT ĐÈN', -28, 90);
+
+  // Curved C-arm pillar
+  ctx.strokeStyle = isDark ? '#64748b' : '#475569';
+  ctx.lineWidth = 16;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-36, 74);
+  ctx.bezierCurveTo(-58, 28, -56, -34, -22, -62);
+  ctx.stroke();
+  ctx.strokeStyle = isDark ? '#94a3b8' : '#e2e8f0';
+  ctx.lineWidth = 11;
+  ctx.stroke();
+
+  // Specimen stage + clips (moves slightly with coarse focus)
+  const stageY = 20 - (coarsePct - 50) * 0.14;
+  ctx.fillStyle = '#1e293b';
+  roundRect(ctx, -28, stageY, 82, 9, 3, true, false);
+  // Glass slide + stage clips
+  ctx.fillStyle = 'rgba(224,242,254,0.85)';
+  roundRect(ctx, -6, stageY - 4, 38, 4, 1.5, true, false);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-14, stageY); ctx.lineTo(-4, stageY - 5);
+  ctx.moveTo(40, stageY); ctx.lineTo(30, stageY - 5);
+  ctx.stroke();
+
+  // Body tube + angled eyepiece
+  ctx.save();
+  ctx.translate(-8, -64);
+  ctx.rotate(-0.36);
+  ctx.fillStyle = isDark ? '#e2e8f0' : '#f8fafc';
+  ctx.strokeStyle = isDark ? '#94a3b8' : '#475569';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, -10, -48, 20, 52, 4, true, true);
+  // Eyepiece cup
+  ctx.fillStyle = '#0f172a';
+  roundRect(ctx, -12, -58, 24, 13, 3, true, false);
+  ctx.restore();
+
+  // Revolving nosepiece + 2 objective lenses
+  ctx.fillStyle = '#334155';
+  roundRect(ctx, -6, -34, 36, 12, 4, true, false);
+  ctx.fillStyle = '#94a3b8';
+  roundRect(ctx, 6, -22, 12, 22, 2, true, false);
+  ctx.fillStyle = '#0369a1';
+  roundRect(ctx, 6, -8, 12, 4, 1, true, false);
+  ctx.fillStyle = '#64748b';
+  roundRect(ctx, 22, -22, 9, 16, 2, true, false);
+
+  // Side Coarse & Fine focus dials (with position indicator ticks)
+  const drawKnob = (kx, ky, rad, pct, col, lbl) => {
+    ctx.fillStyle = isDark ? '#1e293b' : '#334155';
+    ctx.strokeStyle = sharp ? '#10b981' : col;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(kx, ky, rad, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    const ang = -Math.PI * 0.75 + (pct / 100) * Math.PI * 1.5;
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(kx, ky);
+    ctx.lineTo(kx + Math.cos(ang) * (rad - 3), ky + Math.sin(ang) * (rad - 3));
+    ctx.stroke();
+    ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+    ctx.font = `700 9px ${FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(lbl, kx - rad - 5, ky + 3);
+  };
+  drawKnob(-42, 16, 14, coarsePct, '#0ea5e9', 'Sơ cấp');
+  drawKnob(-42, 44, 10, finePct, '#8b5cf6', 'Vi cấp');
+
   ctx.restore();
 }

@@ -1,0 +1,20 @@
+{
+  "name": "AR LAB – Hỗ Trợ Thực Hành Hóa Học & Vật Lí THCS",
+  "short_name": "AR LAB",
+  "description": "Phần mềm mô phỏng thí nghiệm KHTN 6–9 (Kết nối tri thức) chạy trực tiếp trên trình duyệt, hỗ trợ học offline và AR Cam.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0284c7",
+  "background_color": "#0b1019",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

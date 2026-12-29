@@ -137,6 +137,18 @@ const EASTER_EGGS = [
   }
 ];
 
+// Các bài thuộc Học kì 2 theo phân phối chương trình KHTN 6–9 (Kết nối tri thức)
+// Tính đến cuối tháng 12 (cuối Học kì 1), tạm khóa các bài này; có thể bật/tắt trong Cài đặt.
+const HK2_LOCKED_LESSON_IDS = new Set([
+  // KHTN 6 — Chương VIII: Lực trong đời sống (Bài 40–45)
+  'vl6_b40', 'vl6_b42', 'vl6_b43', 'vl6_b45',
+  // KHTN 7 — Chương VII: Trao đổi chất & chuyển hóa năng lượng ở sinh vật (Bài 21–32)
+  'k7_b23', 'k7_hohap', 'k7_b28',
+  // KHTN 8 — Chương V: Điện (Bài 20–25) & Chương VI: Nhiệt (Bài 26–29)
+  'vl8_b20', 'vl8_b22', 'vl8_b23', 'vl8_b24', 'vl8_b27', 'vl8_b28_29'
+  // KHTN 9 — Chương 1–10 (Vật lí & Hóa học) đều học ở Học kì 1; HK2 là Sinh học (Bài 36–51).
+]);
+
 // =========================================================================
 // CHƯƠNG TRÌNH KHTN THCS (LỚP 6 – 9 · KẾT NỐI TRI THỨC)
 // Gồm đầy đủ 9 bài Hóa học 9 (21 thí nghiệm), KHTN 6–8 (9 thí nghiệm) & Vật lí 7–9 (14 thí nghiệm)

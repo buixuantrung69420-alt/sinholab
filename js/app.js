@@ -8,8 +8,8 @@ let canvas, ctx;
 let view = { w: 1000, h: 580, left: 0, top: 0, scale: 1, ox: 0, oy: 0, dpr: 1, isMobile: false };
 
 const DEFAULT_LIQUID_CFG = { blur: 4, sat: 195, alpha: 36, spec: 0, radius: 38, refract: 0, jelly: true };
-// Temporarily disable background music UI/autoplay while keeping all BGM code intact
-const BGM_FEATURE_ENABLED = false;
+// Background music UI & toggle in Settings (default OFF)
+const BGM_FEATURE_ENABLED = true;
 
 function createDefaultUnlocked() {
   return {
@@ -75,6 +75,7 @@ const app = {
   glassMode: 'liquid',
   minigameEnabled: true,
   strictGuidedMode: true,
+  lockHk2Lessons: true,
   liquidCfg: { ...DEFAULT_LIQUID_CFG },
   inputMode: 'mouse',
   incidentLocked: false,
@@ -109,6 +110,7 @@ const app = {
   checklistOpen: false,
   checklistSeen: false,
   autoDemo: { active: false, phase: 0, t: 0 },
+  stuckHint: { expKey: '', elapsed: 0, shown: false, dismissed: false, timer: null },
   drag: { target: null, offX: 0, offY: 0, startX: 0, startY: 0, moved: false, isTouch: false },
   hoverLabel: null,
   shake: 0,
@@ -136,6 +138,10 @@ const MAX_PARTICLES = 160;
 let toastTimer = null, toastHideTimer = null;
 const bannerTimers = {};
 const modalTimers = {};
+const popoverTimers = {};
+let sidebarBackdropTimer = null;
+let sidebarIntroTimer = null;
+let achievementBackdropTimer = null;
 let quizAutoOpenTimer = null;
 let saveSettingsTimer = null;
 let saveProgressTimer = null;
@@ -230,7 +236,12 @@ function getActivePoeKey() {
   return getActiveExpMeta()?.poeKey || `${app.activeLessonId}_${app.activeExp}`;
 }
 
+function isLessonHk2Locked(lessonId) {
+  return !!(app.lockHk2Lessons && typeof HK2_LOCKED_LESSON_IDS !== 'undefined' && HK2_LOCKED_LESSON_IDS.has(lessonId));
+}
+
 function isExperimentUnlocked(lessonId, expId) {
+  if (isLessonHk2Locked(lessonId)) return false;
   if (!app.strictGuidedMode) return true;
   const lesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
   const exps = lesson?.experiments || [];
@@ -238,6 +249,21 @@ function isExperimentUnlocked(lessonId, expId) {
   if (idx <= 0) return true;
   const prev = exps[idx - 1];
   return isExpDoneById(lessonId, prev.id);
+}
+
+function getPrerequisiteExperiment(lessonId, expId) {
+  const lesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
+  if (!lesson || lesson.status !== 'ready' || !Array.isArray(lesson.experiments) || !lesson.experiments.length) {
+    return null;
+  }
+  const idx = lesson.experiments.findIndex(e => e.id === expId);
+  if (idx <= 0) return null;
+  for (let i = 0; i < idx; i++) {
+    if (!isExpDoneById(lessonId, lesson.experiments[i].id)) {
+      return lesson.experiments[i];
+    }
+  }
+  return lesson.experiments[idx - 1];
 }
 
 function getLockedExpMessage(lessonId, expId) {
@@ -356,6 +382,7 @@ function closeAllAuxiliaryOverlays() {
 // 3. SETTINGS & LEARNING PROGRESS PERSISTENCE
 // =========================================================================
 function loadSettings() {
+  LabAudio.bgmEnabled = false;
   try {
     const raw = localStorage.getItem('sinholab_settings_v2') || localStorage.getItem('sinholab_settings_v1');
     if (raw) {
@@ -371,9 +398,13 @@ function loadSettings() {
       }
       if (typeof p.minigameEnabled === 'boolean') app.minigameEnabled = p.minigameEnabled;
       if (typeof p.strictGuidedMode === 'boolean') app.strictGuidedMode = p.strictGuidedMode;
+      if (typeof p.lockHk2Lessons === 'boolean') app.lockHk2Lessons = p.lockHk2Lessons;
       if (typeof p.soundEnabled === 'boolean') LabAudio.enabled = p.soundEnabled;
-      if (BGM_FEATURE_ENABLED && typeof p.bgmEnabled === 'boolean') LabAudio.bgmEnabled = p.bgmEnabled;
-      else if (!BGM_FEATURE_ENABLED) LabAudio.bgmEnabled = false;
+      if (BGM_FEATURE_ENABLED && p.bgmDefaultOffV3 === true && typeof p.bgmEnabled === 'boolean') {
+        LabAudio.bgmEnabled = p.bgmEnabled;
+      } else {
+        LabAudio.bgmEnabled = false;
+      }
       if (typeof p.bgmIndex === 'number' && p.bgmIndex >= 0 && p.bgmDefaultV2) {
         LabAudio.bgmIndex = p.bgmIndex % LabAudio.bgmTracks.length;
       }
@@ -396,11 +427,13 @@ function saveSettings() {
       glassMode: app.glassMode,
       minigameEnabled: app.minigameEnabled,
       strictGuidedMode: app.strictGuidedMode,
+      lockHk2Lessons: app.lockHk2Lessons,
       liquidCfg: app.liquidCfg,
       soundEnabled: LabAudio.enabled,
       bgmEnabled: LabAudio.bgmEnabled,
       bgmIndex: LabAudio.bgmIndex,
       bgmDefaultV2: true,
+      bgmDefaultOffV3: true,
       bgmVolume: LabAudio.bgmVolume,
       bgmV3: true,
       presetV4: true
@@ -542,6 +575,7 @@ function resetAllLearningData() {
   updateQuizDockBadge();
   updatePoeTopPill();
   updateReportBadges();
+  resetStuckHintTimer();
   if (app.helpMode) updateHintText(true);
   showToast('Đã đặt lại phiên học tập mới hoàn toàn', 'check');
 }
@@ -760,6 +794,28 @@ function toggleStrictGuidedMode() {
   );
 }
 
+function toggleHk2LockMode() {
+  LabAudio.playGlassClick();
+  app.lockHk2Lessons = !app.lockHk2Lessons;
+  saveSettings();
+  updateSettingsUI();
+  if (app.lockHk2Lessons && isLessonHk2Locked(app.activeLessonId)) {
+    const firstOpen = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === app.activeGrade && l.status === 'ready' && !isLessonHk2Locked(l.id))
+      || CURRICULUM.labLessons.find(l => l.status === 'ready' && !isLessonHk2Locked(l.id));
+    if (firstOpen && firstOpen.experiments?.[0]) {
+      switchExperiment(firstOpen.id, firstOpen.experiments[0].id);
+    }
+  }
+  renderTopChrome();
+  renderSidebar();
+  showToast(
+    app.lockHk2Lessons
+      ? 'Đã tạm khóa các bài Học kì 2 theo chương trình hiện tại'
+      : 'Đã mở khóa tất cả các bài Học kì 2 để xem trước',
+    'info'
+  );
+}
+
 function applyLiquidConfig() {
   const root = document.documentElement;
   const c = app.liquidCfg;
@@ -898,6 +954,11 @@ function updateSettingsUI() {
     sgBtn.textContent = app.strictGuidedMode ? 'Đang bật' : 'Đang tắt';
     sgBtn.classList.toggle('on', app.strictGuidedMode);
   }
+  const hk2Btn = document.getElementById('setHk2LockToggle');
+  if (hk2Btn) {
+    hk2Btn.textContent = app.lockHk2Lessons ? 'Đang khóa' : 'Đã mở';
+    hk2Btn.classList.toggle('on', app.lockHk2Lessons);
+  }
   ['off', 'on', 'liquid'].forEach(gm => {
     const btn = document.getElementById('setGlass' + gm.charAt(0).toUpperCase() + gm.slice(1));
     if (btn) btn.classList.toggle('active', app.glassMode === gm);
@@ -960,12 +1021,26 @@ function confirmStartArMode() {
 function toggleArMoreMenu(force) {
   const menu = document.getElementById('arMoreMenu');
   if (!menu) return;
-  const isClosed = menu.classList.contains('hidden');
+  const isClosed = menu.classList.contains('hidden') || menu.classList.contains('anim-pop-out');
   const next = typeof force === 'boolean' ? force : isClosed;
   if (next === isClosed) LabAudio.playGlassClick();
-  menu.classList.toggle('hidden', !next);
+  clearTimeout(popoverTimers.arMoreMenu);
+  delete popoverTimers.arMoreMenu;
   const btn = document.getElementById('arMoreBtn');
   if (btn) btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  if (next) {
+    menu.classList.remove('hidden', 'anim-pop-out', 'anim-pop-in');
+    void menu.offsetWidth;
+    menu.classList.add('anim-pop-in');
+  } else if (!menu.classList.contains('hidden')) {
+    menu.classList.remove('anim-pop-in');
+    menu.classList.add('anim-pop-out');
+    popoverTimers.arMoreMenu = setTimeout(() => {
+      delete popoverTimers.arMoreMenu;
+      menu.classList.remove('anim-pop-out');
+      menu.classList.add('hidden');
+    }, 200);
+  }
 }
 
 function updateInputModeUI() {
@@ -1197,7 +1272,9 @@ function selectSubject(subject) {
   app.activeSubject = subject;
   app.activeWipLessonId = null;
 
-  const firstReady = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === subject && (l.grade || 9) === app.activeGrade && l.status === 'ready')
+  const firstReady = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === subject && (l.grade || 9) === app.activeGrade && l.status === 'ready' && !isLessonHk2Locked(l.id))
+    || CURRICULUM.labLessons.find(l => (l.subject || 'chem') === subject && l.status === 'ready' && !isLessonHk2Locked(l.id))
+    || CURRICULUM.labLessons.find(l => (l.subject || 'chem') === subject && (l.grade || 9) === app.activeGrade && l.status === 'ready')
     || CURRICULUM.labLessons.find(l => (l.subject || 'chem') === subject && l.status === 'ready');
   if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
     app.activeGrade = firstReady.grade || 9;
@@ -1216,8 +1293,9 @@ function selectGrade(grade) {
   app.activeWipLessonId = null;
 
   const curLesson = CURRICULUM.labLessons.find(l => l.id === app.activeLessonId);
-  if (!curLesson || (curLesson.grade || 9) !== grade || (curLesson.subject || 'chem') !== app.activeSubject || curLesson.status !== 'ready') {
-    const firstReady = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === grade && l.status === 'ready');
+  if (!curLesson || (curLesson.grade || 9) !== grade || (curLesson.subject || 'chem') !== app.activeSubject || curLesson.status !== 'ready' || isLessonHk2Locked(curLesson.id)) {
+    const firstReady = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === grade && l.status === 'ready' && !isLessonHk2Locked(l.id))
+      || CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === grade && l.status === 'ready');
     if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
       switchExperiment(firstReady.id, firstReady.experiments[0].id);
       return;
@@ -1240,6 +1318,16 @@ function clearInteractionState() {
   if (typeof LabARCamera !== 'undefined' && LabARCamera.clearGrab) LabARCamera.clearGrab();
 }
 
+function triggerStageTransition() {
+  const el = app.activeWipLessonId
+    ? document.getElementById('blueprintWrapper')
+    : document.getElementById('canvasWrapper');
+  if (!el) return;
+  el.classList.remove('stage-enter');
+  void el.offsetWidth;
+  el.classList.add('stage-enter');
+}
+
 function openWipLesson(lessonId) {
   LabAudio.playGlassClick();
   clearTimeout(quizAutoOpenTimer);
@@ -1255,10 +1343,12 @@ function openWipLesson(lessonId) {
   setInputMode('mouse', true);
   dismissTopBanner('dangerBanner', true);
   dismissTopBanner('easterBanner', true);
-  toggleSidebar(false);
+  resetStuckHintTimer();
+  toggleSidebar(false, true);
   renderGradeSwitcher();
   renderSidebar();
   renderTopChrome();
+  triggerStageTransition();
 }
 
 function returnToReadyLab() {
@@ -1273,9 +1363,11 @@ function returnToReadyLab() {
       return;
     }
   }
+  resetStuckHintTimer();
   renderGradeSwitcher();
   renderSidebar();
   renderTopChrome();
+  triggerStageTransition();
   renderChecklist(true);
   updatePoeTopPill();
   if (app.helpMode) updateHintText(true);
@@ -1348,18 +1440,65 @@ function renderBlueprintView() {
 }
 
 function switchExperiment(lessonId, expId, triggerEl) {
-  if (!isExperimentUnlocked(lessonId, expId)) {
+  let targetLessonId = lessonId;
+  let targetExpId = expId;
+  let redirectToastMsg = '';
+
+  if (isLessonHk2Locked(lessonId)) {
+    const lesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
     LabAudio.playLockBump();
     if (triggerEl) {
       triggerEl.classList.remove('anim-shake');
       void triggerEl.offsetWidth;
       triggerEl.classList.add('anim-shake');
     }
-    showToast(getLockedExpMessage(lessonId, expId), 'warn');
+    showToast(`"${lesson?.title || lessonId}" thuộc Học kì 2 (chưa học). Tắt "Khóa bài Học kì 2" trong Cài đặt nếu muốn xem trước!`, 'warn');
     return;
   }
 
-  LabAudio.playGlassClick();
+  if (!isExperimentUnlocked(lessonId, expId)) {
+    const lesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
+    const prereq = getPrerequisiteExperiment(lessonId, expId);
+    const targetExp = (lesson?.experiments || []).find(e => e.id === expId);
+    LabAudio.playLockBump();
+
+    if (prereq && isExperimentUnlocked(lessonId, prereq.id)) {
+      if (app.activeLessonId === lessonId && app.activeExp === prereq.id && !app.activeWipLessonId) {
+        toggleSidebar(false, true);
+        if (triggerEl) {
+          triggerEl.classList.remove('anim-shake');
+          void triggerEl.offsetWidth;
+          triggerEl.classList.add('anim-shake');
+        }
+        const hp = getCachedEl('hintPill');
+        if (!app.helpMode) {
+          app.helpMode = true;
+          syncHelpDockBtn();
+          updateHintText(true);
+          presentTopBanner('hintPill');
+        }
+        if (hp) pulseAttention(hp, 'warn');
+        showToast(`"${targetExp?.shortLabel || expId}" chưa mở khóa — hãy hoàn thành "${prereq.shortLabel}" trước!`, 'warn');
+        return;
+      }
+      targetExpId = prereq.id;
+      redirectToastMsg = `"${targetExp?.shortLabel || expId}" chưa mở khóa — đã chuyển tới "${prereq.shortLabel}" cần hoàn thành trước!`;
+    } else {
+      toggleSidebar(false, true);
+      if (triggerEl) {
+        triggerEl.classList.remove('anim-shake');
+        void triggerEl.offsetWidth;
+        triggerEl.classList.add('anim-shake');
+      }
+      showToast(getLockedExpMessage(lessonId, expId), 'warn');
+      return;
+    }
+  } else {
+    LabAudio.playGlassClick();
+  }
+
+  clearTimeout(sidebarIntroTimer);
+  sidebarIntroTimer = null;
   clearTimeout(quizAutoOpenTimer);
   quizAutoOpenTimer = null;
   LabMinigame.close(true);
@@ -1373,19 +1512,22 @@ function switchExperiment(lessonId, expId, triggerEl) {
   dismissTopBanner('easterBanner', true);
   particles = [];
 
-  const targetLesson = CURRICULUM.labLessons.find(l => l.id === lessonId);
+  const targetLesson = CURRICULUM.labLessons.find(l => l.id === targetLessonId);
   app.activeSubject = targetLesson ? (targetLesson.subject || 'chem') : 'chem';
   app.activeGrade = targetLesson ? (targetLesson.grade || 9) : 9;
   app.activeWipLessonId = null;
-  app.activeLessonId = lessonId;
-  app.activeExp = expId;
+  app.activeLessonId = targetLessonId;
+  app.activeExp = targetExpId;
+  resetStuckHintTimer();
 
   lastChecklistKey = '';
   lastHintText = '';
   lastHintBadgeKey = '';
   renderGradeSwitcher();
   renderTopChrome();
+  triggerStageTransition();
   renderSidebar();
+  toggleSidebar(false, true);
   renderKnowledgeSheet();
   renderChecklist(true);
   updateQuizDockBadge();
@@ -1393,6 +1535,9 @@ function switchExperiment(lessonId, expId, triggerEl) {
   if (app.helpMode) updateHintText(true);
   scheduleResize();
   maybeShowExpIntro();
+  if (redirectToastMsg) {
+    showToast(redirectToastMsg, 'warn');
+  }
 }
 
 function resetExperiment() {
@@ -1410,30 +1555,49 @@ function resetExperiment() {
   saveLearningProgress();
 
   getActiveLabModule().init(app.activeExp);
+  resetStuckHintTimer();
   lastChecklistKey = '';
   renderChecklist(true);
   if (app.helpMode) updateHintText(true);
   showToast('Đã đặt lại dụng cụ cho lượt thực hành mới', 'info');
 }
 
-function toggleSidebar(force) {
+function toggleSidebar(force, skipIntro = false) {
   const sb = document.getElementById('leftSidebar');
   const bd = document.getElementById('sidebarBackdrop');
   if (!sb || !bd) return;
   const wasOpen = sb.classList.contains('open');
   const open = typeof force === 'boolean' ? force : !wasOpen;
   if (open !== wasOpen) LabAudio.playGlassClick();
+  clearTimeout(sidebarBackdropTimer);
+  sidebarBackdropTimer = null;
+  clearTimeout(sidebarIntroTimer);
+  sidebarIntroTimer = null;
   if (open) {
-    closeExpIntroModal();
+    sb.classList.add('open');
+    const introModal = document.getElementById('expIntroModal');
+    if (introModal && !introModal.classList.contains('hidden')) closeExpIntroModal();
     toggleDockMoreMenu(false);
     toggleChecklistPopover(false);
-    sb.classList.add('open');
-    bd.classList.remove('hidden');
+    bd.classList.remove('hidden', 'anim-fade-out', 'anim-fade-in');
+    void bd.offsetWidth;
+    bd.classList.add('anim-fade-in');
   } else {
     sb.classList.remove('open');
-    bd.classList.add('hidden');
-    if (wasOpen) {
-      setTimeout(() => maybeShowExpIntro(), 80);
+    if (!bd.classList.contains('hidden')) {
+      bd.classList.remove('anim-fade-in');
+      bd.classList.add('anim-fade-out');
+      sidebarBackdropTimer = setTimeout(() => {
+        sidebarBackdropTimer = null;
+        bd.classList.remove('anim-fade-out');
+        bd.classList.add('hidden');
+      }, 240);
+    }
+    if (wasOpen && !skipIntro) {
+      sidebarIntroTimer = setTimeout(() => {
+        sidebarIntroTimer = null;
+        maybeShowExpIntro();
+      }, 80);
     }
   }
 }
@@ -1441,35 +1605,52 @@ function toggleSidebar(force) {
 function toggleChecklistPopover(force) {
   const panel = document.getElementById('checklistPanel');
   if (!panel) return;
-  const open = typeof force === 'boolean' ? force : panel.classList.contains('hidden');
-  if (open !== !panel.classList.contains('hidden')) LabAudio.playGlassClick();
+  const isClosed = panel.classList.contains('hidden') || panel.classList.contains('anim-pop-out');
+  const open = typeof force === 'boolean' ? force : isClosed;
+  if (open === isClosed) LabAudio.playGlassClick();
+  clearTimeout(popoverTimers.checklistPanel);
+  delete popoverTimers.checklistPanel;
   app.checklistOpen = open;
   if (open) {
     toggleDockMoreMenu(false);
     app.checklistSeen = true;
     renderChecklist(true);
-    panel.classList.remove('hidden', 'anim-pop-in');
+    panel.classList.remove('hidden', 'anim-pop-out', 'anim-pop-in');
     void panel.offsetWidth;
     panel.classList.add('anim-pop-in');
-  } else {
-    panel.classList.add('hidden');
+  } else if (!panel.classList.contains('hidden')) {
+    panel.classList.remove('anim-pop-in');
+    panel.classList.add('anim-pop-out');
+    popoverTimers.checklistPanel = setTimeout(() => {
+      delete popoverTimers.checklistPanel;
+      panel.classList.remove('anim-pop-out');
+      panel.classList.add('hidden');
+    }, 200);
   }
 }
 
 function toggleDockMoreMenu(force) {
   const menu = document.getElementById('dockMoreMenu');
   if (!menu) return;
-  const isClosed = menu.classList.contains('hidden');
+  const isClosed = menu.classList.contains('hidden') || menu.classList.contains('anim-pop-out');
   const open = typeof force === 'boolean' ? force : isClosed;
-  if (open !== !isClosed) LabAudio.playGlassClick();
+  if (open === isClosed) LabAudio.playGlassClick();
+  clearTimeout(popoverTimers.dockMoreMenu);
+  delete popoverTimers.dockMoreMenu;
   if (open) {
     toggleChecklistPopover(false);
     updateReportBadges();
-    menu.classList.remove('hidden', 'anim-pop-in');
+    menu.classList.remove('hidden', 'anim-pop-out', 'anim-pop-in');
     void menu.offsetWidth;
     menu.classList.add('anim-pop-in');
-  } else {
-    menu.classList.add('hidden');
+  } else if (!menu.classList.contains('hidden')) {
+    menu.classList.remove('anim-pop-in');
+    menu.classList.add('anim-pop-out');
+    popoverTimers.dockMoreMenu = setTimeout(() => {
+      delete popoverTimers.dockMoreMenu;
+      menu.classList.remove('anim-pop-out');
+      menu.classList.add('hidden');
+    }, 200);
   }
 }
 
@@ -1608,20 +1789,22 @@ function renderSidebar() {
     return hay.includes(qNorm);
   };
 
-  let readyLessons, wipLessons;
+  let allReadyLessons, wipLessons;
   if (isSearching) {
     const matched = CURRICULUM.labLessons.filter(matchLesson);
-    readyLessons = matched.filter(l => l.status === 'ready');
+    allReadyLessons = matched.filter(l => l.status === 'ready');
     wipLessons = matched.filter(l => l.status !== 'ready');
   } else {
     const gradeLessons = CURRICULUM.labLessons.filter(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === app.activeGrade);
-    readyLessons = gradeLessons.filter(l => l.status === 'ready');
+    allReadyLessons = gradeLessons.filter(l => l.status === 'ready');
     wipLessons = gradeLessons.filter(l => l.status !== 'ready');
   }
+  const readyLessons = allReadyLessons.filter(l => !isLessonHk2Locked(l.id));
+  const hk2LockedLessons = allReadyLessons.filter(l => isLessonHk2Locked(l.id));
 
   let html = '';
   if (isSearching) {
-    const totalFound = readyLessons.length + wipLessons.length;
+    const totalFound = readyLessons.length + hk2LockedLessons.length + wipLessons.length;
     html += `
       <div class="glass-card" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div style="min-width:0;">
@@ -1712,6 +1895,33 @@ function renderSidebar() {
     });
 
     html += `</div></div>`;
+  }
+
+  // Semester 2 (HK2) lessons temporarily locked according to current curriculum pacing
+  if (hk2LockedLessons.length > 0) {
+    html += `
+      <details class="glass-card" style="padding:12px 13px;" ${isSearching ? 'open' : ''}>
+        <summary style="cursor:pointer;font-size:0.78rem;font-weight:800;color:var(--text-secondary);user-select:none;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;">${SVG_ICONS.lockSm}<span>Bài Học kì 2 (${hk2LockedLessons.length} bài)</span></span>
+          <span class="badge-pill badge-dev" style="font-size:0.68rem;">Tạm khóa</span>
+        </summary>
+        <div style="font-size:0.73rem;color:var(--text-muted);line-height:1.4;margin-top:8px;">
+          Chưa đến trong chương trình hiện tại (đang ở Học kì 1). Có thể mở khóa trong <strong>Cài đặt → Khóa bài Học kì 2</strong>.
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid var(--divider);">
+          ${hk2LockedLessons.map(l => {
+            const subjTag = (l.subject || 'chem') === 'phys' ? 'Vật lí' : 'Hóa học';
+            return `
+              <button type="button" onclick="switchExperiment('${l.id}','${l.experiments?.[0]?.id || 'tn1'}',this)" class="glass-card lesson-wip-row locked-surface" style="opacity:0.86;">
+                <div style="min-width:0;flex:1;text-align:left;">
+                  <div style="font-size:0.7rem;font-weight:800;color:var(--text-muted);">${isSearching ? `${subjTag} · ` : ''}${l.code} · ${l.expCount}</div>
+                  <div style="font-size:0.83rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.title}</div>
+                </div>
+                <span class="badge-pill badge-dev" style="flex-shrink:0;display:inline-flex;align-items:center;gap:4px;">${SVG_ICONS.lockSm}HK2</span>
+              </button>`;
+          }).join('')}
+        </div>
+      </details>`;
   }
 
   // Unfinished / WIP lessons grouped cleanly at the bottom
@@ -1829,6 +2039,9 @@ function unlockDiscovery(key, label) {
     showToast(`Hoàn thành! Đã mở khóa "${nextExp.shortLabel}"`, 'check');
   } else {
     showToast('Đã ghi vào Sổ kiến thức & Phiếu bài làm: ' + label, 'check');
+  }
+  if (isCurrentExpCompleted()) {
+    resetStuckHintTimer();
   }
   checkExperimentSuccess();
 }
@@ -2680,18 +2893,30 @@ function toggleAchievementSheet(force) {
   const isClosed = !sh.classList.contains('open');
   const open = typeof force === 'boolean' ? force : isClosed;
   if (open !== !isClosed) LabAudio.playGlassClick();
+  clearTimeout(achievementBackdropTimer);
+  achievementBackdropTimer = null;
   if (open) {
     toggleKnowledgeSheet(false);
     toggleDockMoreMenu(false);
     toggleChecklistPopover(false);
     sh.classList.add('open');
-    bd.classList.remove('hidden');
+    bd.classList.remove('hidden', 'anim-fade-out', 'anim-fade-in');
+    void bd.offsetWidth;
+    bd.classList.add('anim-fade-in');
     document.getElementById('achDot')?.classList.add('hidden');
     document.getElementById('achMenuDot')?.classList.add('hidden');
     renderAchievementSheet();
   } else {
     sh.classList.remove('open');
-    bd.classList.add('hidden');
+    if (!bd.classList.contains('hidden')) {
+      bd.classList.remove('anim-fade-in');
+      bd.classList.add('anim-fade-out');
+      achievementBackdropTimer = setTimeout(() => {
+        achievementBackdropTimer = null;
+        bd.classList.remove('anim-fade-out');
+        bd.classList.add('hidden');
+      }, 240);
+    }
   }
 }
 
@@ -2703,18 +2928,11 @@ function jumpFromSafetyCard(eggId) {
 
   const targetExpId = egg.expId || lesson.experiments[0].id;
   const targetExp = lesson.experiments.find(e => e.id === targetExpId) || lesson.experiments[0];
+  const wasUnlocked = isExperimentUnlocked(lesson.id, targetExp.id);
   toggleAchievementSheet(false);
-
-  if (isExperimentUnlocked(lesson.id, targetExp.id)) {
-    switchExperiment(lesson.id, targetExp.id);
+  switchExperiment(lesson.id, targetExp.id);
+  if (wasUnlocked) {
     showToast(`Đã chuyển tới ${lesson.code} · ${targetExp.shortLabel}`, 'info');
-  } else {
-    // Redirect to the first unlocked, incomplete prerequisite experiment in the lesson
-    const prereq = lesson.experiments.find(e => isExperimentUnlocked(lesson.id, e.id) && !isExpDoneById(lesson.id, e.id))
-      || lesson.experiments.find(e => isExperimentUnlocked(lesson.id, e.id))
-      || lesson.experiments[0];
-    switchExperiment(lesson.id, prereq.id);
-    showToast(`"${targetExp.shortLabel}" chưa mở khóa — hãy làm "${prereq.shortLabel}" trước để mở khóa nhé!`, 'warn');
   }
 }
 
@@ -2763,18 +2981,25 @@ function updatePoeTopPill() {
   renderChecklist(true);
   const btn = document.getElementById('poeInlineBtn');
   const lbl = document.getElementById('poeInlineLabel');
+  const dot = document.getElementById('poeAttnDot');
   if (!btn || !lbl) return;
   const pk = getActivePoeKey();
   const entry = app.telemetry.poe[pk];
   const expDone = isExpDoneById(app.activeLessonId, app.activeExp);
+  btn.classList.remove('poe-pending', 'poe-predicted', 'poe-correct', 'poe-review');
   if (entry) {
-    btn.style.background = expDone ? (entry.correct ? 'var(--emerald-soft)' : 'var(--amber-soft)') : 'var(--accent-soft)';
-    btn.style.color = expDone ? (entry.correct ? 'var(--emerald-text)' : 'var(--amber-text)') : 'var(--accent)';
-    lbl.textContent = expDone ? (entry.correct ? 'Đoán đúng ✓' : 'Xem kết quả') : 'Đã đoán';
+    if (expDone) {
+      btn.classList.add(entry.correct ? 'poe-correct' : 'poe-review');
+      lbl.textContent = entry.correct ? 'Đoán đúng ✓' : 'Xem kết quả';
+    } else {
+      btn.classList.add('poe-predicted');
+      lbl.textContent = 'Đã đoán';
+    }
+    if (dot) dot.classList.add('hidden');
   } else {
-    btn.style.background = 'var(--amber-soft)';
-    btn.style.color = 'var(--amber-text)';
-    lbl.textContent = 'Dự đoán';
+    btn.classList.add('poe-pending');
+    lbl.textContent = 'Dự đoán!';
+    if (dot) dot.classList.remove('hidden');
   }
 }
 
@@ -3831,6 +4056,78 @@ function updateHintText(force = false) {
   lastHintText = step.text;
   const el = getCachedEl('hintText');
   if (el) el.textContent = step.text;
+  if (app.stuckHint.shown) {
+    const stuckEl = document.getElementById('stuckHintText');
+    if (stuckEl) stuckEl.textContent = step.text ? `Gợi ý bước tiếp theo: ${step.text}` : '';
+  }
+}
+
+function hideStuckHintBanner() {
+  app.stuckHint.shown = false;
+  const banner = document.getElementById('stuckHintBanner');
+  if (banner) {
+    banner.classList.remove('anim-pop-in');
+    banner.classList.add('hidden');
+  }
+  document.getElementById('hintPill')?.classList.remove('stuck-highlight');
+  document.getElementById('autoDemoBtn')?.classList.remove('stuck-highlight');
+}
+
+function resetStuckHintTimer() {
+  app.stuckHint.expKey = `${app.activeLessonId}|${app.activeExp}`;
+  app.stuckHint.elapsed = 0;
+  app.stuckHint.dismissed = false;
+  hideStuckHintBanner();
+}
+
+function showStuckHintBanner() {
+  if (app.stuckHint.dismissed || app.stuckHint.shown) return;
+  if (app.activeWipLessonId || isCurrentExpCompleted() || app.autoDemo.active || LabMinigame.active) return;
+  app.stuckHint.shown = true;
+
+  if (!app.helpMode) {
+    app.helpMode = true;
+    syncHelpDockBtn();
+    updateHintText(true);
+    presentTopBanner('hintPill');
+  } else {
+    updateHintText(true);
+  }
+
+  const hintPill = document.getElementById('hintPill');
+  const autoDemoBtn = document.getElementById('autoDemoBtn');
+  if (hintPill) {
+    hintPill.classList.add('stuck-highlight');
+    pulseAttention(hintPill, 'warn');
+  }
+  if (autoDemoBtn) {
+    autoDemoBtn.classList.add('stuck-highlight');
+    pulseAttention(autoDemoBtn, 'info');
+  }
+
+  const banner = document.getElementById('stuckHintBanner');
+  const textEl = document.getElementById('stuckHintText');
+  const step = getActiveLabModule().getNextStep(app.activeExp, app.unlocked);
+  const hintMsg = (step && step.text)
+    ? `Gợi ý bước tiếp theo: ${step.text}`
+    : 'Em đang thao tác hơi lâu — bấm "Xem làm mẫu" để xem hướng dẫn trực quan nhé!';
+  if (textEl) textEl.textContent = hintMsg;
+  if (banner) {
+    banner.classList.remove('hidden', 'anim-pop-out', 'anim-pop-in');
+    void banner.offsetWidth;
+    banner.classList.add('anim-pop-in');
+  }
+}
+
+function dismissStuckHintBanner() {
+  LabAudio.playGlassClick();
+  app.stuckHint.dismissed = true;
+  hideStuckHintBanner();
+}
+
+function launchAutoDemoFromStuckHint() {
+  resetStuckHintTimer();
+  startAutoDemo();
 }
 
 // Hidden Teacher / Judge Fast-Track Shortcut (Double-click Nhiệm vụ pill or Shift+K)
@@ -3892,6 +4189,7 @@ function teacherFastTrackCurrentExp(ev) {
   }
 
   saveLearningProgress();
+  resetStuckHintTimer();
   lastChecklistKey = '';
   renderTopChrome();
   renderSidebar();
@@ -3912,6 +4210,7 @@ function startAutoDemo() {
     return;
   }
   LabAudio.playGlassClick();
+  resetStuckHintTimer();
   getActiveLabModule().init(app.activeExp);
   particles = [];
   dismissTopBanner('dangerBanner', true);
@@ -4433,6 +4732,22 @@ function mainLoop(now) {
   if (app.checklistOpen) renderChecklist();
   if (app.helpMode) updateHintText();
 
+  const curExpKey = `${app.activeLessonId}|${app.activeExp}`;
+  const expCompleted = isCurrentExpCompleted();
+  if (app.stuckHint.expKey !== curExpKey) {
+    resetStuckHintTimer();
+  }
+  if (expCompleted) {
+    if (app.stuckHint.shown || app.stuckHint.elapsed > 0) resetStuckHintTimer();
+  } else if (LabMinigame.active || app.autoDemo.active) {
+    if (app.stuckHint.shown) hideStuckHintBanner();
+  } else if (!startOpen && !knowledgeOpen && !app.activeWipLessonId && !isAnyBlockingModalOpen()) {
+    app.stuckHint.elapsed += dt;
+    if (app.stuckHint.elapsed >= 30 && !app.stuckHint.shown && !app.stuckHint.dismissed) {
+      showStuckHintBanner();
+    }
+  }
+
   ctx.clearRect(0, 0, view.w, view.h);
   const isDark = app.theme === 'dark';
   const arBackdrop = app.inputMode === 'ar' && typeof LabARCamera !== 'undefined' && LabARCamera.drawCameraBackdrop(ctx, view.w, view.h);
@@ -4457,7 +4772,8 @@ function mainLoop(now) {
   if (LabMinigame.active) {
     LabMinigame.drawScene(ctx, VW, VH, isDark, now);
   } else {
-    if (app.helpMode) drawGuidanceOverlay(ctx, mod.getNextStep(app.activeExp, app.unlocked), now);
+    const stuckActive = !!(app.stuckHint.shown && !expCompleted);
+    if (app.helpMode || stuckActive) drawGuidanceOverlay(ctx, mod.getNextStep(app.activeExp, app.unlocked), now, stuckActive);
     if (app.hoverLabel) drawTooltip(ctx, app.hoverLabel, isDark, VW);
   }
 
@@ -4565,19 +4881,18 @@ function bootstrapApp() {
       unlockAudioNow();
       const menu = document.getElementById('dockMoreMenu');
       const mBtn = document.getElementById('dockMoreBtn');
-      if (menu && !menu.classList.contains('hidden') && !menu.contains(ev.target) && (!mBtn || !mBtn.contains(ev.target))) {
-        menu.classList.add('hidden');
+      if (menu && !menu.classList.contains('hidden') && !menu.classList.contains('anim-pop-out') && !menu.contains(ev.target) && (!mBtn || !mBtn.contains(ev.target))) {
+        toggleDockMoreMenu(false);
       }
       const arMenu = document.getElementById('arMoreMenu');
       const arBtn = document.getElementById('arMoreBtn');
-      if (arMenu && !arMenu.classList.contains('hidden') && !arMenu.contains(ev.target) && (!arBtn || !arBtn.contains(ev.target))) {
-        arMenu.classList.add('hidden');
+      if (arMenu && !arMenu.classList.contains('hidden') && !arMenu.classList.contains('anim-pop-out') && !arMenu.contains(ev.target) && (!arBtn || !arBtn.contains(ev.target))) {
+        toggleArMoreMenu(false);
       }
       const cp = document.getElementById('checklistPanel');
       const cBtn = document.getElementById('hintStepBadge');
-      if (cp && !cp.classList.contains('hidden') && !cp.contains(ev.target) && (!cBtn || !cBtn.contains(ev.target))) {
-        cp.classList.add('hidden');
-        app.checklistOpen = false;
+      if (cp && !cp.classList.contains('hidden') && !cp.classList.contains('anim-pop-out') && !cp.contains(ev.target) && (!cBtn || !cBtn.contains(ev.target))) {
+        toggleChecklistPopover(false);
       }
     }, { passive: true });
 

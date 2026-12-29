@@ -11,27 +11,29 @@ const LabK8 = {
 
   init(expId) {
     const only = expId ? (typeof app !== 'undefined' ? app.activeLessonId : null) : null;
-    // 1. Bài 2: Biến đổi hóa học — Đun Fe + S tạo FeS, kiểm tra bằng nam châm
+    // 1. Bài 2: Biến đổi hóa học — Đun Fe + S tạo FeS, kiểm tra bằng nam châm (có bật lửa, giá đỡ, nam châm chuẩn)
     if (!only || only === 'k8_puhh') this.s.k8_puhh = {
-      tube: { x: 465, y: 272, temp: 25, glow: 0, reacted: 0 },
-      lamp: { x: 205, y: 392, hx: 205, hy: 392, on: false, under: false },
-      magnet: { x: 775, y: 330, hx: 775, hy: 330 },
+      tube: { x: 485, y: 272, temp: 25, glow: 0, reacted: 0 },
+      lighter: { x: 115, y: 392, hx: 115, hy: 392, on: false, spark: 0 },
+      lamp: { x: 225, y: 392, hx: 225, hy: 392, on: false, under: false },
+      magnet: { x: 785, y: 330, hx: 785, hy: 330 },
       run: { lampLit: false, fesFormed: false, magnetChecked: false }
     };
 
-    // 2. Bài 6: Tốc độ phản ứng & Chất xúc tác — H₂O₂ + MnO₂ + Que đóm tàn đỏ
+    // 2. Bài 6: Tốc độ phản ứng & Chất xúc tác — H₂O₂ + MnO₂ + Bật lửa + Que đóm tàn đỏ
     if (!only || only === 'k8_xuctac') this.s.k8_xuctac = {
-      h2o2: { x: 160, y: 362, hx: 160, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 160, capY: 280 },
+      h2o2: { x: 145, y: 362, hx: 145, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 145, capY: 280 },
       spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
       tube: {
-        x: 475, y: 342, hx: 475, hy: 342,
+        x: 425, y: 342, hx: 425, hy: 342,
         ml: 0, targetMl: 3.0, targetTag: '3 mL', pxPerMl: 30,
         hasMno2: false, o2Rate: 0
       },
-      dish: { x: 685, y: 400 },
-      spatula: { x: 685, y: 346, hx: 685, hy: 346, hasPowder: false },
-      splint: { x: 845, y: 350, hx: 845, hy: 350, flaming: false, flareT: 0 },
-      run: { poured: false, catalyzed: false, o2Flared: false }
+      dish: { x: 615, y: 400 },
+      spatula: { x: 615, y: 346, hx: 615, hy: 346, hasPowder: false },
+      lighter: { x: 745, y: 392, hx: 745, hy: 392, on: false, spark: 0 },
+      splint: { x: 875, y: 350, hx: 875, hy: 350, ember: false, flaming: false, flareT: 0 },
+      run: { poured: false, catalyzed: false, emberLit: false, o2Flared: false }
     };
 
     // 3. Bài 8 & 9: Acid & Base — Quỳ tím + Phenolphthalein vào HCl và NaOH
@@ -56,6 +58,7 @@ const LabK8 = {
       return [
         { label: 'Mở nắp & rót 3 mL dung dịch H₂O₂ (oxy già) vào ống nghiệm', done: !!r.poured },
         { label: 'Dùng thìa lấy bột đen MnO₂ thả vào ống làm xúc tác sủi bọt mạnh', done: !!r.catalyzed },
+        { label: 'Bật lửa châm đầu que đóm tạo tàn đỏ', done: !!r.emberLit },
         { label: 'Đưa que đóm còn tàn đỏ lên miệng ống thấy bùng cháy sáng (khí O₂)', done: !!r.o2Flared }
       ];
     }
@@ -69,7 +72,7 @@ const LabK8 = {
     }
     const r = this.s.k8_puhh.run;
     return [
-      { label: 'Chạm thắp đèn cồn & kéo vào dưới ống nghiệm đựng bột Fe + S', done: !!r.lampLit },
+      { label: 'Bật lửa châm đèn cồn & kéo vào dưới ống nghiệm đựng bột Fe + S', done: !!r.lampLit },
       { label: 'Đun nóng đến khi hỗn hợp nóng đỏ tạo chất rắn xám đen FeS', done: !!r.fesFormed },
       { label: 'Đưa thanh nam châm lại gần đáy ống: chất mới FeS không bị hút', done: !!r.magnetChecked }
     ];
@@ -90,6 +93,10 @@ const LabK8 = {
       if (d.tube.ml < 2.6) return { text: `Kéo lọ H₂O₂ lên miệng ống nghiệm rót 3,0 mL (hiện có ${d.tube.ml.toFixed(1)} / 3,0 mL).`, from: { x: d.h2o2.x, y: d.h2o2.y }, to: { x: d.tube.x - 42, y: d.tube.y - 135 } };
       if (!d.spatula.hasPowder && !d.tube.hasMno2) return { text: 'Lúc chưa có xúc tác, H₂O₂ phân hủy rất chậm. Hãy kéo thìa lấy bột đen MnO₂.', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.dish.x, y: d.dish.y - 8 } };
       if (!d.tube.hasMno2) return { text: 'Kéo thìa có bột MnO₂ thả vào ống nghiệm để tăng vọt tốc độ phản ứng!', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.tube.x, y: d.tube.y - 108 } };
+      if (!r.emberLit) {
+        if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa châm que đóm.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
+        return { text: 'Kéo bật lửa đang cháy châm đầu que đóm tạo tàn đỏ.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.splint.x - 61, y: d.splint.y } };
+      }
       if (!r.o2Flared) return { text: 'Bọt khí thoát ra cực mạnh! Kéo que đóm còn tàn đỏ đưa lại miệng ống nghiệm để nhận biết khí O₂.', from: { x: d.splint.x - 50, y: d.splint.y }, to: { x: d.tube.x, y: d.tube.y - 110 } };
       return { text: 'Hoàn thành! Chất xúc tác MnO₂ làm H₂O₂ phân hủy cực nhanh giải phóng khí O₂. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
     }
@@ -102,7 +109,10 @@ const LabK8 = {
       return { text: 'Hoàn thành! Acid làm quỳ tím hóa đỏ; Base làm quỳ tím hóa xanh và Phenolphthalein hóa hồng.', from: null, to: null };
     }
     const d = this.s.k8_puhh, r = d.run;
-    if (!d.lamp.on && !r.fesFormed) return { text: 'Chạm vào đèn cồn để thắp lửa.', from: { x: d.lamp.x, y: d.lamp.y - 16 }, to: null };
+    if (!d.lamp.on && !r.fesFormed) {
+      if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
+      return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để châm lửa.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
+    }
     if (!r.fesFormed) return { text: 'Kéo đèn cồn đang cháy đặt dưới đáy ống nghiệm chứa bột Fe + S để đun nóng.', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.tube.x, y: 392 } };
     if (!r.magnetChecked) return { text: 'Phản ứng tỏa nhiệt nóng đỏ đã tạo chất rắn xám đen FeS! Kéo thanh nam châm lại gần đáy ống để kiểm tra từ tính.', from: { x: d.magnet.x, y: d.magnet.y }, to: { x: d.tube.x + 56, y: d.tube.y + 42 } };
     return { text: 'Hoàn thành! Sản phẩm mới Iron(II) sulfide (FeS) không còn bị nam châm hút như sắt ban đầu. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
@@ -117,6 +127,7 @@ const LabK8 = {
       }
       if (helpers.hitBox(p.x, p.y, d.h2o2.x, d.h2o2.y, 82 * pad, 155 * pad)) return { target: 'k8_h2o2', obj: d.h2o2 };
       if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 126 * pad, 52 * pad)) return { target: 'k8_spatula', obj: d.spatula };
+      if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) return { target: 'k8_xuc_lighter', obj: d.lighter };
       if (helpers.hitBox(p.x, p.y, d.splint.x, d.splint.y, 130 * pad, 56 * pad)) return { target: 'k8_splint', obj: d.splint };
       return null;
     }
@@ -130,6 +141,7 @@ const LabK8 = {
       return null;
     }
     const d = this.s.k8_puhh;
+    if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) return { target: 'k8_puhh_lighter', obj: d.lighter };
     if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y - 8, 92 * pad, 124 * pad)) return { target: 'k8_lamp', obj: d.lamp };
     if (helpers.hitBox(p.x, p.y, d.magnet.x, d.magnet.y, 124 * pad, 60 * pad)) return { target: 'k8_magnet', obj: d.magnet };
     return null;
@@ -137,6 +149,8 @@ const LabK8 = {
 
   onDragMove(target, nx, ny) {
     if (target === 'k8_lamp') { this.s.k8_puhh.lamp.x = nx; this.s.k8_puhh.lamp.y = ny; }
+    else if (target === 'k8_puhh_lighter') { this.s.k8_puhh.lighter.x = nx; this.s.k8_puhh.lighter.y = ny; }
+    else if (target === 'k8_xuc_lighter') { this.s.k8_xuctac.lighter.x = nx; this.s.k8_xuctac.lighter.y = ny; }
     else if (target === 'k8_magnet') { this.s.k8_puhh.magnet.x = nx; this.s.k8_puhh.magnet.y = ny; }
     else if (target === 'k8_h2o2') { this.s.k8_xuctac.h2o2.x = nx; this.s.k8_xuctac.h2o2.y = ny; }
     else if (target === 'k8_spatula') {
@@ -153,10 +167,16 @@ const LabK8 = {
   },
 
   onPointerUp(target, moved, helpers) {
-    if (target === 'k8_lamp' && !moved) {
+    if (target === 'k8_puhh_lighter' && !moved) {
+      const l = this.s.k8_puhh.lighter; l.on = !l.on;
+      if (l.on) { l.spark = 1; LabAudio.playLighter(); } else LabAudio.playGlassClick();
+    } else if (target === 'k8_xuc_lighter' && !moved) {
+      const l = this.s.k8_xuctac.lighter; l.on = !l.on;
+      if (l.on) { l.spark = 1; LabAudio.playLighter(); } else LabAudio.playGlassClick();
+    } else if (target === 'k8_lamp' && !moved) {
       const lp = this.s.k8_puhh.lamp;
-      lp.on = !lp.on;
-      if (lp.on) LabAudio.playIgnite(); else LabAudio.playGlassClick();
+      if (lp.on) { lp.on = false; LabAudio.playGlassClick(); }
+      else helpers.showToast('Hãy bật bật lửa rồi kéo lại gần bấc đèn cồn để châm lửa!', 'info');
     } else if (target === 'k8_spatula') {
       const d = this.s.k8_xuctac, sp = d.spatula, tu = d.tube;
       if (!sp.hasPowder && !tu.hasMno2 && !moved && Math.hypot(sp.x - d.dish.x, sp.y - d.dish.y) < 70) {
@@ -183,7 +203,8 @@ const LabK8 = {
       if (helpers.hitBox(p.x, p.y, d.h2o2.capX, d.h2o2.capY, 44, 34)) return { text: d.h2o2.capOpen ? 'Nắp lọ H₂O₂ (Chạm đậy)' : 'Nắp lọ H₂O₂ (Chạm mở)', x: d.h2o2.capX, y: d.h2o2.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.h2o2.x, d.h2o2.y, 78, 150)) return { text: 'Dung dịch Hydrogen peroxide (H₂O₂)', x: d.h2o2.x, y: d.h2o2.y - 92, grab: true };
       if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 120, 46)) return { text: 'Thìa lấy xúc tác MnO₂', x: d.spatula.x, y: d.spatula.y - 30, grab: true };
-      if (helpers.hitBox(p.x, p.y, d.splint.x, d.splint.y, 124, 48)) return { text: 'Que đóm còn tàn đỏ', x: d.splint.x, y: d.splint.y - 32, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm que đóm)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.splint.x, d.splint.y, 124, 48)) return { text: d.splint.ember ? 'Que đóm còn tàn đỏ' : 'Que đóm gỗ (Châm lửa trước)', x: d.splint.x, y: d.splint.y - 32, grab: true };
       return null;
     }
     if (lid === 'k8_acidbase') {
@@ -194,7 +215,8 @@ const LabK8 = {
       return null;
     }
     const d = this.s.k8_puhh;
-    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y - 8, 86, 114)) return { text: 'Đèn cồn (Chạm bật/tắt · Kéo đun nóng)', x: d.lamp.x, y: d.lamp.y - 70, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm đèn cồn)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y - 8, 86, 114)) return { text: d.lamp.on ? 'Đèn cồn đang cháy (Kéo đun nóng)' : 'Đèn cồn (Dùng bật lửa để châm)', x: d.lamp.x, y: d.lamp.y - 70, grab: true };
     if (helpers.hitBox(p.x, p.y, d.magnet.x, d.magnet.y, 120, 56)) return { text: 'Thanh nam châm kiểm tra từ tính', x: d.magnet.x, y: d.magnet.y - 38, grab: true };
     return null;
   },
@@ -230,6 +252,15 @@ const LabK8 = {
       }
       d.spatula.x = damp(d.spatula.x, d.spatula.hx, 5.5, dt);
       d.spatula.y = damp(d.spatula.y, d.spatula.hy, 5.5, dt);
+      if (!d.splint.ember) {
+        if (!d.lighter.on) { d.lighter.on = true; d.lighter.spark = 1; LabAudio.playLighter(); return; }
+        d.lighter.x = damp(d.lighter.x, d.splint.x - 54, 4.6, dt);
+        d.lighter.y = damp(d.lighter.y, d.splint.y + 40, 4.6, dt);
+        return;
+      }
+      d.lighter.on = false;
+      d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+      d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
       if (!r.o2Flared) {
         d.splint.x = damp(d.splint.x, d.tube.x + 60, 4.5, dt);
         d.splint.y = damp(d.splint.y, d.tube.y - 108, 4.5, dt);
@@ -271,7 +302,15 @@ const LabK8 = {
       return;
     }
     const d = this.s.k8_puhh, r = d.run;
-    if (!d.lamp.on && !r.fesFormed) { d.lamp.on = true; LabAudio.playIgnite(); return; }
+    if (!d.lamp.on && !r.fesFormed) {
+      if (!d.lighter.on) { d.lighter.on = true; d.lighter.spark = 1; LabAudio.playLighter(); return; }
+      d.lighter.x = damp(d.lighter.x, d.lamp.x + 4, 4.6, dt);
+      d.lighter.y = damp(d.lighter.y, d.lamp.y - 4, 4.6, dt);
+      return;
+    }
+    d.lighter.on = false;
+    d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+    d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
     if (!r.fesFormed) {
       d.lamp.x = damp(d.lamp.x, d.tube.x, 4.5, dt);
       d.lamp.y = damp(d.lamp.y, 392, 4.5, dt);
@@ -296,6 +335,14 @@ const LabK8 = {
 
     if (lid === 'k8_xuctac') {
       const d = this.s.k8_xuctac, h = d.h2o2, tu = d.tube, sp = d.spatula, spl = d.splint, r = d.run;
+      d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
+      if (d.lighter.on && !spl.ember && Math.hypot(d.lighter.x - 4 - (spl.x - 61), (d.lighter.y - 52) - spl.y) < 58) {
+        spl.ember = true; r.emberLit = true; d.lighter.on = false; LabAudio.playIgnite();
+      }
+      if (dragTarget !== 'k8_xuc_lighter' && !isAutoDemo) {
+        d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+        d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
+      }
       if (h.capOpen) { h.capX = damp(h.capX, h.hx + 52, 8, dt); h.capY = damp(h.capY, 412, 8, dt); }
       else { h.capX = h.x; h.capY = h.y - 82; }
 
@@ -331,7 +378,7 @@ const LabK8 = {
       }
 
       const tipX = spl.x - 61, tipY = spl.y;
-      const nearMouth = tu.hasMno2 && Math.hypot(tipX - tu.x, tipY - (tu.y - 108)) < 54;
+      const nearMouth = spl.ember && tu.hasMno2 && Math.hypot(tipX - tu.x, tipY - (tu.y - 108)) < 54;
       if (dragTarget !== 'k8_splint' && !isAutoDemo) {
         spl.x = damp(spl.x, nearMouth && !r.o2Flared ? tu.x + 60 : spl.hx, 5.5, dt);
         spl.y = damp(spl.y, nearMouth && !r.o2Flared ? tu.y - 108 : spl.hy, 5.5, dt);
@@ -455,6 +502,14 @@ const LabK8 = {
 
     // k8_puhh: Fe + S -> FeS
     const d = this.s.k8_puhh, tu = d.tube, lp = d.lamp, m = d.magnet, r = d.run;
+    d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
+    if (d.lighter.on && !lp.on && Math.hypot(d.lighter.x - 4 - lp.x, (d.lighter.y - 52) - (lp.y - 42)) < 56) {
+      lp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+    }
+    if (dragTarget !== 'k8_puhh_lighter' && !isAutoDemo) {
+      d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
+      d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
+    }
     const under = lp.on && Math.hypot(lp.x - tu.x, lp.y - 392) < 72;
     lp.under = under;
     if (under) r.lampLit = true;
@@ -524,9 +579,13 @@ const LabK8 = {
       if (dragTarget === 'k8_spatula') drawActiveHalo(ctx, sp.x, sp.y, 44);
       drawGlassSpatula(ctx, sp.x, sp.y, sp.hasPowder, isDark);
 
+      if (dragTarget === 'k8_xuc_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 42);
+      drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.96, 0, 0, nowMs);
+      drawReadoutPill(ctx, d.lighter.x, 448, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 84);
+
       if (dragTarget === 'k8_splint') drawActiveHalo(ctx, spl.x, spl.y, 48);
       drawWoodenSplint(ctx, spl.x, spl.y, spl.flaming, 122, 1.0, false, nowMs);
-      if (!spl.flaming) {
+      if (spl.ember && !spl.flaming) {
         ctx.save();
         const pulse = 0.75 + 0.25 * Math.sin(nowMs * 0.012);
         ctx.fillStyle = `rgba(239,68,68,${pulse})`;
@@ -534,13 +593,13 @@ const LabK8 = {
         ctx.fillStyle = '#fef08a';
         ctx.beginPath(); ctx.arc(spl.x - 61, spl.y, 1.8, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-      } else if (ParticleSprites.warmFlame) {
+      } else if (spl.flaming && ParticleSprites.warmFlame) {
         ctx.save(); ctx.globalAlpha = 0.9;
         ctx.drawImage(ParticleSprites.warmFlame, spl.x - 61 - 34, spl.y - 12 - 34, 68, 68);
         ctx.restore();
       }
-      if (spl.x > 760) {
-        drawReadoutPill(ctx, spl.x, 448, spl.flaming ? 'Bùng cháy (O₂)!' : 'Đóm tàn đỏ', spl.flaming ? 'hot' : 'normal', isDark, 108);
+      if (spl.x > 800) {
+        drawReadoutPill(ctx, spl.x, 448, spl.flaming ? 'Bùng cháy (O₂)!' : (spl.ember ? 'Đóm tàn đỏ' : 'Que đóm gỗ'), spl.flaming ? 'hot' : 'normal', isDark, 108);
       }
       return;
     }
@@ -579,24 +638,21 @@ const LabK8 = {
       return;
     }
 
-    // k8_puhh: Spirit lamp drawn before clamp stand & test tube so flame heats cleanly underneath
+    // k8_puhh: Spirit lamp + lighter drawn before retort stand & test tube
     const d = this.s.k8_puhh, tu = d.tube, lp = d.lamp, m = d.magnet;
+    if (dragTarget === 'k8_puhh_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 42);
+    drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.96, 0, 0, nowMs);
+    drawReadoutPill(ctx, d.lighter.x, 464, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 86);
+
     if (dragTarget === 'k8_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
     drawSpiritLamp(ctx, lp, isDark, nowMs);
     if (Math.abs(lp.x - tu.x) > 110) {
       drawReadoutPill(ctx, lp.x, 464, lp.on ? 'Đèn cồn đang cháy' : 'Đèn cồn', lp.on ? 'hot' : 'normal', isDark, 108);
     }
 
-    ctx.save();
-    ctx.strokeStyle = isDark ? '#64748b' : '#475569';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(tu.x - 86, 422); ctx.lineTo(tu.x - 86, 155);
-    ctx.moveTo(tu.x - 86, 205); ctx.lineTo(tu.x - 18, 205);
-    ctx.stroke();
-    ctx.fillStyle = isDark ? '#334155' : '#94a3b8';
-    roundRect(ctx, tu.x - 115, 416, 66, 8, 4, true, false);
+    drawRetortStand(ctx, { x: tu.x - 86, y: 422, h: 270, armY: 205, clampX: tu.x - 24, clampType: 'jaw' }, isDark);
 
+    ctx.save();
     // Clamped heat-resistant test tube
     ctx.translate(tu.x, tu.y);
     ctx.beginPath();
@@ -626,16 +682,7 @@ const LabK8 = {
 
     // Bar magnet
     if (dragTarget === 'k8_magnet') drawActiveHalo(ctx, m.x, m.y, 56);
-    ctx.save();
-    ctx.translate(m.x, m.y);
-    roundRectPath(ctx, -50, -14, 50, 28, 5); ctx.fillStyle = '#ef4444'; ctx.fill();
-    roundRectPath(ctx, 0, -14, 50, 28, 5);   ctx.fillStyle = '#2563eb'; ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 13px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('N', -25, 5);
-    ctx.fillText('S', 25, 5);
-    ctx.restore();
+    drawBarMagnet(ctx, { x: m.x, y: m.y, labelN: 'N', labelS: 'S' }, isDark);
     if (Math.abs(m.x - tu.x) > 120) {
       drawReadoutPill(ctx, m.x, 464, d.run.magnetChecked ? 'Không hút FeS!' : 'Nam châm thử từ tính', d.run.magnetChecked ? 'success' : 'normal', isDark, 138);
     }
