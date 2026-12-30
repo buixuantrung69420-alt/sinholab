@@ -1442,7 +1442,7 @@ function drawTestTubeInRack(ctx, tu, isDark, showVolume = true) {
     ctx.fillStyle = isDark ? '#e0f2fe' : '#0369a1';
     ctx.font = `800 17px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText('PỐP!', 0, -124);
+    ctx.fillText('BỤP!', 0, -124);
     ctx.restore();
   }
 
@@ -1932,72 +1932,25 @@ function drawParticlesFast(ctx, particles) {
   ctx.restore();
 }
 
-function drawGuidanceOverlay(ctx, step, nowMs, stuckActive) {
-  if (!step || !step.from) return;
+function drawGuidanceOverlay(ctx, step, nowMs, glowActive) {
+  if (!glowActive || !step || !step.from) return;
   const t = nowMs || 0;
   const pulse = 1 + Math.sin(t * 0.0055) * 0.14;
+  const outerPulse = 1 + Math.sin(t * 0.007) * 0.2;
   ctx.save();
-  if (stuckActive) {
-    const outerPulse = 1 + Math.sin(t * 0.007) * 0.22;
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.arc(step.from.x, step.from.y, 38 * outerPulse, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.arc(step.from.x, step.from.y, 48 * outerPulse, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  ctx.strokeStyle = stuckActive ? '#f59e0b' : '#0ea5e9';
-  ctx.lineWidth = stuckActive ? 3.0 : 2.4;
-  ctx.setLineDash([6, 5]);
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.13)';
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.arc(step.from.x, step.from.y, 26 * pulse, 0, Math.PI * 2);
+  ctx.arc(step.from.x, step.from.y, 34 * outerPulse, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
 
-  if (step.to) {
-    ctx.beginPath();
-    ctx.moveTo(step.from.x, step.from.y);
-    ctx.lineTo(step.to.x, step.to.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Directional arrowhead pointing toward step.to
-    const dx = step.to.x - step.from.x;
-    const dy = step.to.y - step.from.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 28) {
-      const ang = Math.atan2(dy, dx);
-      const ax = step.to.x - Math.cos(ang) * 20;
-      const ay = step.to.y - Math.sin(ang) * 20;
-      const headLen = stuckActive ? 13 : 10;
-      ctx.fillStyle = stuckActive ? '#f59e0b' : '#0ea5e9';
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(ax - Math.cos(ang - 0.45) * headLen, ay - Math.sin(ang - 0.45) * headLen);
-      ctx.lineTo(ax - Math.cos(ang + 0.45) * headLen, ay - Math.sin(ang + 0.45) * headLen);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.fillStyle = stuckActive ? 'rgba(245, 158, 11, 0.22)' : 'rgba(14, 165, 233, 0.16)';
-    ctx.beginPath();
-    ctx.arc(step.to.x, step.to.y, 20 * pulse, 0, Math.PI * 2);
-    ctx.fill();
-    if (stuckActive) {
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-    }
-  }
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.arc(step.from.x, step.from.y, 24 * pulse, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -2767,9 +2720,9 @@ function drawDigitalScale(ctx, sc, isDark) {
   ctx.fillStyle = tared ? '#059669' : '#0369a1';
   roundRect(ctx, 44, 4, 44, 26, 6, true, false);
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 10.5px ${FONT}`;
+  ctx.font = `800 10px ${FONT}`;
   ctx.textAlign = 'center';
-  ctx.fillText(tared ? '0.0 ✓' : 'TARE', 66, 21);
+  ctx.fillText(tared ? '0.0 ✓' : 'Về 0', 66, 21, 38);
 
   if (s.label) {
     ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
@@ -2878,9 +2831,26 @@ function drawSpringScale(ctx, sp, isDark) {
 
   ctx.restore();
 
-  // Crisp readout pill
-  const labelText = s.label ? `${s.label}: ${newtons.toFixed(2).replace('.', ',')} N` : `${newtons.toFixed(2).replace('.', ',')} N`;
-  drawReadoutPill(ctx, x, y + (s.horizontal ? 48 : 114), labelText, newtons > 0.05 ? 'success' : 'normal', isDark, 102);
+  // Crisp readout pill (configurable placement to prevent overlap)
+  const pillPos = s.pillPos || 'bottom';
+  if (pillPos !== 'none') {
+    const labelText = s.label ? `${s.label}: ${newtons.toFixed(2).replace('.', ',')} N` : `${newtons.toFixed(2).replace('.', ',')} N`;
+    let px = x;
+    let py = y + (s.horizontal ? 48 : 114);
+    if (pillPos === 'left') {
+      px = x - 86;
+      py = y - 10;
+    } else if (pillPos === 'right') {
+      px = x + 86;
+      py = y - 10;
+    } else if (pillPos === 'top') {
+      px = x;
+      py = y - 108;
+    }
+    px += Number(s.pillDx) || 0;
+    py += Number(s.pillDy) || 0;
+    drawReadoutPill(ctx, px, py, labelText, newtons > 0.05 ? 'success' : 'normal', isDark, 102);
+  }
 }
 
 // 17.8 Digital lab stopwatch with Start/Stop button indicators
@@ -3366,7 +3336,7 @@ function drawProtractorDial(ctx, cfg, isDark) {
   ctx.restore();
 
   if (snappedDeg !== null && snappedDeg !== undefined) {
-    const lbl = `Khấc ${Number.isInteger(snappedDeg) ? snappedDeg : snappedDeg.toFixed(1)}° ✓`;
+    const lbl = `Góc ${Number.isInteger(snappedDeg) ? snappedDeg : snappedDeg.toFixed(1)}° ✓`;
     drawReadoutPill(ctx, cx, cy + (fullCircle ? r + 24 : 36), lbl, 'success', isDark, 102);
   }
 }

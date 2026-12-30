@@ -107,6 +107,7 @@ const app = {
   },
   periodicFilter: 'all',
   helpMode: true,
+  guidanceGlowUntil: 0,
   checklistOpen: false,
   checklistSeen: false,
   autoDemo: { active: false, phase: 0, t: 0 },
@@ -298,25 +299,205 @@ function getCompletedExperimentsCount() {
 }
 
 // =========================================================================
-// 2. SMOOTH UI TRANSITIONS
+// 2. SINGLE-SLOT TOP NOTIFICATION COORDINATOR & SMOOTH UI TRANSITIONS
 // =========================================================================
+const TopNoticeManager = {
+  IDS: ['hintPill', 'dangerBanner', 'easterBanner', 'toast', 'stuckHintBanner'],
+  dangerActive: false,
+  transientId: null,
+  transientTimer: null,
+  exitTimers: {},
+
+  _getEl(id) {
+    return getCachedEl(id) || document.getElementById(id);
+  },
+
+  _hideImmediate(id) {
+    clearTimeout(this.exitTimers[id]);
+    delete this.exitTimers[id];
+    clearTimeout(bannerTimers[id]);
+    delete bannerTimers[id];
+    if (id === 'toast') {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+      clearTimeout(toastHideTimer);
+      toastHideTimer = null;
+    }
+    const el = this._getEl(id);
+    if (!el) return;
+    el.classList.remove(
+      'anim-banner-in', 'anim-banner-out',
+      'anim-toast-in', 'anim-toast-out',
+      'anim-pop-in', 'anim-pop-out',
+      'has-timer', 'stuck-highlight'
+    );
+    el.classList.add('hidden');
+  },
+
+  _hideAllExcept(keepId) {
+    for (let i = 0; i < this.IDS.length; i++) {
+      const id = this.IDS[i];
+      if (id !== keepId) this._hideImmediate(id);
+    }
+  },
+
+  _showImmediate(id, autoDismissMs = 0, enterClass = 'anim-banner-in') {
+    this._hideAllExcept(id);
+    clearTimeout(this.exitTimers[id]);
+    delete this.exitTimers[id];
+    const el = this._getEl(id);
+    if (!el) return;
+    el.classList.remove(
+      'hidden',
+      'anim-banner-out', 'anim-toast-out', 'anim-pop-out',
+      'anim-banner-in', 'anim-toast-in', 'anim-pop-in'
+    );
+    el.classList.toggle('has-timer', autoDismissMs > 0);
+    if (autoDismissMs > 0) el.style.setProperty('--notice-ms', `${autoDismissMs}ms`);
+    void el.offsetWidth;
+    el.classList.add(enterClass);
+  },
+
+  _hideNotice(id, instant = false, restoreIdle = true) {
+    const el = this._getEl(id);
+    if (!el || el.classList.contains('hidden')) {
+      this._hideImmediate(id);
+      if (restoreIdle) this.syncIdle(true);
+      return;
+    }
+    if (instant) {
+      this._hideImmediate(id);
+      if (restoreIdle) this.syncIdle(true);
+      return;
+    }
+    clearTimeout(this.exitTimers[id]);
+    const outCls = id === 'toast' ? 'anim-toast-out' : 'anim-banner-out';
+    el.classList.remove('anim-banner-in', 'anim-toast-in', 'anim-pop-in');
+    el.classList.add(outCls);
+    this.exitTimers[id] = setTimeout(() => {
+      delete this.exitTimers[id];
+      el.classList.remove(outCls, 'has-timer', 'stuck-highlight');
+      el.classList.add('hidden');
+      if (restoreIdle) this.syncIdle(true);
+    }, 220);
+  },
+
+  syncIdle(instant = false) {
+    if (this.dangerActive) {
+      const db = this._getEl('dangerBanner');
+      if (!db || db.classList.contains('hidden')) {
+        this._showImmediate('dangerBanner', 0, 'anim-banner-in');
+      } else {
+        this._hideAllExcept('dangerBanner');
+      }
+      return;
+    }
+    if (this.transientId) {
+      this._hideAllExcept(this.transientId);
+      return;
+    }
+    const showHint = !!(app.helpMode && !app.activeWipLessonId);
+    if (showHint) {
+      updateHintText(true);
+      const hp = this._getEl('hintPill');
+      const alreadyVisible = hp && !hp.classList.contains('hidden') && !hp.classList.contains('anim-banner-out');
+      if (!alreadyVisible) {
+        this._showImmediate('hintPill', 0, 'anim-banner-in');
+      } else {
+        this._hideAllExcept('hintPill');
+      }
+    } else {
+      this._hideNotice('hintPill', instant, false);
+    }
+  },
+
+  showCritical(id = 'dangerBanner') {
+    clearTimeout(this.transientTimer);
+    this.transientTimer = null;
+    this.transientId = null;
+    app.stuckHint.shown = false;
+    this.dangerActive = true;
+    this._showImmediate(id, 0, 'anim-banner-in');
+  },
+
+  showTransient(id, durationMs = 4000, enterClass = 'anim-banner-in') {
+    if (this.dangerActive) return;
+    clearTimeout(this.transientTimer);
+    this.transientTimer = null;
+    if (this.transientId && this.transientId !== id) {
+      if (this.transientId === 'stuckHintBanner') app.stuckHint.shown = false;
+      this._hideImmediate(this.transientId);
+    }
+    this.transientId = id;
+    this._showImmediate(id, durationMs, enterClass);
+    if (durationMs > 0) {
+      this.transientTimer = setTimeout(() => {
+        this.transientTimer = null;
+        if (this.transientId === id) {
+          if (id === 'stuckHintBanner') {
+            app.stuckHint.shown = false;
+            app.stuckHint.elapsed = 0;
+          }
+          this.dismiss(id, false);
+        }
+      }, durationMs);
+    }
+  },
+
+  dismiss(id, instant = false) {
+    if (id === 'dangerBanner') {
+      this.dangerActive = false;
+    } else if (this.transientId === id) {
+      clearTimeout(this.transientTimer);
+      this.transientTimer = null;
+      this.transientId = null;
+      if (id === 'stuckHintBanner') app.stuckHint.shown = false;
+    }
+    this._hideNotice(id, instant, true);
+  },
+
+  clearAll(instant = true) {
+    this.dangerActive = false;
+    clearTimeout(this.transientTimer);
+    this.transientTimer = null;
+    this.transientId = null;
+    app.stuckHint.shown = false;
+    for (let i = 0; i < this.IDS.length; i++) this._hideImmediate(this.IDS[i]);
+    this.syncIdle(instant);
+  }
+};
+
 function presentTopBanner(id, autoDismissMs = 0) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  clearTimeout(bannerTimers[id]);
-  el.classList.remove('hidden', 'anim-banner-out', 'anim-banner-in');
-  el.classList.toggle('has-timer', autoDismissMs > 0);
-  if (autoDismissMs > 0) el.style.setProperty('--notice-ms', `${autoDismissMs}ms`);
-  void el.offsetWidth;
-  el.classList.add('anim-banner-in');
-  if (autoDismissMs > 0) {
-    bannerTimers[id] = setTimeout(() => {
-      dismissTopBanner(id);
-    }, autoDismissMs);
+  if (id === 'dangerBanner') {
+    TopNoticeManager.showCritical('dangerBanner');
+  } else if (id === 'easterBanner') {
+    TopNoticeManager.showTransient('easterBanner', autoDismissMs || 6000, 'anim-banner-in');
+  } else if (id === 'stuckHintBanner') {
+    TopNoticeManager.showTransient('stuckHintBanner', autoDismissMs || 12000, 'anim-banner-in');
+  } else if (id === 'toast') {
+    TopNoticeManager.showTransient('toast', autoDismissMs || 3500, 'anim-toast-in');
+  } else if (id === 'hintPill') {
+    TopNoticeManager.syncIdle();
+  } else {
+    const el = document.getElementById(id);
+    if (!el) return;
+    clearTimeout(bannerTimers[id]);
+    el.classList.remove('hidden', 'anim-banner-out', 'anim-banner-in');
+    el.classList.toggle('has-timer', autoDismissMs > 0);
+    if (autoDismissMs > 0) el.style.setProperty('--notice-ms', `${autoDismissMs}ms`);
+    void el.offsetWidth;
+    el.classList.add('anim-banner-in');
+    if (autoDismissMs > 0) {
+      bannerTimers[id] = setTimeout(() => dismissTopBanner(id), autoDismissMs);
+    }
   }
 }
 
 function dismissTopBanner(id, instant = false) {
+  if (TopNoticeManager.IDS.includes(id)) {
+    TopNoticeManager.dismiss(id, instant);
+    return;
+  }
   const el = document.getElementById(id);
   if (!el || el.classList.contains('hidden')) return;
   clearTimeout(bannerTimers[id]);
@@ -536,8 +717,8 @@ function resetAllLearningData() {
   particles = [];
   app.drag.target = null;
   app.introShown = {};
-  dismissTopBanner('dangerBanner', true);
-  dismissTopBanner('easterBanner', true);
+  app.guidanceGlowUntil = 0;
+  TopNoticeManager.clearAll(true);
 
   app.unlocked = createDefaultUnlocked();
   app.achievements = {};
@@ -609,13 +790,25 @@ function toggleSound() {
   showToast(LabAudio.enabled ? 'Đã bật âm thanh phòng thí nghiệm' : 'Đã tắt âm thanh phòng thí nghiệm', 'info');
 }
 
+function getBgmDisplayInfo(track, idx = LabAudio.bgmIndex) {
+  const titleMap = {
+    'Border of a Wood': 'Giai điệu 1',
+    'Time Flies': 'Giai điệu 2'
+  };
+  const rawTitle = track && track.title ? track.title : '';
+  return {
+    title: titleMap[rawTitle] || `Giai điệu ${(idx || 0) + 1}`,
+    artist: 'Nhạc nền nhẹ'
+  };
+}
+
 function toggleBgm() {
   LabAudio.playGlassClick();
   LabAudio.setBgmEnabled(!LabAudio.bgmEnabled);
   saveSettings();
   updateSettingsUI();
-  const t = LabAudio.getCurrentTrack();
-  showToast(LabAudio.bgmEnabled ? `Đang phát nhạc nền: ${t.title}` : 'Đã tắt nhạc nền', 'info');
+  const info = getBgmDisplayInfo(LabAudio.getCurrentTrack(), LabAudio.bgmIndex);
+  showToast(LabAudio.bgmEnabled ? `Đang phát nhạc nền: ${info.title}` : 'Đã tắt nhạc nền', 'info');
 }
 
 function nextBgmTrack() {
@@ -624,7 +817,8 @@ function nextBgmTrack() {
   LabAudio.nextTrack(true);
   saveSettings();
   updateSettingsUI();
-  showToast(`Đang phát: ${LabAudio.getCurrentTrack().title}`, 'info');
+  const info = getBgmDisplayInfo(LabAudio.getCurrentTrack(), LabAudio.bgmIndex);
+  showToast(`Đang phát: ${info.title}`, 'info');
 }
 
 function prevBgmTrack() {
@@ -633,7 +827,8 @@ function prevBgmTrack() {
   LabAudio.prevTrack(true);
   saveSettings();
   updateSettingsUI();
-  showToast(`Đang phát: ${LabAudio.getCurrentTrack().title}`, 'info');
+  const info = getBgmDisplayInfo(LabAudio.getCurrentTrack(), LabAudio.bgmIndex);
+  showToast(`Đang phát: ${info.title}`, 'info');
 }
 
 function updateMiniPlayerUI() {
@@ -645,12 +840,13 @@ function updateMiniPlayerUI() {
   if (!box) return;
 
   const track = LabAudio.getCurrentTrack();
+  const info = getBgmDisplayInfo(track, LabAudio.bgmIndex);
   const playing = LabAudio.bgmEnabled && (LabAudio.isBgmPlaying() || !LabAudio.bgmAudio);
   box.classList.toggle('is-muted', !LabAudio.bgmEnabled);
-  if (titleEl && track) titleEl.textContent = track.title;
+  if (titleEl && track) titleEl.textContent = info.title;
   if (subEl && track) {
     subEl.textContent = LabAudio.bgmEnabled
-      ? `${LabAudio.bgmIndex + 1}/${LabAudio.bgmTracks.length} · ${track.artist}`
+      ? `${LabAudio.bgmIndex + 1}/${LabAudio.bgmTracks.length} · ${info.artist}`
       : 'Đã tắt nhạc';
   }
   if (icPlay && icPause) {
@@ -685,6 +881,7 @@ function renderMusicPlayerModal() {
   const list = document.getElementById('musicPlaylistList');
   if (!list) return;
   const track = LabAudio.getCurrentTrack();
+  const info = getBgmDisplayInfo(track, LabAudio.bgmIndex);
   const titleEl = document.getElementById('musicModalTitle');
   const artistEl = document.getElementById('musicModalArtist');
   const licEl = document.getElementById('musicModalLicenseBadge');
@@ -692,8 +889,8 @@ function renderMusicPlayerModal() {
   const volRange = document.getElementById('musicModalVolRange');
   const volVal = document.getElementById('musicModalVolVal');
 
-  if (titleEl && track) titleEl.textContent = track.title;
-  if (artistEl && track) artistEl.textContent = track.artist;
+  if (titleEl && track) titleEl.textContent = info.title;
+  if (artistEl && track) artistEl.textContent = info.artist;
   if (licEl && track) {
     licEl.textContent = 'Nhạc nền';
     licEl.className = 'badge-pill badge-sky';
@@ -711,11 +908,12 @@ function renderMusicPlayerModal() {
     lastRenderedBgmIdx = LabAudio.bgmIndex;
     list.innerHTML = LabAudio.bgmTracks.map((t, i) => {
       const active = i === LabAudio.bgmIndex;
+      const tInfo = getBgmDisplayInfo(t, i);
       return `
         <button onclick="selectBgmTrack(${i})" class="music-track-row btn-press ${active ? 'is-active' : ''}">
           <div style="min-width:0;flex:1;">
-            <div style="font-size:0.84rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${i + 1}. ${t.title}</div>
-            <div style="font-size:0.72rem;color:var(--text-muted);">${t.artist}</div>
+            <div style="font-size:0.84rem;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${i + 1}. ${tInfo.title}</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">${tInfo.artist}</div>
           </div>
           <span class="badge-pill ${active ? 'badge-sky' : 'badge-dev'}" style="flex-shrink:0;">
             ${active ? 'Đang chọn' : 'Nhạc'}
@@ -1072,7 +1270,7 @@ async function setInputMode(mode, silent = false) {
 
   if (next === 'ar') {
     if (typeof LabARCamera === 'undefined') {
-      showToast('Trình duyệt chưa hỗ trợ AR Cam.', 'warn');
+      showToast('Trình duyệt chưa hỗ trợ điều khiển bằng Camera.', 'warn');
       return;
     }
     const hud = document.getElementById('arHudBar');
@@ -1236,17 +1434,13 @@ function updateStageVisibility() {
   const dock = document.getElementById('bottomDock');
   const expShell = document.getElementById('expBarShell');
   const arBtn = document.getElementById('modeArBtn');
-  const hint = document.getElementById('hintPill');
 
   if (cw) cw.classList.toggle('hidden', isBlueprint);
   if (bw) bw.classList.toggle('hidden', !isBlueprint);
   if (dock) dock.classList.toggle('hidden', isBlueprint);
   if (expShell) expShell.classList.toggle('hidden', isBlueprint);
   if (arBtn) arBtn.classList.toggle('hidden', isBlueprint);
-  if (hint) {
-    if (isBlueprint) hint.classList.add('hidden');
-    else if (app.helpMode) hint.classList.remove('hidden');
-  }
+  TopNoticeManager.syncIdle(true);
 
   if (isBlueprint) {
     renderBlueprintView();
@@ -1278,7 +1472,7 @@ function selectSubject(subject) {
     || CURRICULUM.labLessons.find(l => (l.subject || 'chem') === subject && l.status === 'ready');
   if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
     app.activeGrade = firstReady.grade || 9;
-    switchExperiment(firstReady.id, firstReady.experiments[0].id);
+    switchExperiment(firstReady.id, firstReady.experiments[0].id, null, true);
     return;
   }
   renderSubjectSwitcher();
@@ -1292,20 +1486,10 @@ function selectGrade(grade) {
   app.activeGrade = grade;
   app.activeWipLessonId = null;
 
-  const curLesson = CURRICULUM.labLessons.find(l => l.id === app.activeLessonId);
-  if (!curLesson || (curLesson.grade || 9) !== grade || (curLesson.subject || 'chem') !== app.activeSubject || curLesson.status !== 'ready' || isLessonHk2Locked(curLesson.id)) {
-    const firstReady = CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === grade && l.status === 'ready' && !isLessonHk2Locked(l.id))
-      || CURRICULUM.labLessons.find(l => (l.subject || 'chem') === app.activeSubject && (l.grade || 9) === grade && l.status === 'ready');
-    if (firstReady && firstReady.experiments && firstReady.experiments[0]) {
-      switchExperiment(firstReady.id, firstReady.experiments[0].id);
-      return;
-    }
-  }
-
+  // Only refresh the sidebar list so students can calmly browse and pick a lesson
   renderSubjectSwitcher();
   renderGradeSwitcher();
   renderSidebar();
-  renderTopChrome();
   scheduleResize();
 }
 
@@ -1341,8 +1525,8 @@ function openWipLesson(lessonId) {
   stopAutoDemo();
   LabAudio.stopLoops();
   setInputMode('mouse', true);
-  dismissTopBanner('dangerBanner', true);
-  dismissTopBanner('easterBanner', true);
+  app.guidanceGlowUntil = 0;
+  TopNoticeManager.clearAll(true);
   resetStuckHintTimer();
   toggleSidebar(false, true);
   renderGradeSwitcher();
@@ -1439,7 +1623,7 @@ function renderBlueprintView() {
     </div>`;
 }
 
-function switchExperiment(lessonId, expId, triggerEl) {
+function switchExperiment(lessonId, expId, triggerEl, keepSidebar = false) {
   let targetLessonId = lessonId;
   let targetExpId = expId;
   let redirectToastMsg = '';
@@ -1508,8 +1692,8 @@ function switchExperiment(lessonId, expId, triggerEl) {
   stopAutoDemo();
   LabAudio.stopLoops();
   closeQuizModal();
-  dismissTopBanner('dangerBanner', true);
-  dismissTopBanner('easterBanner', true);
+  app.guidanceGlowUntil = 0;
+  TopNoticeManager.clearAll(true);
   particles = [];
 
   const targetLesson = CURRICULUM.labLessons.find(l => l.id === targetLessonId);
@@ -1527,14 +1711,14 @@ function switchExperiment(lessonId, expId, triggerEl) {
   renderTopChrome();
   triggerStageTransition();
   renderSidebar();
-  toggleSidebar(false, true);
+  if (!keepSidebar) toggleSidebar(false, true);
   renderKnowledgeSheet();
   renderChecklist(true);
   updateQuizDockBadge();
   updatePoeTopPill();
   if (app.helpMode) updateHintText(true);
   scheduleResize();
-  maybeShowExpIntro();
+  if (!keepSidebar) maybeShowExpIntro();
   if (redirectToastMsg) {
     showToast(redirectToastMsg, 'warn');
   }
@@ -1549,8 +1733,8 @@ function resetExperiment() {
   stopAutoDemo();
   LabAudio.stopLoops();
   particles = [];
-  dismissTopBanner('dangerBanner', true);
-  dismissTopBanner('easterBanner', true);
+  app.guidanceGlowUntil = 0;
+  TopNoticeManager.clearAll(true);
   app.telemetry.resetsCount = (app.telemetry.resetsCount || 0) + 1;
   saveLearningProgress();
 
@@ -1673,26 +1857,11 @@ function showToast(msg, kind = 'info') {
   const safeKind = map[kind] ? kind : 'info';
   ic.innerHTML = map[safeKind];
   tx.textContent = msg;
-  // Warnings stay longer: reading time scales with importance and length (~15 chars/s + base)
   const baseMs = safeKind === 'warn' ? 4200 : 3200;
   const durationMs = Math.min(7000, Math.max(baseMs, 1600 + msg.length * 55));
-  t.style.setProperty('--notice-ms', `${durationMs}ms`);
-
-  clearTimeout(toastTimer);
-  clearTimeout(toastHideTimer);
-  t.classList.remove('hidden', 'anim-toast-out', 'anim-toast-in', 'toast-info', 'toast-warn', 'toast-check', 'toast-trophy');
+  t.classList.remove('toast-info', 'toast-warn', 'toast-check', 'toast-trophy');
   t.classList.add(`toast-${safeKind}`);
-  void t.offsetWidth;
-  t.classList.add('anim-toast-in');
-
-  toastTimer = setTimeout(() => {
-    t.classList.remove('anim-toast-in');
-    t.classList.add('anim-toast-out');
-    toastHideTimer = setTimeout(() => {
-      t.classList.remove('anim-toast-out');
-      t.classList.add('hidden');
-    }, 240);
-  }, durationMs);
+  TopNoticeManager.showTransient('toast', durationMs, 'anim-toast-in');
 }
 
 // Brief ~1 Hz pulse ring (3 cycles) to re-capture attention on an element (spatial cueing)
@@ -1713,7 +1882,7 @@ function pulseAttention(el, kind = 'info') {
 function showEasterBanner(title, desc) {
   document.getElementById('easterTitle').textContent = title;
   document.getElementById('easterDesc').textContent = desc;
-  presentTopBanner('easterBanner', 6000);
+  TopNoticeManager.showTransient('easterBanner', 6000, 'anim-banner-in');
 }
 
 function recordSafetyWarn() {
@@ -2047,7 +2216,7 @@ const NOTEBOOK_FORMULA_MAP = {
   k6_b15_tn2: { eq: 'Chiết: Tách 2 chất lỏng không tan vào nhau (dầu ăn + nước)', tip: 'Chất lỏng nặng hơn (nước) ở dưới chảy ra trước; đóng khóa đúng lúc giữ lại dầu ở trên.' },
   // KHTN 6 Phys
   vl6_b5_8_tn1: { eq: 'Đọc kết quả theo ĐCNN của thước, mắt nhìn vuông góc với vạch chia', tip: 'Luôn căn đầu vật đúng vạch 0 trước khi đọc độ dài ở đầu còn lại.' },
-  vl6_b5_8_tn2: { eq: 'Đơn vị khối lượng: kg (1 kg = 1000 g)', tip: 'Luôn bấm "Về 0 (Tare)" trước khi đặt vật lên cân điện tử để tránh sai số.' },
+  vl6_b5_8_tn2: { eq: 'Đơn vị khối lượng: kg (1 kg = 1000 g)', tip: 'Luôn bấm "Về 0" trước khi đặt vật lên cân điện tử để tránh sai số.' },
   vl6_b5_8_tn3: { eq: 'Đơn vị thời gian: s (1 phút = 60 s)', tip: 'Bấm Bắt đầu / Dừng dứt khoát đúng lúc vật đi qua vạch mốc.' },
   vl6_b5_8_tn4: { eq: 'Thang Celsius (°C): Nước đá tan 0 °C · Nước sôi 100 °C', tip: 'Cảm giác tay mang tính chủ quan — muốn đo đúng phải dùng nhiệt kế.' },
   vl6_b40: { eq: 'Tác dụng của lực: làm biến dạng hoặc biến đổi chuyển động của vật', tip: 'Lực tiếp xúc (đẩy xe, ép lò xo) và lực không tiếp xúc (nam châm hút sắt).' },
@@ -2184,7 +2353,17 @@ function toggleKnowledgeSheet(force) {
     void page.offsetWidth;
     page.classList.add('anim-fade-in');
     document.getElementById('knowledgeDot')?.classList.add('hidden');
-    renderKnowledgeSheet(app.knowledgeLessonId);
+    const frame = document.getElementById('knowledgeFrame');
+    if (frame) {
+      const dark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark-mode') || app.theme === 'dark';
+      try {
+        if (frame.contentWindow && typeof frame.contentWindow.postMessage === 'function') {
+          frame.contentWindow.postMessage({ type: 'sinholab-theme', dark }, '*');
+        }
+      } catch (e) {}
+    } else {
+      renderKnowledgeSheet(app.knowledgeLessonId);
+    }
   } else if (!isClosed) {
     app.notebook.tocOpen = false;
     page.classList.remove('anim-fade-in');
@@ -2576,7 +2755,7 @@ function buildNotebookLessonData(lid) {
           ? rxCard('3. Phản ứng giữa natri và ethylic alcohol', 'Mẩu Na tan dần, sủi bọt khí không màu H₂ do thế nguyên tử H trong nhóm –OH.', '2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑')
           : lockedItem('3. Phản ứng giữa natri và ethylic alcohol', 'Dùng panh kẹp mẩu natri thả vào 5 mL cồn tuyệt đối ở TN 2.', 'bai26', 'tn2'),
         u.b26_h2Pop
-          ? rxCard('4. Thử khí Hydrogen (H₂)', 'Đưa que đóm đang cháy lại miệng ống nghe tiếng nổ nhỏ "PỐP!" nhận biết khí H₂.', '2H₂ + O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2H₂O')
+          ? rxCard('4. Thử khí Hydrogen (H₂)', 'Đưa que đóm đang cháy lại miệng ống nghe tiếng nổ nhỏ "BỤP!" nhận biết khí H₂.', '2H₂ + O₂ <span class="chem-arrow"><span class="cond">t°</span><span>→</span></span> 2H₂O')
           : lockedItem('4. Thử khí H₂ thoát ra', 'Đưa que đóm cháy lại miệng ống nghiệm ở TN 2.', 'bai26', 'tn2')
       ],
       notes: [
@@ -3305,7 +3484,7 @@ function renderQuizStep(viewingSummaryOnly = false) {
         </div>
         <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:9px;">
           <button onclick="openQuizModal(true, true)" class="secondary-cta btn-press">Làm lại câu hỏi</button>
-          <button onclick="closeQuizModal(); openReportModal();" class="secondary-cta btn-press">Xem Phiếu báo cáo</button>
+          <button onclick="closeQuizModal(); openReportModal();" class="secondary-cta btn-press">Xem Phiếu bài làm</button>
           ${nxt ? `<button onclick="closeQuizModal(); switchExperiment('${nxt.lesson}','${nxt.exp}');" class="primary-cta btn-press">${nxt.label}</button>` : ''}
         </div>
       </div>`;
@@ -3390,7 +3569,7 @@ const REPORT_EXP_SUMMARY = [
   { lesson: 'Lớp 9 · Bài 24', expId: 'tn1', lessonId: 'bai24', poeKey: 'bai24_tn1', name: 'TN 1: Điều chế & Đốt cháy Ethylene', eq: 'C₂H₄ + 3O₂ —(t°)→ 2CO₂ + 2H₂O', obs: 'Khí ethylene thoát ra ở đầu ống vuốt nhọn cháy với ngọn lửa sáng vàng.' },
   { lesson: 'Lớp 9 · Bài 24', expId: 'tn2', lessonId: 'bai24', poeKey: 'bai24_tn2', name: 'TN 2: Ethylene + Nước Bromine', eq: 'C₂H₄ + Br₂ → C₂H₄Br₂', obs: 'Nước bromine màu da cam nhạt màu dần rồi mất màu hoàn toàn.' },
   { lesson: 'Lớp 9 · Bài 26', expId: 'tn1', lessonId: 'bai26', poeKey: 'bai26_tn1', name: 'TN 1: Đốt cháy Ethylic alcohol', eq: 'C₂H₅OH + 3O₂ —(t°)→ 2CO₂ + 3H₂O', obs: 'Ngọn lửa xanh lam nhạt, không khói đen, tỏa nhiều nhiệt.' },
-  { lesson: 'Lớp 9 · Bài 26', expId: 'tn2', lessonId: 'bai26', poeKey: 'bai26_tn2', name: 'TN 2: Ethylic alcohol + Sodium (Na)', eq: '2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑', obs: 'Mẩu Na tan dần, sủi bọt khí H₂ (nổ tiếng "PỐP!" với đóm cháy).' },
+  { lesson: 'Lớp 9 · Bài 26', expId: 'tn2', lessonId: 'bai26', poeKey: 'bai26_tn2', name: 'TN 2: Ethylic alcohol + Sodium (Na)', eq: '2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑', obs: 'Mẩu Na tan dần, sủi bọt khí H₂ (nổ tiếng "BỤP!" với đóm cháy).' },
   { lesson: 'Lớp 9 · Bài 27', expId: 't1',  lessonId: 'bai27', poeKey: 'bai27_t1',  name: 'Phép thử 1: Acetic acid + Quỳ tím', eq: 'CH₃COOH ⇌ CH₃COO⁻ + H⁺', obs: 'Giấy quỳ tím chuyển sang màu đỏ.' },
   { lesson: 'Lớp 9 · Bài 27', expId: 't2',  lessonId: 'bai27', poeKey: 'bai27_t2',  name: 'Phép thử 2: Acetic acid + Magnesium', eq: '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑', obs: 'Mảnh Mg tan dần, sủi bọt khí không màu H₂.' },
   { lesson: 'Lớp 9 · Bài 27', expId: 't3',  lessonId: 'bai27', poeKey: 'bai27_t3',  name: 'Phép thử 3: Acetic acid + Bột CuO (t°)', eq: '2CH₃COOH + CuO —(t°)→ (CH₃COO)₂Cu + H₂O', obs: 'Bột CuO đen tan tạo dung dịch màu xanh lam.' },
@@ -3402,11 +3581,11 @@ const REPORT_EXP_SUMMARY = [
   { lesson: 'Lớp 9 · Bài 30', expId: 'tn1', lessonId: 'bai30', poeKey: 'bai30_tn1', name: 'TN 1: Hồ tinh bột + Iodine', eq: 'Hồ tinh bột + I₂ → Hợp chất màu xanh tím', obs: 'Nhỏ iodine vào hồ tinh bột lập tức chuyển màu xanh tím đặc trưng.' },
   { lesson: 'Lớp 9 · Bài 30', expId: 'tn2', lessonId: 'bai30', poeKey: 'bai30_tn2', name: 'TN 2: Thủy phân tinh bột (HCl, t°)', eq: '(C₆H₁₀O₅)ₙ + nH₂O —(H⁺, t°)→ nC₆H₁₂O₆', obs: 'Ống có HCl đun sôi không hóa xanh tím với iodine do tinh bột đã thủy phân hết.' },
   { lesson: 'Lớp 9 · Bài 31', expId: 'tn1', lessonId: 'bai31', poeKey: 'bai31_tn1', name: 'TN: Tính chất của Protein (3 ống)', eq: 'Đông tụ bởi acid/nhiệt & đốt cháy có mùi khét', obs: 'Lòng trắng trứng đông tụ trắng đục với HCl hoặc nhiệt nhẹ; cháy đen có mùi khét khi đun mạnh.' },
-  { lesson: 'Vật lí 7 · Bài 18', expId: 'tn1', lessonId: 'vl7_b18', poeKey: 'vl7_b18_tn1', name: 'Kim nam châm tự do', eq: 'Định hướng Bắc – Nam địa lí', obs: 'Khi cân bằng tự do, kim nam châm luôn chỉ hướng Bắc – Nam.' },
+  { lesson: 'Vật lí 7 · Bài 18', expId: 'tn1', lessonId: 'vl7_b18', poeKey: 'vl7_b18', name: 'Kim nam châm tự do', eq: 'Định hướng Bắc – Nam địa lí', obs: 'Khi cân bằng tự do, kim nam châm luôn chỉ hướng Bắc – Nam.' },
   { lesson: 'Vật lí 7 · Bài 19', expId: 'tn1', lessonId: 'vl7_b19', poeKey: 'vl7_b19_tn1', name: 'TN 1: Thí nghiệm Oersted', eq: 'Dòng điện sinh ra từ trường', obs: 'Đóng công tắc K làm kim nam châm dưới dây dẫn bị lệch khỏi vị trí ban đầu.' },
   { lesson: 'Vật lí 7 · Bài 19', expId: 'tn2', lessonId: 'vl7_b19', poeKey: 'vl7_b19_tn2', name: 'TN 2: Từ phổ bằng mạt sắt', eq: 'Hình ảnh trực quan của từ trường', obs: 'Mạt sắt xếp thành các đường cong nối hai cực, dày nhất ở gần hai cực nam châm.' },
   { lesson: 'Vật lí 7 · Bài 19', expId: 'tn3', lessonId: 'vl7_b19', poeKey: 'vl7_b19_tn3', name: 'TN 3: Đường sức từ & Chiều', eq: 'Ngoài nam châm: ra cực Bắc (N), vào cực Nam (S)', obs: 'Kim nam châm thử định hướng tiếp tuyến theo chiều từ cực N sang cực S.' },
-  { lesson: 'Vật lí 8 · Bài 22', expId: 'tn1', lessonId: 'vl8_b22', poeKey: 'vl8_b22_tn1', name: 'Mạch điện đơn giản', eq: 'Mạch kín + Khóa K đóng → Có dòng điện', obs: 'Nối kín mạch và đóng công tắc K thì bóng đèn phát sáng.' },
+  { lesson: 'Vật lí 8 · Bài 22', expId: 'tn1', lessonId: 'vl8_b22', poeKey: 'vl8_b22', name: 'Mạch điện đơn giản', eq: 'Mạch kín + Khóa K đóng → Có dòng điện', obs: 'Nối kín mạch và đóng công tắc K thì bóng đèn phát sáng.' },
   { lesson: 'Vật lí 8 · Bài 23', expId: 'tn1', lessonId: 'vl8_b23', poeKey: 'vl8_b23_tn1', name: 'TN 1: Tác dụng nhiệt của dòng điện', eq: 'Dòng điện qua dây dẫn tỏa nhiệt (Nicrom)', obs: 'Dây hợp kim nóng đỏ làm cháy đứt mảnh giấy vắt ngang.' },
   { lesson: 'Vật lí 8 · Bài 23', expId: 'tn2', lessonId: 'vl8_b23', poeKey: 'vl8_b23_tn2', name: 'TN 2: Tác dụng phát sáng (Đèn LED)', eq: 'LED chỉ dẫn điện theo một chiều xác định', obs: 'Đèn LED sáng khi mắc đúng cực và tắt khi đảo ngược cực.' },
   { lesson: 'Vật lí 8 · Bài 23', expId: 'tn3', lessonId: 'vl8_b23', poeKey: 'vl8_b23_tn3', name: 'TN 3: Tác dụng hóa học (CuSO₄)', eq: 'Điện phân tách đồng (Cu) bám cực âm (–)', obs: 'Đèn sáng và lớp đồng đỏ bám lên thỏi than nối với cực âm.' },
@@ -3418,13 +3597,42 @@ const REPORT_EXP_SUMMARY = [
   { lesson: 'Vật lí 9 · Bài 12', expId: 'tn2', lessonId: 'vl9_b12', poeKey: 'vl9_b12_tn2', name: 'TN 2: Đoạn mạch song song', eq: 'I = I₁ + I₂ ; 1/Rtđ = 1/R₁ + 1/R₂', obs: 'Cường độ dòng điện mạch chính A = 1,60 A bằng tổng hai mạch rẽ A₁ (0,60 A) + A₂ (1,00 A).' }
 ];
 
-// Dynamically append all additional ready experiments from CURRICULUM so reports & CSV stay 100% in sync
-(function extendReportSummary() {
-  const seen = new Set(REPORT_EXP_SUMMARY.map(r => `${r.lessonId}_${r.expId}`));
+// Dynamically hydrate ALL entries & append additional ready experiments from CURRICULUM
+(function hydrateAndExtendReportSummary() {
   if (typeof CURRICULUM === 'undefined' || !Array.isArray(CURRICULUM.labLessons)) return;
+  const lessonMap = new Map();
+  CURRICULUM.labLessons.forEach(l => {
+    if (l && l.id) lessonMap.set(l.id, l);
+  });
+
+  for (let i = 0; i < REPORT_EXP_SUMMARY.length; i++) {
+    const row = REPORT_EXP_SUMMARY[i];
+    const l = lessonMap.get(row.lessonId);
+    if (l) {
+      const subj = (l.subject || 'chem') === 'phys' ? 'Vật lí' : 'Hóa học';
+      const grade = l.grade || 9;
+      const rawCode = String(l.code || l.id);
+      const shortCode = rawCode.includes('·') ? rawCode.split('·').pop().trim() : rawCode;
+      const exp = (l.experiments || []).find(x => x.id === row.expId);
+      row.code = rawCode;
+      row.subject = l.subject || 'chem';
+      row.grade = grade;
+      row.lesson = `${subj} ${grade} · ${shortCode}`;
+      if (exp && exp.poeKey) row.poeKey = exp.poeKey;
+    } else {
+      row.code = row.code || row.lesson || row.lessonId;
+      row.subject = row.subject || 'chem';
+      row.grade = row.grade || 9;
+    }
+  }
+
+  const seen = new Set(REPORT_EXP_SUMMARY.map(r => `${r.lessonId}_${r.expId}`));
   CURRICULUM.labLessons.forEach(l => {
     if (l.status !== 'ready') return;
     const subj = (l.subject || 'chem') === 'phys' ? 'Vật lí' : 'Hóa học';
+    const grade = l.grade || 9;
+    const rawCode = String(l.code || l.id);
+    const shortCode = rawCode.includes('·') ? rawCode.split('·').pop().trim() : rawCode;
     (l.experiments || []).forEach(e => {
       const k = `${l.id}_${e.id}`;
       if (seen.has(k)) return;
@@ -3432,10 +3640,10 @@ const REPORT_EXP_SUMMARY = [
       const poe = e.poeKey && typeof POE_BANK !== 'undefined' ? POE_BANK[e.poeKey] : null;
       const qz = e.quizKey && typeof QUIZ_BANK !== 'undefined' ? QUIZ_BANK[e.quizKey] : null;
       REPORT_EXP_SUMMARY.push({
-        lesson: `${subj} ${l.grade || 9} · ${l.code}`,
-        code: l.code || l.id,
+        lesson: `${subj} ${grade} · ${shortCode}`,
+        code: rawCode,
         subject: l.subject || 'chem',
-        grade: l.grade || 9,
+        grade,
         expId: e.id,
         lessonId: l.id,
         poeKey: e.poeKey || k,
@@ -3503,7 +3711,7 @@ function getFilteredReportRows() {
 function getReportRating(m) {
   const quizPct = m.quizTotal > 0 ? (m.quizEarned / m.quizTotal) : null;
   if (m.expDone === 0) return { label: 'Chưa bắt đầu', scoreText: '—' };
-  if (quizPct === null) return { label: 'Đang thực hành', scoreText: 'Chưa làm Quiz' };
+  if (quizPct === null) return { label: 'Đang thực hành', scoreText: 'Chưa làm câu hỏi' };
   const s10 = Math.round(quizPct * 100) / 10;
   const label = s10 >= 9 ? 'Xuất sắc' : (s10 >= 8 ? 'Tốt' : (s10 >= 6.5 ? 'Khá' : (s10 >= 5 ? 'Đạt' : 'Cần ôn thêm')));
   return { label, scoreText: `${s10.toFixed(1)} / 10` };
@@ -3565,16 +3773,16 @@ function renderReportModalBody() {
   const tableHtml = rows.length === 0
     ? `<div class="rep-empty-box">
         <div style="font-size:1.5rem;" aria-hidden="true">📭</div>
-        <div><strong>Chưa có thí nghiệm nào khớp bộ lọc.</strong></div>
-        <div style="font-size:0.78rem;">Chuyển sang "Bài hiện tại" hoặc "Tất cả" để xem và in phiếu học tập nhé.</div>
+        <div><strong>Chưa có thí nghiệm phù hợp.</strong></div>
+        <div style="font-size:0.78rem;">Chọn "Bài hiện tại" hoặc "Tất cả" để xem và in phiếu.</div>
         <button type="button" onclick="setReportScope('current')" class="secondary-cta btn-press" style="padding:7px 14px;font-size:0.8rem;">Chọn bài đang mở</button>
       </div>`
-    : `<div class="knowledge-table-wrap" style="max-height:290px;overflow-y:auto;">
+    : `<div class="knowledge-table-wrap" style="max-height:280px;">
         <table class="knowledge-table">
           <thead>
             ${isScoreTab
-              ? `<tr><th>Bài &amp; Thí nghiệm</th><th>Môn / Lớp</th><th>Trạng thái</th><th>Dự đoán POE</th><th>Kết luận / Kiến thức</th></tr>`
-              : `<tr><th>Bài &amp; Thí nghiệm</th><th>Dự đoán POE</th><th>${rs.includeAnswers ? 'Hiện tượng quan sát &amp; Kết luận' : 'Dòng kẻ tự ghi (khi in A4)'}</th></tr>`}
+              ? `<tr><th>Bài &amp; Thí nghiệm</th><th>Môn / Lớp</th><th>Trạng thái</th><th>Dự đoán</th><th>Kết luận</th></tr>`
+              : `<tr><th>Bài &amp; Thí nghiệm</th><th>Dự đoán</th><th>${rs.includeAnswers ? 'Hiện tượng &amp; Kết luận' : 'Dòng kẻ tự ghi (In A4)'}</th></tr>`}
           </thead>
           <tbody>
             ${rows.map(row => {
@@ -3583,24 +3791,26 @@ function renderReportModalBody() {
               const poeTxt = poe ? (poe.correct ? 'Đúng ✓' : 'Đã xem lại') : 'Chưa đoán';
               const poeCls = poe ? (poe.correct ? 'badge-ready' : 'badge-amber') : 'badge-dev';
               const subjTxt = row.subject === 'phys' ? 'Vật lí' : 'Hóa học';
+              const lessonLabel = escapeHtml(row.code || row.lesson);
+              const expName = escapeHtml(row.name);
+              const eqHtml = escapeHtml(row.eq || '');
+              const obsHtml = escapeHtml(row.obs || '');
               if (isScoreTab) {
                 return `<tr>
-                  <td style="font-weight:700;color:var(--text-primary);">${row.code}<br/><span style="font-weight:500;font-size:0.79rem;color:var(--text-secondary);">${row.name}</span></td>
+                  <td style="font-weight:700;color:var(--text-primary);min-width:155px;">${lessonLabel}<br/><span style="font-weight:500;font-size:0.78rem;color:var(--text-secondary);">${expName}</span></td>
                   <td style="font-size:0.78rem;white-space:nowrap;">${subjTxt} ${row.grade}</td>
                   <td><span class="badge-pill ${done ? 'badge-ready' : 'badge-dev'}">${done ? 'Hoàn thành' : 'Chưa làm'}</span></td>
                   <td><span class="badge-pill ${poeCls}">${poeTxt}</span></td>
-                  <td style="font-size:0.79rem;">${row.eq ? row.eq : '<span style="color:var(--text-muted);">—</span>'}</td>
+                  <td style="font-size:0.79rem;min-width:180px;">${eqHtml || '<span style="color:var(--text-muted);">—</span>'}</td>
                 </tr>`;
               }
               return `<tr>
-                <td style="font-weight:700;color:var(--text-primary);min-width:170px;">${row.lesson}<br/><span style="font-weight:500;font-size:0.79rem;color:var(--text-secondary);">${row.name}</span></td>
-                <td><span class="badge-pill ${poeCls}">${poeTxt}</span></td>
-                <td style="font-size:0.8rem;">
+                <td style="font-weight:700;color:var(--text-primary);min-width:165px;">${escapeHtml(row.lesson)}<br/><span style="font-weight:500;font-size:0.78rem;color:var(--text-secondary);">${expName}</span></td>
+                <td style="white-space:nowrap;"><span class="badge-pill ${poeCls}">${poeTxt}</span></td>
+                <td style="font-size:0.79rem;min-width:210px;">
                   ${rs.includeAnswers && done
-                    ? `<div>${row.obs}</div>${row.eq ? `<div style="font-weight:700;color:var(--text-primary);margin-top:3px;">${row.eq}</div>` : ''}`
-                    : (rs.includeAnswers
-                        ? '<em style="color:var(--text-muted);">Chưa hoàn thành — khi in sẽ để dòng kẻ cho học sinh tự ghi.</em>'
-                        : '<span style="color:var(--text-muted);font-style:italic;">Để trống 3 dòng kẻ (Hiện tượng, Kết luận, Công thức) khi in A4.</span>')}
+                    ? `<div>${obsHtml}</div>${eqHtml ? `<div style="font-weight:700;color:var(--text-primary);margin-top:3px;">${eqHtml}</div>` : ''}`
+                    : '<em style="color:var(--text-muted);">Để trống dòng kẻ tự ghi khi in A4.</em>'}
                 </td>
               </tr>`;
             }).join('')}
@@ -3615,10 +3825,10 @@ function renderReportModalBody() {
     </div>
 
     <div class="glass-card rep-profile-card">
-      <input type="text" value="${escapeHtml(app.telemetry.studentName)}" oninput="updateStudentProfileField('name', this.value)" placeholder="Họ và tên học sinh (in trên phiếu)..." class="lab-text-input" />
-      <input type="text" value="${escapeHtml(app.telemetry.studentClass)}" oninput="updateStudentProfileField('class', this.value)" placeholder="Lớp / Trường THCS (vd: 9A1 - TH&THCS Sìn Hồ)" class="lab-text-input" />
+      <input type="text" value="${escapeHtml(app.telemetry.studentName)}" oninput="updateStudentProfileField('name', this.value)" placeholder="Họ và tên học sinh..." class="lab-text-input" />
+      <input type="text" value="${escapeHtml(app.telemetry.studentClass)}" oninput="updateStudentProfileField('class', this.value)" placeholder="Lớp / Trường (vd: 9A1 - TH&THCS Sìn Hồ)" class="lab-text-input" />
       <div class="rep-rating-pill">
-        <div class="rep-rating-lbl">Đánh giá Quiz</div>
+        <div class="rep-rating-lbl">Xếp loại câu hỏi</div>
         <div class="rep-rating-val">${rating.label} · ${rating.scoreText}</div>
       </div>
     </div>
@@ -3629,7 +3839,7 @@ function renderReportModalBody() {
         <span class="metric-val" style="color:var(--accent);">${m.expDone} / ${m.expTotal}</span>
       </div>
       <div class="glass-card metric-tile">
-        <span class="metric-lbl">Đoán trước đúng</span>
+        <span class="metric-lbl">Dự đoán đúng</span>
         <span class="metric-val" style="color:var(--emerald);">${m.poeCorrect} / ${m.poeTotal || 0}</span>
       </div>
       <div class="glass-card metric-tile">
@@ -3637,7 +3847,7 @@ function renderReportModalBody() {
         <span class="metric-val" style="color:var(--indigo-text);">${m.quizTotal > 0 ? `${m.quizEarned} / ${m.quizTotal}` : '0 / 0'}</span>
       </div>
       <div class="glass-card metric-tile">
-        <span class="metric-lbl">Thời gian &amp; An toàn</span>
+        <span class="metric-lbl">Thời gian · An toàn</span>
         <span class="metric-val" style="font-size:1.02rem;">${m.durationText} · ${m.achCount}/${m.achTotal}</span>
       </div>
     </div>
@@ -3666,7 +3876,7 @@ function renderReportModalBody() {
         ${!isScoreTab ? `
           <label class="rep-toggle-row">
             <input type="checkbox" ${rs.includeAnswers ? 'checked' : ''} onchange="toggleReportIncludeAnswers(this.checked)" />
-            <span>Điền sẵn đáp án</span>
+            <span>Điền sẵn kết quả</span>
           </label>` : ''}
         <span class="badge-pill badge-sky">${rows.length} thí nghiệm</span>
       </div>
@@ -3676,14 +3886,14 @@ function renderReportModalBody() {
 
     <div class="rep-actions-bar">
       <span style="font-size:0.76rem;color:var(--text-muted);">
-        ${isScoreTab ? 'File Excel (.xls) có sẵn tiêu đề, màu trạng thái & tiếng Việt đầy đủ.' : 'Khổ A4 dọc tự canh lề, không cắt dòng khi in hoặc lưu PDF.'}
+        ${isScoreTab ? 'Xuất tệp Excel (.xls) hoặc CSV đầy đủ tiếng Việt.' : 'Khổ A4 dọc tự căn lề, không ngắt ngang bảng.'}
       </span>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
         ${isScoreTab
-          ? `<button type="button" onclick="exportTelemetryCSV()" class="secondary-cta btn-press" style="padding:9px 14px;font-size:0.82rem;">Tải bản CSV</button>
-             <button type="button" onclick="exportReportExcel()" class="primary-cta btn-press" style="padding:9px 18px;font-size:0.84rem;">Xuất bảng điểm Excel (.xls)</button>`
+          ? `<button type="button" onclick="exportTelemetryCSV()" class="secondary-cta btn-press" style="padding:9px 14px;font-size:0.82rem;">Xuất CSV</button>
+             <button type="button" onclick="exportReportExcel()" class="primary-cta btn-press" style="padding:9px 18px;font-size:0.84rem;">Xuất Excel (.xls)</button>`
           : `<button type="button" onclick="exportReportExcel()" class="secondary-cta btn-press" style="padding:9px 14px;font-size:0.82rem;">Xuất Excel (.xls)</button>
-             <button type="button" onclick="printLabReport()" class="primary-cta btn-press" style="padding:9px 18px;font-size:0.84rem;">In phiếu học tập (A4)</button>`}
+             <button type="button" onclick="printLabReport()" class="primary-cta btn-press" style="padding:9px 18px;font-size:0.84rem;">In phiếu (A4)</button>`}
       </div>
     </div>`;
 }
@@ -3708,30 +3918,30 @@ function printLabReport() {
   const sName = escapeHtml(app.telemetry.studentName || '......................................................');
   const sClass = escapeHtml(app.telemetry.studentClass || '............................');
   const isScore = rs.tab === 'score';
-  const scopeLabel = rs.scope === 'current' ? 'Bài hiện tại' : (rs.scope === 'done' ? 'Các thí nghiệm đã hoàn thành' : 'Toàn bộ theo bộ lọc');
+  const scopeLabel = rs.scope === 'current' ? 'Bài hiện tại' : (rs.scope === 'done' ? 'Thí nghiệm đã làm' : 'Theo bộ lọc');
 
   sheet.innerHTML = `
     <div class="pw-header">
       <div>
-        <div style="font-size:9.5pt;font-weight:700;text-transform:uppercase;color:#334155;">AR LAB – PHÒNG THÍ NGHIỆM KHTN ẢO THCS (SÌN HỒ)</div>
-        <div style="font-size:15pt;font-weight:800;margin-top:2px;color:#0f172a;">${isScore ? 'BẢNG ĐIỂM THỰC HÀNH THÍ NGHIỆM' : 'PHIẾU HỌC TẬP &amp; BÁO CÁO THỰC HÀNH'}</div>
-        <div style="font-size:9pt;color:#475569;margin-top:2px;">Phạm vi: ${scopeLabel} · Bộ sách Kết nối tri thức với cuộc sống</div>
+        <div style="font-size:9pt;font-weight:700;text-transform:uppercase;color:#334155;">PHÒNG THÍ NGHIỆM KHTN THCS (SÌN HỒ)</div>
+        <div style="font-size:14.5pt;font-weight:800;margin-top:2px;color:#0f172a;">${isScore ? 'BẢNG ĐIỂM THỰC HÀNH THÍ NGHIỆM' : 'PHIẾU HỌC TẬP THỰC HÀNH'}</div>
+        <div style="font-size:8.8pt;color:#475569;margin-top:2px;">Phạm vi: ${scopeLabel} · Bộ sách Kết nối tri thức</div>
       </div>
-      <div style="text-align:right;font-size:9.2pt;white-space:nowrap;">
+      <div style="text-align:right;font-size:9pt;white-space:nowrap;">
         <div><strong>Ngày xuất:</strong> ${nowStr}</div>
         <div><strong>Thời lượng:</strong> ${m.durationText}</div>
-        <div><strong>Xếp loại Quiz:</strong> ${rating.label}</div>
+        <div><strong>Xếp loại:</strong> ${rating.label}</div>
       </div>
     </div>
 
     <div class="pw-meta-box">
-      <div><strong>Họ và tên học sinh:</strong> ${sName}</div>
+      <div><strong>Họ và tên:</strong> ${sName}</div>
       <div><strong>Lớp / Trường:</strong> ${sClass}</div>
     </div>
 
     <div class="pw-kpi-strip">
       <div class="pw-kpi-item"><div class="pw-kpi-lbl">Thí nghiệm</div><div class="pw-kpi-val">${m.expDone}/${m.expTotal}</div></div>
-      <div class="pw-kpi-item"><div class="pw-kpi-lbl">Dự đoán POE</div><div class="pw-kpi-val">${m.poeCorrect}/${m.poeTotal}</div></div>
+      <div class="pw-kpi-item"><div class="pw-kpi-lbl">Dự đoán</div><div class="pw-kpi-val">${m.poeCorrect}/${m.poeTotal}</div></div>
       <div class="pw-kpi-item"><div class="pw-kpi-lbl">Điểm câu hỏi</div><div class="pw-kpi-val">${m.quizEarned}/${m.quizTotal}</div></div>
       <div class="pw-kpi-item"><div class="pw-kpi-lbl">Mẹo an toàn</div><div class="pw-kpi-val">${m.achCount}/${m.achTotal}</div></div>
     </div>
@@ -3740,17 +3950,17 @@ function printLabReport() {
       <thead>
         ${isScore
           ? `<tr>
-              <th style="width:6%;">STT</th>
+              <th style="width:6%;text-align:center;">STT</th>
               <th style="width:28%;">Bài &amp; Thí nghiệm</th>
               <th style="width:14%;">Trạng thái</th>
-              <th style="width:14%;">Dự đoán POE</th>
-              <th style="width:38%;">Kết luận / Kiến thức trọng tâm</th>
+              <th style="width:14%;">Dự đoán</th>
+              <th style="width:38%;">Kết luận trọng tâm</th>
             </tr>`
           : `<tr>
-              <th style="width:5%;">STT</th>
+              <th style="width:6%;text-align:center;">STT</th>
               <th style="width:26%;">Bài &amp; Thí nghiệm</th>
-              <th style="width:14%;">Dự đoán POE</th>
-              <th style="width:55%;">${rs.includeAnswers ? 'Hiện tượng quan sát &amp; Công thức / Kết luận' : 'Ghi chép của học sinh (Hiện tượng &amp; Kết luận)'}</th>
+              <th style="width:14%;">Dự đoán</th>
+              <th style="width:54%;">${rs.includeAnswers ? 'Hiện tượng &amp; Kết luận' : 'Ghi chép của học sinh'}</th>
             </tr>`}
       </thead>
       <tbody>
@@ -3761,18 +3971,18 @@ function printLabReport() {
           if (isScore) {
             return `<tr>
               <td style="text-align:center;">${idx + 1}</td>
-              <td><strong>${row.lesson}</strong><br/>${row.name}</td>
+              <td><strong>${escapeHtml(row.lesson)}</strong><br/>${escapeHtml(row.name)}</td>
               <td class="${done ? 'pw-status-ok' : 'pw-status-pending'}">${done ? 'Hoàn thành' : 'Chưa làm'}</td>
               <td>${poeTxt}</td>
-              <td>${row.eq || '—'}</td>
+              <td>${escapeHtml(row.eq || '—')}</td>
             </tr>`;
           }
           const linesHtml = '<div class="pw-write-line"></div><div class="pw-write-line"></div><div class="pw-write-line"></div>';
           return `<tr>
             <td style="text-align:center;">${idx + 1}</td>
-            <td><strong>${row.lesson}</strong><br/>${row.name}</td>
+            <td><strong>${escapeHtml(row.lesson)}</strong><br/>${escapeHtml(row.name)}</td>
             <td>${poeTxt}</td>
-            <td>${rs.includeAnswers && done ? `<div>${row.obs}</div>${row.eq ? `<div style="margin-top:3px;"><strong>Kết luận:</strong> ${row.eq}</div>` : ''}` : linesHtml}</td>
+            <td>${rs.includeAnswers && done ? `<div>${escapeHtml(row.obs)}</div>${row.eq ? `<div style="margin-top:3px;"><strong>Kết luận:</strong> ${escapeHtml(row.eq)}</div>` : ''}` : linesHtml}</td>
           </tr>`;
         }).join('')}
       </tbody>
@@ -3780,13 +3990,13 @@ function printLabReport() {
 
     <div class="pw-sign-row">
       <div class="pw-comment-box">
-        <strong>Nhận xét &amp; Đánh giá của Giáo viên bộ môn:</strong>
+        <strong>Nhận xét của Giáo viên:</strong>
         <div class="pw-write-line" style="margin-top:8px;"></div>
         <div class="pw-write-line"></div>
       </div>
       <div class="pw-sign-box">
         <div><strong>Học sinh thực hành</strong></div>
-        <div style="font-size:8.8pt;font-style:italic;color:#475569;">(Ký và ghi rõ họ tên)</div>
+        <div style="font-size:8.6pt;font-style:italic;color:#475569;">(Ký và ghi rõ họ tên)</div>
       </div>
     </div>`;
 
@@ -3821,18 +4031,18 @@ function exportReportExcel() {
 </head>
 <body>
 <table>
-  <tr><td colspan="6" class="banner">AR LAB – BẢNG ĐIỂM THỰC HÀNH KHTN 6–9 (KẾT NỐI TRI THỨC)</td></tr>
+  <tr><td colspan="6" class="banner">BẢNG ĐIỂM THỰC HÀNH KHTN 6–9 (KẾT NỐI TRI THỨC)</td></tr>
   <tr><td colspan="6" class="sub">Ngày xuất: ${nowStr} &nbsp;|&nbsp; Trường TH&amp;THCS Sìn Hồ</td></tr>
-  <tr><td class="lbl">Họ và tên học sinh</td><td colspan="2">${sName}</td><td class="lbl">Lớp / Trường</td><td colspan="2">${sClass}</td></tr>
-  <tr><td class="lbl">Thí nghiệm hoàn thành</td><td>${m.expDone}/${m.expTotal}</td><td class="lbl">Dự đoán POE đúng</td><td>${m.poeCorrect}/${m.poeTotal}</td><td class="lbl">Điểm câu hỏi</td><td>${m.quizEarned}/${m.quizTotal} (${rating.label})</td></tr>
-  <tr><td class="lbl">Thời gian thực hành</td><td>${m.durationText}</td><td class="lbl">Tình huống an toàn</td><td>${m.achCount}/${m.achTotal}</td><td class="lbl">Lượt làm lại / Cảnh báo</td><td>${app.telemetry.resetsCount || 0} / ${app.telemetry.safetyWarnings || 0}</td></tr>
+  <tr><td class="lbl">Họ và tên</td><td colspan="2">${sName}</td><td class="lbl">Lớp / Trường</td><td colspan="2">${sClass}</td></tr>
+  <tr><td class="lbl">Thí nghiệm</td><td>${m.expDone}/${m.expTotal}</td><td class="lbl">Dự đoán đúng</td><td>${m.poeCorrect}/${m.poeTotal}</td><td class="lbl">Điểm câu hỏi</td><td>${m.quizEarned}/${m.quizTotal} (${rating.label})</td></tr>
+  <tr><td class="lbl">Thời gian</td><td>${m.durationText}</td><td class="lbl">Mẹo an toàn</td><td>${m.achCount}/${m.achTotal}</td><td class="lbl">Làm lại / Cảnh báo</td><td>${app.telemetry.resetsCount || 0} / ${app.telemetry.safetyWarnings || 0}</td></tr>
   <tr><td colspan="6" style="border:none;height:10px;"></td></tr>
   <tr>
     <th class="hdr" style="width:45px;">STT</th>
     <th class="hdr" style="width:170px;">Bài học</th>
     <th class="hdr" style="width:210px;">Thí nghiệm</th>
     <th class="hdr" style="width:110px;">Trạng thái</th>
-    <th class="hdr" style="width:120px;">Dự đoán POE</th>
+    <th class="hdr" style="width:120px;">Dự đoán</th>
     <th class="hdr" style="width:320px;">Kết luận / Công thức</th>
   </tr>
   ${rows.map((row, idx) => {
@@ -3857,12 +4067,12 @@ function exportReportExcel() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `AR_LAB_BangDiem_${new Date().toISOString().slice(0, 10)}.xls`;
+  a.download = `BangDiem_KHTN_${new Date().toISOString().slice(0, 10)}.xls`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Đã xuất bảng điểm Excel (.xls) có định dạng!', 'check');
+  showToast('Đã xuất bảng điểm Excel (.xls)!', 'check');
 }
 
 function exportTelemetryCSV() {
@@ -3873,19 +4083,19 @@ function exportTelemetryCSV() {
   const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
   const lines = [
-    ['Chỉ số báo cáo AR LAB', 'Giá trị'].map(csvEsc).join(','),
+    ['Chỉ số báo cáo thực hành', 'Giá trị'].map(csvEsc).join(','),
     ['Họ và tên học sinh', app.telemetry.studentName || 'Không ghi tên'].map(csvEsc).join(','),
     ['Lớp / Trường', app.telemetry.studentClass || 'Không ghi lớp'].map(csvEsc).join(','),
     ['Ngày xuất báo cáo', new Date().toLocaleDateString('vi-VN')].map(csvEsc).join(','),
     ['Thời gian thực hành', m.durationText].map(csvEsc).join(','),
     ['Số thí nghiệm hoàn thành', `${m.expDone}/${m.expTotal}`].map(csvEsc).join(','),
-    ['Dự đoán POE chính xác', `${m.poeCorrect}/${m.poeTotal}`].map(csvEsc).join(','),
+    ['Dự đoán chính xác', `${m.poeCorrect}/${m.poeTotal}`].map(csvEsc).join(','),
     ['Điểm câu hỏi (Xếp loại)', `${m.quizEarned}/${m.quizTotal} (${rating.label})`].map(csvEsc).join(','),
-    ['Tình huống an toàn đã biết', `${m.achCount}/${m.achTotal}`].map(csvEsc).join(','),
+    ['Mẹo an toàn đã biết', `${m.achCount}/${m.achTotal}`].map(csvEsc).join(','),
     ['Số cảnh báo an toàn', app.telemetry.safetyWarnings || 0].map(csvEsc).join(','),
     ['Số lượt làm lại', app.telemetry.resetsCount || 0].map(csvEsc).join(','),
     '',
-    ['STT', 'Bài học', 'Thí nghiệm', 'Trạng thái', 'Dự đoán POE', 'Kết luận / Công thức'].map(csvEsc).join(',')
+    ['STT', 'Bài học', 'Thí nghiệm', 'Trạng thái', 'Dự đoán', 'Kết luận / Công thức'].map(csvEsc).join(',')
   ];
 
   rows.forEach((row, idx) => {
@@ -3899,7 +4109,7 @@ function exportTelemetryCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `AR_LAB_BangDiem_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `BangDiem_KHTN_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -4006,6 +4216,17 @@ function spawnCelebrationBurst(cx = VW * 0.5, cy = VH * 0.35, count = 26) {
   }
 }
 
+function triggerGuidanceGlow() {
+  LabAudio.playGlassClick();
+  if (app.activeWipLessonId) return;
+  const step = getActiveLabModule().getNextStep(app.activeExp, app.unlocked);
+  if (!step || !step.from) {
+    showToast(step && step.text ? step.text : 'Hãy quan sát hiện tượng thí nghiệm!', 'info');
+    return;
+  }
+  app.guidanceGlowUntil = performance.now() + 6000;
+}
+
 function updateHintText(force = false) {
   if (!app.helpMode) return;
   const step = getActiveLabModule().getNextStep(app.activeExp, app.unlocked);
@@ -4016,7 +4237,14 @@ function updateHintText(force = false) {
   if (force || badgeKey !== lastHintBadgeKey) {
     const stepAdvanced = !force && lastHintBadgeKey !== '' && badgeKey !== lastHintBadgeKey;
     lastHintBadgeKey = badgeKey;
-    if (stepAdvanced) pulseAttention(getCachedEl('hintPill'), isDone ? 'check' : 'info');
+    if (stepAdvanced) {
+      app.guidanceGlowUntil = 0;
+      if (app.stuckHint.shown) resetStuckHintTimer();
+      const hp = getCachedEl('hintPill');
+      if (hp && !hp.classList.contains('hidden')) {
+        pulseAttention(hp, isDone ? 'check' : 'info');
+      }
+    }
     const badgeEl = getCachedEl('hintStepBadge');
     if (badgeEl) {
       badgeEl.textContent = isDone ? 'Hoàn thành' : `Bước ${doneCount + 1}/${steps.length}`;
@@ -4030,19 +4258,17 @@ function updateHintText(force = false) {
   if (el) el.textContent = step.text;
   if (app.stuckHint.shown) {
     const stuckEl = document.getElementById('stuckHintText');
-    if (stuckEl) stuckEl.textContent = step.text ? `Gợi ý bước tiếp theo: ${step.text}` : '';
+    if (stuckEl) stuckEl.textContent = step.text || '';
   }
 }
 
 function hideStuckHintBanner() {
   app.stuckHint.shown = false;
-  const banner = document.getElementById('stuckHintBanner');
-  if (banner) {
-    banner.classList.remove('anim-pop-in');
-    banner.classList.add('hidden');
+  if (TopNoticeManager.transientId === 'stuckHintBanner') {
+    TopNoticeManager.dismiss('stuckHintBanner', true);
+  } else {
+    TopNoticeManager._hideImmediate('stuckHintBanner');
   }
-  document.getElementById('hintPill')?.classList.remove('stuck-highlight');
-  document.getElementById('autoDemoBtn')?.classList.remove('stuck-highlight');
 }
 
 function resetStuckHintTimer() {
@@ -4055,40 +4281,21 @@ function resetStuckHintTimer() {
 function showStuckHintBanner() {
   if (app.stuckHint.dismissed || app.stuckHint.shown) return;
   if (app.activeWipLessonId || isCurrentExpCompleted() || app.autoDemo.active || LabMinigame.active) return;
+  if (TopNoticeManager.dangerActive) return;
   app.stuckHint.shown = true;
 
   if (!app.helpMode) {
     app.helpMode = true;
     syncHelpDockBtn();
-    updateHintText(true);
-    presentTopBanner('hintPill');
-  } else {
-    updateHintText(true);
   }
 
-  const hintPill = document.getElementById('hintPill');
-  const autoDemoBtn = document.getElementById('autoDemoBtn');
-  if (hintPill) {
-    hintPill.classList.add('stuck-highlight');
-    pulseAttention(hintPill, 'warn');
-  }
-  if (autoDemoBtn) {
-    autoDemoBtn.classList.add('stuck-highlight');
-    pulseAttention(autoDemoBtn, 'info');
-  }
-
-  const banner = document.getElementById('stuckHintBanner');
   const textEl = document.getElementById('stuckHintText');
   const step = getActiveLabModule().getNextStep(app.activeExp, app.unlocked);
   const hintMsg = (step && step.text)
-    ? `Gợi ý bước tiếp theo: ${step.text}`
-    : 'Em đang thao tác hơi lâu — bấm "Xem làm mẫu" để xem hướng dẫn trực quan nhé!';
+    ? step.text
+    : 'Bấm "Xem làm mẫu" để xem hướng dẫn trực quan!';
   if (textEl) textEl.textContent = hintMsg;
-  if (banner) {
-    banner.classList.remove('hidden', 'anim-pop-out', 'anim-pop-in');
-    void banner.offsetWidth;
-    banner.classList.add('anim-pop-in');
-  }
+  TopNoticeManager.showTransient('stuckHintBanner', 12000, 'anim-banner-in');
 }
 
 function dismissStuckHintBanner() {
@@ -4184,15 +4391,15 @@ function startAutoDemo() {
   LabAudio.playGlassClick();
   resetStuckHintTimer();
   getActiveLabModule().init(app.activeExp);
+  app.guidanceGlowUntil = 0;
   particles = [];
-  dismissTopBanner('dangerBanner', true);
-  dismissTopBanner('easterBanner', true);
+  TopNoticeManager.clearAll(true);
   lastChecklistKey = '';
   renderChecklist(true);
 
   app.helpMode = true;
   syncHelpDockBtn();
-  presentTopBanner('hintPill');
+  TopNoticeManager.syncIdle();
   app.autoDemo = { active: true, phase: 0, t: 0 };
   document.getElementById('autoDemoBtn').innerHTML = `${SVG_ICONS.pause}<span>Dừng mẫu</span>`;
   updateHintText(true);
@@ -4288,7 +4495,9 @@ const labHelpers = {
     } else {
       b.angle = damp(b.angle || 0, 0, 5.8, dt);
       b.pouring = false;
-      if (Math.abs(b.angle) < 0.08) b.pourDir = b.x <= cfg.targetX ? 1 : -1;
+      if (Math.abs(b.angle) < 0.08 && Math.abs(b.x - cfg.targetX) > 16) {
+        b.pourDir = b.x <= cfg.targetX ? 1 : -1;
+      }
     }
 
     b._pourStream = null;
@@ -4555,9 +4764,11 @@ function onPointerDown(e) {
 
   const res = getActiveLabModule().onPointerDown(app.activeExp, p, pad, labHelpers);
   if (res && res.target && res.obj) {
+    const isSyntheticObj = Number.isFinite(res.obj.x) && Number.isFinite(res.obj.y) &&
+      Math.abs(res.obj.x - p.x) < 0.001 && Math.abs(res.obj.y - p.y) < 0.001;
     app.drag.target = res.target;
     app.drag.offX = Number.isFinite(res.obj.x) ? res.obj.x - p.x : 0;
-    app.drag.offY = (Number.isFinite(res.obj.y) ? res.obj.y - p.y : 0) - (isTouch ? 18 : 0);
+    app.drag.offY = (Number.isFinite(res.obj.y) ? res.obj.y - p.y : 0) - (isTouch && !isSyntheticObj && !res.noTouchLift ? 18 : 0);
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     canvas.style.cursor = 'grabbing';
   }
@@ -4690,7 +4901,6 @@ function mainLoop(now) {
   const mod = getActiveLabModule();
   if (LabMinigame.active) {
     LabMinigame.update(dt);
-    mod.update(app.activeExp, dt, app.drag.target, app.autoDemo.active, labHelpers);
   } else if (app.autoDemo.active) {
     const demoDt = dt * 0.55;
     app.autoDemo.t += demoDt;
@@ -4744,8 +4954,8 @@ function mainLoop(now) {
   if (LabMinigame.active) {
     LabMinigame.drawScene(ctx, VW, VH, isDark, now);
   } else {
-    const stuckActive = !!(app.stuckHint.shown && !expCompleted);
-    if (app.helpMode || stuckActive) drawGuidanceOverlay(ctx, mod.getNextStep(app.activeExp, app.unlocked), now, stuckActive);
+    const glowActive = !!(app.stuckHint?.shown && !expCompleted) || (now < (app.guidanceGlowUntil || 0));
+    drawGuidanceOverlay(ctx, mod.getNextStep(app.activeExp, app.unlocked), now, glowActive);
     if (app.hoverLabel) drawTooltip(ctx, app.hoverLabel, isDark, VW);
   }
 
@@ -4755,7 +4965,7 @@ function mainLoop(now) {
     LabARCamera.drawOverlay(ctx, view.w, view.h);
   }
   } catch (err) {
-    console.error('[AR LAB mainLoop error]', err);
+    console.error('[Phòng thí nghiệm ảo - lỗi vòng lặp]', err);
   }
 
   requestAnimationFrame(mainLoop);

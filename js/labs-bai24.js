@@ -23,7 +23,7 @@ const LabBai24 = {
         lamp: { x: 195, y: 392, hx: 195, hy: 392, on: false, under: false },
         flask: { x: 335, y: 266, temp: 25, gasFlow: 0 },
         tube: {
-          x: 615, y: 342, hx: 615, hy: 342,
+          x: 615, y: 338, hx: 615, hy: 338,
           ml: 0, targetMl: 2.0, targetTag: '2 mL', pxPerMl: 30,
           brColor: 1.0, decolorized: false,
           liquidTop: 'rgba(234,88,12,0.90)', liquidBot: 'rgba(234,88,12,0.83)',
@@ -32,6 +32,7 @@ const LabBai24 = {
         bromine: { x: 815, y: 362, hx: 815, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 815, capY: 280 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
         warnedNoBr: false,
+        mgDone: false,
         run: { brAdded: false, heated: false, decolorized: false }
       };
     }
@@ -77,9 +78,9 @@ const LabBai24 = {
         return { text: 'Kéo đèn cồn đang cháy đặt vào dưới bình cầu để đun sinh khí ethylene (C₂H₄).', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.flask.x, y: 392 } };
       }
       if (!r.decolorized) {
-        return { text: 'Khí C₂H₄ đang sục qua ống nghiệm... Quan sát nước bromine màu da cam nhạt dần rồi mất màu!', from: null, to: null };
+        return { text: 'Khí C₂H₄ đang sục qua ống... Quan sát nước bromine nhạt rồi mất màu!', from: null, to: null };
       }
-      return { text: 'Hoàn thành! Khí C₂H₄ đã làm mất màu nước bromine. Mở "Câu hỏi" để ghi nhớ kiến thức.', from: null, to: null };
+      return { text: 'Hoàn thành! Khí C₂H₄ đã làm mất màu da cam của nước bromine.', from: null, to: null };
     }
 
     const d = this.s.tn1, r = d.run;
@@ -97,7 +98,7 @@ const LabBai24 = {
     if (!r.jetLit) {
       return { text: 'Kéo que đóm đang cháy lại đầu ống dẫn khí vuốt nhọn để đốt khí ethylene.', from: { x: d.splint.x - 48, y: d.splint.y - 12 }, to: { x: d.flask.tipX, y: d.flask.tipY } };
     }
-    return { text: 'Hoàn thành! Ethylene cháy sáng vàng tạo CO₂ và H₂O. Chuyển sang TN 2 để thử với nước bromine.', from: null, to: null };
+    return { text: 'Hoàn thành! Ethylene cháy sáng vàng tạo CO₂ và H₂O.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -247,10 +248,10 @@ const LabBai24 = {
       const d = this.s.tn1, lp = d.lamp, fl = d.flask, sp = d.splint, r = d.run;
       d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !lp.on && Math.hypot(d.lighter.x - 4 - lp.x, (d.lighter.y - 52) - (lp.y - 42)) < 56) {
-        lp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+        lp.on = true; LabAudio.playIgnite();
       }
       if (d.lighter.on && !sp.lit && Math.hypot(d.lighter.x - 4 - (sp.x - 65), (d.lighter.y - 52) - sp.y) < 58) {
-        sp.lit = true; r.splintLit = true; d.lighter.on = false; LabAudio.playIgnite();
+        sp.lit = true; r.splintLit = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'b24_tn1_lighter' && !isAutoDemo) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
@@ -306,7 +307,7 @@ const LabBai24 = {
     const d = this.s.tn2, lp = d.lamp, fl = d.flask, tu = d.tube, br = d.bromine, r = d.run;
     d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
     if (d.lighter.on && !lp.on && Math.hypot(d.lighter.x - 4 - lp.x, (d.lighter.y - 52) - (lp.y - 42)) < 56) {
-      lp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+      lp.on = true; LabAudio.playIgnite();
     }
     if (dragTarget !== 'b24_tn2_lighter' && !isAutoDemo) {
       d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
@@ -324,6 +325,31 @@ const LabBai24 = {
     }
 
     const overTube = Math.abs(br.x - tu.x) < 90 && br.y < tu.y - 76 && br.y > 70;
+    if (overTube && br.capOpen && !isAutoDemo && helpers.minigameEnabled && dragTarget === 'b24_tn2_bromine' && !LabMinigame.active && !d.mgDone && tu.ml < 1.8) {
+      helpers.cancelDrag();
+      br.x = br.hx; br.y = br.hy; br.angle = 0; br.pouring = false;
+      LabMinigame.open({
+        mode: 'measure_closeup',
+        title: 'Đong 2,0 mL nước Bromine (Br₂)',
+        subtitle: 'Góc nhìn cận cảnh · Chạm đúng vùng xanh lá để rót đủ 2,0 mL Br₂',
+        actionLabel: 'RÓT NƯỚC Br₂',
+        hitText: 'Chuẩn! Đã rót đủ 2,0 mL nước Bromine.',
+        needed: 2,
+        speed: 0.88,
+        zoneWidth: 0.30,
+        onHit: () => {
+          tu.ml = Math.min(2.0, tu.ml + 1.0);
+          LabAudio.playDrop();
+          if (tu.ml >= 1.8 && !r.brAdded) {
+            r.brAdded = true;
+            helpers.showToast('Đã rót đủ 2 mL nước bromine!', 'info');
+          }
+        },
+        onComplete: () => { d.mgDone = true; },
+        onDismiss: () => { d.mgDone = true; }
+      });
+      return;
+    }
     const pouring = helpers.updateBottlePour({
       bottle: br, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 30),
       overTarget: overTube, isDragging: dragTarget === 'b24_tn2_bromine', isFull: tu.ml >= 2.5,
@@ -413,11 +439,13 @@ const LabBai24 = {
 
       if (dragTarget === 'b24_tn1_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 42);
       drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.96, 0, 0, nowMs);
-      drawReadoutPill(ctx, d.lighter.x, 448, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 84);
+      if (Math.abs(d.lighter.x - fl.x) > 130 && Math.abs(d.lighter.x - lp.x) > 105) {
+        drawReadoutPill(ctx, d.lighter.x, 448, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 84);
+      }
 
       if (dragTarget === 'b24_tn1_splint') drawActiveHalo(ctx, sp.x, sp.y, 48);
       drawWoodenSplint(ctx, sp.x, sp.y, sp.lit, 130, sp.fuel, false, nowMs);
-      if (Math.abs(sp.x - fl.x) > 130) {
+      if (Math.abs(sp.x - fl.x) > 130 && Math.abs(sp.x - d.lighter.x) > 105) {
         drawReadoutPill(ctx, sp.x, 448, sp.lit ? 'Que đóm cháy' : 'Que đóm gỗ', sp.lit ? 'hot' : 'normal', isDark, 96);
       }
       return;

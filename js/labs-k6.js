@@ -26,10 +26,11 @@ const LabK6 = {
       dish: { x: 775, y: 398 },
       spatula: { x: 775, y: 345, hx: 775, hy: 345, hasCrystal: false },
       tube: {
-        x: 495, y: 342, hx: 495, hy: 342,
+        x: 495, y: 338, hx: 495, hy: 338,
         ml: 0, targetMl: 3.0, targetTag: '3 mL', pxPerMl: 30,
         crystalIn: false, purpleProgress: 0, done: false
       },
+      mgDone: false,
       run: { waterPoured: false, crystalAdded: false, dissolved: false }
     };
 
@@ -41,6 +42,7 @@ const LabK6 = {
       lamp: { x: 720, y: 392, hx: 720, hy: 392, on: false, under: false },
       lighter: { x: 855, y: 392, hx: 855, hy: 392, on: false, spark: 0 },
       warnedNoBrine: false,
+      mgDone: false,
       run: { brinePoured: false, lampHeated: false, crystallized: false }
     };
   },
@@ -87,22 +89,22 @@ const LabK6 = {
     if (lid === 'k6_dd') {
       const d = this.s.k6_dd, r = d.run;
       if (!d.water.capOpen && d.tube.ml < 2.6) return { text: 'Chạm vào nắp lọ Nước cất (H₂O) để mở nắp.', from: { x: d.water.capX, y: d.water.capY }, to: null };
-      if (d.tube.ml < 2.6) return { text: `Kéo lọ Nước cất lên miệng ống nghiệm rót 3,0 mL (hiện có ${d.tube.ml.toFixed(1)} / 3,0 mL).`, from: { x: d.water.x, y: d.water.y }, to: { x: d.tube.x - 42, y: d.tube.y - 135 } };
-      if (!d.spatula.hasCrystal && !d.tube.crystalIn) return { text: 'Kéo thìa thủy tinh chạm vào đĩa thuốc tím (KMnO₄) để lấy tinh thể.', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.dish.x, y: d.dish.y - 10 } };
-      if (!d.tube.crystalIn) return { text: 'Kéo thìa có thuốc tím đưa lên miệng ống nghiệm để thả vào nước.', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.tube.x, y: d.tube.y - 110 } };
-      if (!r.dissolved) return { text: 'Tinh thể thuốc tím đang khuếch tán và hòa tan vào nước tạo dung dịch màu tím...', from: null, to: null };
-      return { text: 'Hoàn thành! Chất rắn KMnO₄ tan đều trong nước tạo dung dịch đồng nhất. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
+      if (d.tube.ml < 2.6) return { text: `Kéo lọ nước cất rót 3,0 mL vào ống nghiệm (${d.tube.ml.toFixed(1)}/3,0 mL).`, from: { x: d.water.x, y: d.water.y }, to: { x: d.tube.x - 42, y: d.tube.y - 135 } };
+      if (!d.spatula.hasCrystal && !d.tube.crystalIn) return { text: 'Kéo thìa thủy tinh lấy tinh thể thuốc tím (KMnO₄).', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.dish.x, y: d.dish.y - 10 } };
+      if (!d.tube.crystalIn) return { text: 'Kéo thìa có thuốc tím thả vào ống nghiệm.', from: { x: d.spatula.x, y: d.spatula.y }, to: { x: d.tube.x, y: d.tube.y - 110 } };
+      if (!r.dissolved) return { text: 'Tinh thể thuốc tím đang tan tạo dung dịch màu tím...', from: null, to: null };
+      return { text: 'Hoàn thành! KMnO₄ tan đều tạo dung dịch đồng nhất.', from: null, to: null };
     }
     if (lid === 'k6_tach') {
       const d = this.s.k6_tach, r = d.run;
-      if (!d.brine.capOpen && !r.brinePoured) return { text: 'Chạm vào nắp lọ Dung dịch muối ăn (NaCl) để mở nắp.', from: { x: d.brine.capX, y: d.brine.capY }, to: null };
-      if (!r.brinePoured) return { text: `Kéo lọ nước muối lên trên bát sứ rót 2,0 mL (hiện có ${d.evapDish.ml.toFixed(1)} / 2,0 mL).`, from: { x: d.brine.x, y: d.brine.y }, to: { x: d.evapDish.x - 45, y: d.evapDish.y - 68 } };
+      if (!d.brine.capOpen && !r.brinePoured) return { text: 'Chạm nắp lọ nước muối (NaCl) để mở nắp.', from: { x: d.brine.capX, y: d.brine.capY }, to: null };
+      if (!r.brinePoured) return { text: `Kéo lọ nước muối rót 2,0 mL vào bát sứ (${d.evapDish.ml.toFixed(1)}/2,0 mL).`, from: { x: d.brine.x, y: d.brine.y }, to: { x: d.evapDish.x - 45, y: d.evapDish.y - 68 } };
       if (!d.lamp.on && !r.crystallized) {
         if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
         return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để châm lửa.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
       }
-      if (!r.crystallized) return { text: 'Kéo đèn cồn đang cháy đặt dưới bát sứ trên kiềng để đun bay hơi nước.', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.evapDish.x, y: 392 } };
-      return { text: 'Hoàn thành! Nước đã bay hơi hết, để lại tinh thể muối ăn màu trắng trong bát sứ. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
+      if (!r.crystallized) return { text: 'Kéo đèn cồn đang cháy đặt dưới bát sứ để đun cạn.', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.evapDish.x, y: 392 } };
+      return { text: 'Hoàn thành! Nước bay hơi hết, còn lại tinh thể muối trắng.', from: null, to: null };
     }
     const d = this.s.k6_oxy, r = d.run;
     if (!d.jar.lidOpen) return { text: 'Chạm vào nắp kính đậy bình khí Oxygen (O₂) để mở bình.', from: { x: d.jar.lidX, y: d.jar.lidY }, to: null };
@@ -110,8 +112,8 @@ const LabK6 = {
       if (!d.lighter.on) return { text: 'Chạm vào bật lửa để bật ngọn lửa.', from: { x: d.lighter.x, y: d.lighter.y - 12 }, to: null };
       return { text: 'Kéo bật lửa đang cháy châm đầu que đóm để tạo tàn đỏ.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.splint.x - 62, y: d.splint.y } };
     }
-    if (!r.flared) return { text: 'Kéo que đóm còn tàn đỏ đưa vào bên trong bình khí Oxygen.', from: { x: d.splint.x - 50, y: d.splint.y }, to: { x: d.jar.x, y: d.jar.y - 25 } };
-    return { text: 'Hoàn thành! Khí Oxygen duy trì và làm que đóm tàn đỏ bùng cháy sáng rực. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
+    if (!r.flared) return { text: 'Kéo que đóm còn tàn đỏ đưa vào bình khí Oxygen.', from: { x: d.splint.x - 50, y: d.splint.y }, to: { x: d.jar.x, y: d.jar.y - 25 } };
+    return { text: 'Hoàn thành! Khí Oxygen làm que đóm tàn đỏ bùng cháy sáng.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -323,6 +325,31 @@ const LabK6 = {
       if (dragTarget !== 'k6_spatula' && !isAutoDemo) { sp.x = damp(sp.x, sp.hx, 5.5, dt); sp.y = damp(sp.y, sp.hy, 5.5, dt); }
 
       const overTube = Math.abs(w.x - tu.x) < 92 && w.y < tu.y - 76 && w.y > 70;
+      if (overTube && w.capOpen && !isAutoDemo && helpers.minigameEnabled && dragTarget === 'k6_water' && !LabMinigame.active && !d.mgDone && tu.ml < 2.6) {
+        helpers.cancelDrag();
+        w.x = w.hx; w.y = w.hy; w.angle = 0; w.pouring = false;
+        LabMinigame.open({
+          mode: 'measure_closeup',
+          title: 'Đong 3,0 mL nước cất (H₂O)',
+          subtitle: 'Góc nhìn cận cảnh · Chạm đúng vùng xanh lá để rót đủ 3,0 mL',
+          actionLabel: 'RÓT NƯỚC CẤT',
+          hitText: 'Chuẩn vạch! Đã rót thêm 1,5 mL nước cất.',
+          needed: 2,
+          speed: 0.88,
+          zoneWidth: 0.30,
+          onHit: () => {
+            tu.ml = Math.min(3.0, tu.ml + 1.5);
+            LabAudio.playDrop();
+            if (tu.ml >= 2.6 && !r.waterPoured) {
+              r.waterPoured = true;
+              helpers.showToast('Đã rót đủ 3 mL nước cất!', 'info');
+            }
+          },
+          onComplete: () => { d.mgDone = true; },
+          onDismiss: () => { d.mgDone = true; }
+        });
+        return;
+      }
       const pouring = helpers.updateBottlePour({
         bottle: w, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 30),
         overTarget: overTube, isDragging: dragTarget === 'k6_water', isFull: tu.ml >= 3.4,
@@ -362,7 +389,7 @@ const LabK6 = {
       const d = this.s.k6_tach, b = d.brine, ed = d.evapDish, lp = d.lamp, r = d.run;
       d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !lp.on && Math.hypot(d.lighter.x - 4 - lp.x, (d.lighter.y - 52) - (lp.y - 42)) < 56) {
-        lp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+        lp.on = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'k6_tach_lighter' && !isAutoDemo) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
@@ -372,15 +399,42 @@ const LabK6 = {
 
       if (dragTarget !== 'k6_brine' && !isAutoDemo) { b.x = damp(b.x, b.hx, 5.5, dt); b.y = damp(b.y, b.hy, 5.5, dt); }
 
-      const overDish = !r.crystallized && Math.abs(b.x - ed.x) < 96 && b.y < ed.y - 36 && b.y > 70;
+      const overDish = Math.abs(b.x - ed.x) < 96 && b.y < ed.y - 36 && b.y > 70;
+      if (overDish && b.capOpen && !isAutoDemo && helpers.minigameEnabled && dragTarget === 'k6_brine' && !LabMinigame.active && !d.mgDone && ed.ml < 1.9) {
+        helpers.cancelDrag();
+        b.x = b.hx; b.y = b.hy; b.angle = 0; b.pouring = false;
+        LabMinigame.open({
+          mode: 'measure_closeup',
+          title: 'Đong 2,0 mL nước muối (NaCl)',
+          subtitle: 'Góc nhìn cận cảnh · Chạm vùng xanh lá để rót đủ 2,0 mL vào bát sứ',
+          actionLabel: 'RÓT NƯỚC MUỐI',
+          hitText: 'Chuẩn! Nước muối đã vào bát sứ.',
+          needed: 2,
+          speed: 0.88,
+          zoneWidth: 0.30,
+          onHit: () => {
+            ed.ml = Math.min(2.0, ed.ml + 1.0);
+            ed.saltCrust = Math.max(0, Math.min(1, 1 - ed.ml / 2.0));
+            LabAudio.playDrop();
+            if (ed.ml >= 1.9 && !r.brinePoured) {
+              r.brinePoured = true;
+              helpers.showToast('Đã rót 2 mL dung dịch muối ăn vào bát sứ!', 'info');
+            }
+          },
+          onComplete: () => { d.mgDone = true; },
+          onDismiss: () => { d.mgDone = true; }
+        });
+        return;
+      }
       const pouring = helpers.updateBottlePour({
         bottle: b, targetX: ed.x, targetY: ed.y - 4,
-        overTarget: overDish, isDragging: dragTarget === 'k6_brine', isFull: ed.ml >= 2.5 || r.crystallized,
+        overTarget: overDish, isDragging: dragTarget === 'k6_brine', isFull: ed.ml >= 2.5,
         spill: d.spill, dt,
         spillTitle: 'Đổ nước muối ra mặt bàn!',
         spillDesc: 'Đừng hạ thấp hoặc đặt lệch chai muối ăn khi đang mở nắp — hãy đưa miệng chai vào đúng phía trên bát sứ!',
         onPour: () => {
           ed.ml = Math.min(2.5, ed.ml + dt * 1.45);
+          ed.saltCrust = Math.max(0, Math.min(1, ed.saltCrust - dt * 0.45));
           if (ed.ml >= 1.9 && !r.brinePoured) {
             r.brinePoured = true;
             helpers.showToast('Đã rót 2 mL dung dịch muối ăn vào bát sứ!', 'info');
@@ -392,16 +446,16 @@ const LabK6 = {
       const under = lp.on && Math.hypot(lp.x - ed.x, lp.y - 392) < 72;
       lp.under = under;
       if (dragTarget !== 'k6_lamp' && !isAutoDemo) {
-        lp.x = damp(lp.x, under && !r.crystallized ? ed.x : lp.hx, 5.5, dt);
+        lp.x = damp(lp.x, under ? ed.x : lp.hx, 5.5, dt);
         lp.y = damp(lp.y, lp.hy, 5.5, dt);
       }
       LabAudio.setFlame(lp.on, false);
 
-      if (under && !r.brinePoured && !r.crystallized && !d.warnedNoBrine) {
+      if (under && !r.brinePoured && ed.ml < 0.05 && !d.warnedNoBrine) {
         d.warnedNoBrine = true;
         helpers.showToast('Hãy rót khoảng 2 mL nước muối (NaCl) vào bát sứ trước khi đun!', 'warn');
       }
-      if (under && r.brinePoured && !r.crystallized) {
+      if (under && ed.ml > 0.04) {
         r.lampHeated = true;
         ed.temp = Math.min(104, ed.temp + dt * 36);
         if (ed.temp >= 85) {
@@ -413,9 +467,11 @@ const LabK6 = {
           if (ed.ml <= 0.04) {
             ed.ml = 0;
             ed.saltCrust = 1;
-            r.crystallized = true;
-            lp.on = false;
-            helpers.unlockDiscovery('k6_evapSalt', 'Cô cạn thành công: Nước bay hơi hết, thu được muối ăn NaCl kết tinh trắng!');
+            if (!r.crystallized) {
+              r.crystallized = true;
+              lp.on = false;
+              helpers.unlockDiscovery('k6_evapSalt', 'Cô cạn thành công: Nước bay hơi hết, thu được muối ăn NaCl kết tinh trắng!');
+            }
           }
         }
       } else {
@@ -428,7 +484,7 @@ const LabK6 = {
     const d = this.s.k6_oxy, jar = d.jar, sp = d.splint, r = d.run;
     d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
     if (d.lighter.on && !sp.ember && Math.hypot(d.lighter.x - 4 - (sp.x - 65), (d.lighter.y - 52) - sp.y) < 58) {
-      sp.ember = true; r.emberLit = true; d.lighter.on = false; LabAudio.playIgnite();
+      sp.ember = true; r.emberLit = true; LabAudio.playIgnite();
       helpers.showToast('Que đóm đã có tàn đỏ! Đưa vào trong bình khí O₂.', 'info');
     }
     if (dragTarget !== 'k6_oxy_lighter' && !isAutoDemo) {
@@ -514,7 +570,7 @@ const LabK6 = {
       drawTripodGauze(ctx, ed.x, 324, 134, 98, isDark);
       if (dragTarget === 'k6_lamp') drawActiveHalo(ctx, lp.x, lp.y, 48);
       drawSpiritLamp(ctx, lp, isDark, nowMs);
-      if (Math.abs(lp.x - ed.x) > 110) {
+      if (Math.abs(lp.x - ed.x) > 165 && Math.abs(lp.x - d.lighter.x) > 110) {
         drawReadoutPill(ctx, lp.x, 464, lp.on ? 'Đèn cồn đang cháy' : 'Đèn cồn', lp.on ? 'hot' : 'normal', isDark, 106);
       }
 
@@ -538,7 +594,9 @@ const LabK6 = {
 
       if (dragTarget === 'k6_tach_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 44);
       drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 1.0, 0, 0, nowMs);
-      drawReadoutPill(ctx, d.lighter.x, 464, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 88);
+      if (Math.abs(d.lighter.x - ed.x) > 155) {
+        drawReadoutPill(ctx, d.lighter.x, 464, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 88);
+      }
 
       drawBenchSpill(ctx, d.spill);
       if (dragTarget === 'k6_brine') drawActiveHalo(ctx, b.x, b.y, 50);
@@ -575,7 +633,9 @@ const LabK6 = {
 
     if (dragTarget === 'k6_oxy_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 44);
     drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 1.0, 0, 0, nowMs);
-    drawReadoutPill(ctx, d.lighter.x, 448, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 88);
+    if (Math.abs(d.lighter.x - jar.x) > 150) {
+      drawReadoutPill(ctx, d.lighter.x, 448, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 88);
+    }
 
     if (dragTarget === 'k6_splint') drawActiveHalo(ctx, sp.x, sp.y, 48);
     drawWoodenSplint(ctx, sp.x, sp.y, sp.flaming, 130, 1.0, false, nowMs);
@@ -595,7 +655,7 @@ const LabK6 = {
       ctx.drawImage(ParticleSprites.warmFlame, sp.x - 65 - 38, sp.y - 14 - 38, 76, 76);
       ctx.restore();
     }
-    if (Math.abs(sp.x - jar.x) > 125) {
+    if (Math.abs(sp.x - jar.x) > 155 && Math.abs(sp.x - d.lighter.x) > 120) {
       drawReadoutPill(ctx, sp.x, 448, sp.flaming ? 'Bùng cháy sáng rực!' : (sp.ember ? 'Que đóm còn tàn đỏ' : 'Que đóm gỗ'), sp.flaming ? 'hot' : 'normal', isDark, 128);
     }
   }

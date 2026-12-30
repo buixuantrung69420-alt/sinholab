@@ -35,6 +35,7 @@ const LabBai26 = {
         forceps: { x: 676, y: 418, hx: 676, hy: 418, holdingNa: false },
         lighter: { x: 804, y: 402, hx: 804, hy: 402, on: false, spark: 0, scorched: 0, angle: 0 },
         splint: { x: 892, y: 420, hx: 892, hy: 420, lit: false, fuel: 1.0, burntOut: false },
+        mgDone: false,
         run: { poured: false, jarOpened: false, reacted: false, h2Pop: false }
       };
     }
@@ -68,39 +69,39 @@ const LabBai26 = {
     if (expId === 'tn1') {
       const s = this.tn1, r = s.run;
       if (s.dish.overburn) return { text: 'CẢNH BÁO CHÁY NỔ: Lượng cồn vượt mức an toàn! Hãy bấm "Làm lại" và chỉ rót ~1,0 mL.', from: null, to: null };
-      if (r.burned && r.exothermic) return { text: 'Hoàn thành Thí nghiệm 1! Hãy bấm "Câu hỏi" ở thanh công cụ để rút ra kiến thức.', from: null, to: null };
+      if (r.burned && r.exothermic) return { text: 'Hoàn thành Thí nghiệm 1! Cồn cháy tỏa nhiệt mạnh.', from: null, to: null };
       if (!s.dish.burning && s.dish.ml < 0.8) {
-        if (!s.bottle.capOpen) return { text: 'Chạm vào nắp xanh của chai cồn 96° để mở nắp.', from: { x: s.bottle.capX, y: s.bottle.capY }, to: null };
-        return { text: `Kéo chai cồn 96° lên bát sứ để rót khoảng 1,0 mL (hiện có ${fmtMl(s.dish.ml)} / 1,0 mL).`, from: { x: s.bottle.x, y: s.bottle.y }, to: { x: s.dish.x, y: s.dish.y - 108 } };
+        if (!s.bottle.capOpen) return { text: 'Chạm nắp xanh chai cồn 96° để mở nắp.', from: { x: s.bottle.capX, y: s.bottle.capY }, to: null };
+        return { text: `Kéo chai cồn 96° rót 1,0 mL vào bát sứ (${fmtMl(s.dish.ml)}/1,0 mL).`, from: { x: s.bottle.x, y: s.bottle.y }, to: { x: s.dish.x, y: s.dish.y - 108 } };
       }
       if (!s.dish.burning) {
-        if (s.splint.burntOut) return { text: 'Que đóm gỗ đã cháy hết. Chạm vào que đóm để lấy que mới.', from: { x: s.splint.x, y: s.splint.y }, to: null };
-        if (!s.lighter.on && !s.splint.lit) return { text: 'Chạm vào bật lửa để bật lửa, sau đó châm vào đầu que đóm gỗ dài để đảm bảo an toàn.', from: { x: s.lighter.x, y: s.lighter.y }, to: null };
-        if (s.lighter.on && !s.splint.lit) return { text: 'Kéo đầu que đóm gỗ chạm vào ngọn lửa bật lửa để châm đóm (tránh dùng bật lửa đốt trực tiếp).', from: { x: s.splint.x, y: s.splint.y }, to: { x: s.lighter.x, y: s.lighter.y - 54 } };
-        return { text: 'Kéo đầu que đóm đang cháy lại sát miệng bát sứ để đốt cháy ethylic alcohol.', from: { x: s.splint.x, y: s.splint.y }, to: { x: s.dish.x, y: s.dish.y - 18 }, allowRadius: 170 };
+        if (s.splint.burntOut) return { text: 'Que đóm cháy hết. Chạm que đóm để lấy que mới.', from: { x: s.splint.x, y: s.splint.y }, to: null };
+        if (!s.lighter.on && !s.splint.lit) return { text: 'Chạm bật lửa để đánh lửa trước khi châm que đóm dài.', from: { x: s.lighter.x, y: s.lighter.y }, to: null };
+        if (s.lighter.on && !s.splint.lit) return { text: 'Kéo đầu que đóm chạm ngọn lửa bật lửa để châm đóm.', from: { x: s.splint.x, y: s.splint.y }, to: { x: s.lighter.x, y: s.lighter.y - 54 } };
+        return { text: 'Kéo que đóm đang cháy lại sát miệng bát sứ để đốt cồn.', from: { x: s.splint.x, y: s.splint.y }, to: { x: s.dish.x, y: s.dish.y - 18 }, allowRadius: 170 };
       }
-      return { text: 'Kéo bầu nhiệt kế lại gần phía trên ngọn lửa xanh lam nhạt để kiểm chứng phản ứng tỏa nhiệt.', from: { x: s.thermo.x, y: s.thermo.y }, to: { x: s.dish.x + 28, y: s.dish.y - 98 } };
+      return { text: 'Kéo bầu nhiệt kế lại gần ngọn lửa kiểm chứng phản ứng tỏa nhiệt.', from: { x: s.thermo.x, y: s.thermo.y }, to: { x: s.dish.x + 28, y: s.dish.y - 98 } };
     }
     const s = this.tn2, r = s.run;
-    if (r.reacted && r.h2Pop) return { text: 'Hoàn thành Thí nghiệm 2! Mở mục "Câu hỏi" để tổng kết kiến thức Bài 26.', from: null, to: null };
-    if (!s.bottle.capOpen && s.tube.ml < 4.5) return { text: 'Chạm vào nắp xanh của chai cồn tuyệt đối để mở nắp.', from: { x: s.bottle.capX, y: s.bottle.capY }, to: null };
-    if (s.tube.ml < 4.5) return { text: `Kéo chai cồn tuyệt đối lên miệng ống nghiệm rót tới vạch 5,0 mL (hiện có ${fmtMl(s.tube.ml)} / 5,0 mL).`, from: { x: s.bottle.x, y: s.bottle.y }, to: { x: s.tube.x + 12, y: s.tube.y - 155 } };
-    if (!s.jar.lidOpen && !s.tube.naInTube) return { text: 'Chạm vào nắp đen của lọ natri (Na) ngâm dầu hỏa để mở nắp.', from: { x: s.jar.lidX, y: s.jar.lidY }, to: null };
-    if (!s.forceps.holdingNa && !s.tube.naInTube) return { text: 'Kéo chiếc panh kẹp vào lọ natri đang mở để gắp 1 mẩu natri bằng hạt ngô.', from: { x: s.forceps.x, y: s.forceps.y }, to: { x: s.jar.x, y: s.jar.y - 14 } };
-    if (s.forceps.holdingNa) return { text: 'Kéo panh đang kẹp mẩu natri lên miệng ống nghiệm rồi thả vào cồn tuyệt đối.', from: { x: s.forceps.x, y: s.forceps.y }, to: { x: s.tube.x, y: s.tube.y - 108 } };
+    if (r.reacted && r.h2Pop) return { text: 'Hoàn thành Thí nghiệm 2! Sodium tác dụng với ethylic alcohol sinh H₂.', from: null, to: null };
+    if (!s.bottle.capOpen && s.tube.ml < 4.5) return { text: 'Chạm nắp xanh chai cồn tuyệt đối để mở.', from: { x: s.bottle.capX, y: s.bottle.capY }, to: null };
+    if (s.tube.ml < 4.5) return { text: `Kéo chai cồn tuyệt đối rót 5,0 mL vào ống (${fmtMl(s.tube.ml)}/5,0 mL).`, from: { x: s.bottle.x, y: s.bottle.y }, to: { x: s.tube.x + 12, y: s.tube.y - 155 } };
+    if (!s.jar.lidOpen && !s.tube.naInTube) return { text: 'Chạm nắp đen lọ natri (Na) ngâm dầu hỏa để mở.', from: { x: s.jar.lidX, y: s.jar.lidY }, to: null };
+    if (!s.forceps.holdingNa && !s.tube.naInTube) return { text: 'Kéo panh vào lọ gắp 1 mẩu natri bằng hạt ngô.', from: { x: s.forceps.x, y: s.forceps.y }, to: { x: s.jar.x, y: s.jar.y - 14 } };
+    if (s.forceps.holdingNa) return { text: 'Kéo panh kẹp mẩu natri thả vào ống nghiệm.', from: { x: s.forceps.x, y: s.forceps.y }, to: { x: s.tube.x, y: s.tube.y - 108 } };
     if (s.tube.naInTube && !s.tube.reacting && !s.tube.done) {
-      return { text: 'Đợi mẩu Sodium rơi xuống tiếp xúc với cồn tuyệt đối...', from: null, to: null };
+      return { text: 'Đợi mẩu Na rơi xuống tiếp xúc với cồn tuyệt đối...', from: null, to: null };
     }
     if (s.tube.done && !r.h2Pop) {
-      return { text: 'Mẩu Sodium đã tan hết trước khi thử khí H₂! Hãy bấm "Làm lại" để thực hiện bước thử khí H₂.', from: null, to: null };
+      return { text: 'Mẩu Na đã tan hết! Hãy bấm "Làm lại" để thử khí H₂.', from: null, to: null };
     }
     if (s.tube.reacting && !r.h2Pop) {
       if (s.splint.burntOut) return { text: 'Que đóm cháy hết. Chạm que đóm để thay que mới.', from: { x: s.splint.x, y: s.splint.y }, to: null };
-      if (!s.lighter.on && !s.splint.lit) return { text: 'Chạm bật lửa rồi châm que đóm để thử khí H₂ thoát ra ở miệng ống.', from: { x: s.lighter.x, y: s.lighter.y }, to: null };
+      if (!s.lighter.on && !s.splint.lit) return { text: 'Chạm bật lửa rồi châm que đóm để thử khí H₂.', from: { x: s.lighter.x, y: s.lighter.y }, to: null };
       if (!s.splint.lit) return { text: 'Kéo đầu que đóm chạm ngọn lửa bật lửa để châm cháy.', from: { x: s.splint.x, y: s.splint.y }, to: { x: s.lighter.x, y: s.lighter.y - 46 } };
-      return { text: 'Đưa đầu que đóm cháy sát miệng ống nghiệm để nghe tiếng nổ "PỐP!" của khí H₂.', from: { x: s.splint.x - 50, y: s.splint.y }, to: { x: s.tube.x, y: s.tube.y - 100 } };
+      return { text: 'Đưa que đóm cháy sát miệng ống để nghe tiếng nổ nhẹ "BỤP!" của H₂.', from: { x: s.splint.x - 50, y: s.splint.y }, to: { x: s.tube.x, y: s.tube.y - 100 } };
     }
-    return { text: 'Hoàn thành Thí nghiệm 2! Mở mục "Câu hỏi" để tổng kết kiến thức Bài 26.', from: null, to: null };
+    return { text: 'Hoàn thành Thí nghiệm 2! Sodium tác dụng với ethylic alcohol sinh H₂.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -201,7 +202,7 @@ const LabBai26 = {
     if (target === 'b26_2_forceps' && this.tn2.forceps.holdingNa) {
       const f = this.tn2.forceps, tu = this.tn2.tube;
       const tipX = f.x - 52, tipY = f.y + 4;
-      if (helpers.hitBox(tipX, tipY, tu.x, tu.y - 94, 80, 105) && !tu.naInTube) {
+      if (helpers.hitBox(tipX, tipY, tu.x, tu.y - 94, 80, 105) && (!tu.naInTube || tu.done)) {
         f.holdingNa = false; tu.naInTube = true; tu.done = false;
         tu.solid = { kind: 'na', y: tu.y - 95, amount: 1.0 };
         LabAudio.playGlassClick();
@@ -666,8 +667,8 @@ const LabBai26 = {
       f.x = damp(f.x, f.hx, 4.2, dt); f.y = damp(f.y, f.hy, 4.2, dt);
     }
     const fTipX = f.x - 52, fTipY = f.y + 4;
-    if (j.lidOpen && !f.holdingNa && !tu.naInTube && helpers.hitBox(fTipX, fTipY, j.x, j.y - 8, 58, 82)) {
-      if (!autoActive && helpers.minigameEnabled && dragTarget === 'b26_2_forceps' && !LabMinigame.active) {
+    if (j.lidOpen && !f.holdingNa && (!tu.naInTube || tu.done) && helpers.hitBox(fTipX, fTipY, j.x, j.y - 8, 58, 82)) {
+      if (!autoActive && helpers.minigameEnabled && dragTarget === 'b26_2_forceps' && !LabMinigame.active && !s.mgDone) {
         helpers.cancelDrag();
         f.x = f.hx; f.y = f.hy;
         LabMinigame.open({
@@ -684,7 +685,9 @@ const LabBai26 = {
             f.holdingNa = true;
             LabAudio.playMetalClink();
             helpers.showToast('Đã gắp một mẩu Sodium (Na) bằng hạt ngô', 'info');
-          }
+          },
+          onComplete: () => { s.mgDone = true; },
+          onDismiss: () => { s.mgDone = true; }
         });
         return;
       }
@@ -792,7 +795,7 @@ const LabBai26 = {
         for (let k = 0; k < 14; k++) {
           helpers.spawn({ type: 'blueFlame', x: tu.x + (Math.random() - 0.5) * 18, y: tu.y - 98, vx: (Math.random() - 0.5) * 65, vy: -(45 + Math.random() * 65), size: 10 + Math.random() * 9, life: 0.85, decay: 1.4 });
         }
-        helpers.unlockDiscovery('b26_h2Pop', 'Tiếng nổ "PỐP!" nhận biết khí Hydrogen (H₂)');
+        helpers.unlockDiscovery('b26_h2Pop', 'Tiếng nổ nhẹ "BỤP!" nhận biết khí Hydrogen (H₂)');
       }
     }
 

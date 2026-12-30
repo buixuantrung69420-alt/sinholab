@@ -57,7 +57,7 @@ function _drawK7Beaker(ctx, cup, color, ions, isDark) {
   } else {
     ctx.font = `700 10px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+    ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
     ctx.fillText('C₁₂H₂₂O₁₁', cup.x, 386);
   }
   ctx.restore();
@@ -89,12 +89,13 @@ const LabK7 = {
     if (!only || only === 'k7_hohap') this.s.k7_hohap = {
       seedFlask: { x: 275, y: 335, valveOpen: false },
       tube: {
-        x: 565, y: 342, hx: 565, hy: 342,
+        x: 565, y: 338, hx: 565, hy: 338,
         ml: 0, targetMl: 3.0, targetTag: '3 mL', pxPerMl: 30,
         turbid: 0, cloudColor: 'white', done: false
       },
       lime: { x: 800, y: 362, hx: 800, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 800, capY: 280 },
       spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
+      mgDone: false,
       run: { limePoured: false, valveOpened: false, turbidDone: false }
     };
   },
@@ -139,21 +140,21 @@ const LabK7 = {
     if (lid === 'k7_namcham') {
       const d = this.s.k7_namcham, r = d.run;
       if (!r.attracted) return { text: 'Kéo thanh nam châm bọc nilon lại sát đĩa hỗn hợp bột Sắt + Lưu huỳnh bên trái.', from: { x: d.magnet.x, y: d.magnet.y }, to: { x: d.mixDish.x, y: d.mixDish.y - 35 } };
-      if (!r.separated) return { text: 'Kéo nam châm đã hút sạch bột Sắt (Fe) sang đĩa bên phải rồi thả tay để tách riêng sắt.', from: { x: d.magnet.x, y: d.magnet.y }, to: { x: d.cleanDish.x, y: d.cleanDish.y - 40 } };
-      return { text: 'Hoàn thành! Nam châm hút sắt (có từ tính) và để lại lưu huỳnh màu vàng nguyên chất. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
+      if (!r.separated) return { text: 'Kéo nam châm hút bột Sắt (Fe) sang đĩa bên phải rồi thả tay.', from: { x: d.magnet.x, y: d.magnet.y }, to: { x: d.cleanDish.x, y: d.cleanDish.y - 40 } };
+      return { text: 'Hoàn thành! Nam châm hút sạch bột sắt, để lại lưu huỳnh vàng.', from: null, to: null };
     }
     if (lid === 'k7_hohap') {
       const d = this.s.k7_hohap, r = d.run;
-      if (!d.lime.capOpen && d.tube.ml < 2.6) return { text: 'Chạm vào nắp lọ nước vôi trong Ca(OH)₂ để mở nắp.', from: { x: d.lime.capX, y: d.lime.capY }, to: null };
-      if (d.tube.ml < 2.6) return { text: `Kéo lọ nước vôi trong lên miệng ống nghiệm rót 3,0 mL (hiện có ${d.tube.ml.toFixed(1)} / 3,0 mL).`, from: { x: d.lime.x, y: d.lime.y }, to: { x: d.tube.x - 42, y: d.tube.y - 135 } };
-      if (!d.seedFlask.valveOpen) return { text: 'Chạm vào khóa van màu đỏ trên ống dẫn của bình hạt nảy mầm để mở dòng khí.', from: { x: 405, y: 215 }, to: null };
-      if (!r.turbidDone) return { text: 'Khí từ bình hạt đang nảy mầm sục vào nước vôi trong... Quan sát hiện tượng vẩn đục trắng!', from: null, to: null };
-      return { text: 'Hoàn thành! Hô hấp tế bào ở hạt nảy mầm thải ra khí CO₂ làm đục nước vôi trong. Mở "Câu hỏi" để ôn tập.', from: null, to: null };
+      if (!d.lime.capOpen && d.tube.ml < 2.6) return { text: 'Chạm nắp lọ nước vôi trong Ca(OH)₂ để mở.', from: { x: d.lime.capX, y: d.lime.capY }, to: null };
+      if (d.tube.ml < 2.6) return { text: `Kéo lọ nước vôi trong rót 3,0 mL vào ống (${d.tube.ml.toFixed(1)}/3,0 mL).`, from: { x: d.lime.x, y: d.lime.y }, to: { x: d.tube.x - 42, y: d.tube.y - 135 } };
+      if (!d.seedFlask.valveOpen) return { text: 'Chạm khóa van đỏ trên bình hạt nảy mầm để mở khí.', from: { x: 405, y: 215 }, to: null };
+      if (!r.turbidDone) return { text: 'Khí đang sục vào nước vôi trong... Quan sát vẩn đục trắng!', from: null, to: null };
+      return { text: 'Hoàn thành! Hạt nảy mầm thải CO₂ làm đục nước vôi trong.', from: null, to: null };
     }
     const d = this.s.k7_ion, r = d.run;
-    if (!r.testedSugar) return { text: 'Kéo bộ thử độ dẫn điện (có bóng đèn LED) nhúng vào Cốc 1 (Nước đường).', from: { x: d.probe.x, y: d.probe.y }, to: { x: d.cupSugar.x, y: d.cupSugar.y - 50 } };
-    if (!r.testedSalt) return { text: 'Nước đường không dẫn điện! Giờ hãy kéo đầu đo nhúng sang Cốc 2 (Dung dịch muối ăn NaCl).', from: { x: d.probe.x, y: d.probe.y }, to: { x: d.cupSalt.x, y: d.cupSalt.y - 50 } };
-    return { text: 'Hoàn thành! Dung dịch hợp chất ion (NaCl) dẫn điện làm đèn sáng, còn hợp chất cộng hóa trị (đường) không dẫn điện.', from: null, to: null };
+    if (!r.testedSugar) return { text: 'Kéo đầu đo điện nhúng vào Cốc 1 (Nước đường).', from: { x: d.probe.x, y: d.probe.y }, to: { x: d.cupSugar.x, y: d.cupSugar.y - 50 } };
+    if (!r.testedSalt) return { text: 'Nước đường không dẫn điện! Kéo đầu đo sang Cốc 2 (NaCl).', from: { x: d.probe.x, y: d.probe.y }, to: { x: d.cupSalt.x, y: d.cupSalt.y - 50 } };
+    return { text: 'Hoàn thành! Dung dịch ion (NaCl) dẫn điện làm đèn LED sáng.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -318,6 +319,31 @@ const LabK7 = {
       if (dragTarget !== 'k7_lime' && !isAutoDemo) { li.x = damp(li.x, li.hx, 5.5, dt); li.y = damp(li.y, li.hy, 5.5, dt); }
 
       const overTube = Math.abs(li.x - tu.x) < 92 && li.y < tu.y - 76 && li.y > 70;
+      if (overTube && li.capOpen && !isAutoDemo && helpers.minigameEnabled && dragTarget === 'k7_lime' && !LabMinigame.active && !d.mgDone && tu.ml < 2.6) {
+        helpers.cancelDrag();
+        li.x = li.hx; li.y = li.hy; li.angle = 0; li.pouring = false;
+        LabMinigame.open({
+          mode: 'measure_closeup',
+          title: 'Đong 3,0 mL nước vôi trong Ca(OH)₂',
+          subtitle: 'Góc nhìn cận cảnh · Canh vạch vào vùng xanh lá để rót chuẩn 3,0 mL',
+          actionLabel: 'RÓT Ca(OH)₂',
+          hitText: 'Chuẩn! Đã rót thêm 1,5 mL nước vôi trong.',
+          needed: 2,
+          speed: 0.88,
+          zoneWidth: 0.30,
+          onHit: () => {
+            tu.ml = Math.min(3.0, tu.ml + 1.5);
+            LabAudio.playDrop();
+            if (tu.ml >= 2.6 && !r.limePoured) {
+              r.limePoured = true;
+              helpers.showToast('Đã rót đủ 3 mL nước vôi trong!', 'info');
+            }
+          },
+          onComplete: () => { d.mgDone = true; },
+          onDismiss: () => { d.mgDone = true; }
+        });
+        return;
+      }
       const pouring = helpers.updateBottlePour({
         bottle: li, targetX: tu.x, targetY: Math.max(tu.y - 90, tu.y + 84 - tu.ml * 30),
         overTarget: overTube, isDragging: dragTarget === 'k7_lime', isFull: tu.ml >= 3.4,

@@ -1,6 +1,6 @@
 /* ==========================================================================
    AR LAB — KHTN (Vật lí) Lớp 9 (Mở rộng theo docs/TONG_HOP_KHTN_6_9_KNTT.md)
-   Chuẩn đồ họa draw-props.js · Kéo–thả trực tiếp & khấc auto-align snap:
+   Chuẩn đồ họa draw-props.js · Kéo–thả trực tiếp & tự động căn vạch:
    - vl9_b5   (tn1):      Khúc xạ ánh sáng (kéo đèn trên thước đo độ + snap 20/30/40/45/60°)
    - vl9_b6   (tn1):      Phản xạ toàn phần (kéo đèn trên thước đo độ + snap 41,8° & 30/45/60°)
    - vl9_b7   (tn1):      Tán sắc ánh sáng (bật đèn + kéo lăng kính lên băng quang học)
@@ -22,7 +22,7 @@ const LabPhys9Extra = {
       this.s.vl9_b6_tn1 = { i: 25, snappedDeg: null, tir: false, run: { done: false } };
     }
     if (!only || only === 'vl9_b7') {
-      this.s.vl9_b7_tn1 = { lampOn: false, prismIn: false, prism: { x: 295, y: 405, hx: 295, hy: 405 }, run: { done: false } };
+      this.s.vl9_b7_tn1 = { lampOn: false, prismIn: false, prism: { x: 295, y: 422, hx: 295, hy: 422 }, run: { done: false } };
     }
     if (!only || only === 'vl9_b8_9') {
       this.s.vl9_b8_9_tn1 = {
@@ -34,7 +34,7 @@ const LabPhys9Extra = {
         tested: { conv: false, div: false },
         run: { done: false }
       };
-      this.s.vl9_b8_9_tn2 = { d: 14, snapped2f: false, found: false, run: { done: false } }; // 2f = 20.0 cm
+      this.s.vl9_b8_9_tn2 = { d: 14, snapped2f: false, found: false, mgDone: false, run: { done: false } }; // 2f = 20.0 cm
     }
     if (!only || only === 'vl9_b14') {
       this.s.vl9_b14_tn1 = { magX: 280, vel: 0, swings: 0, run: { done: false } };
@@ -46,12 +46,12 @@ const LabPhys9Extra = {
   isCompleted(expId, unlocked, lidOverride) { return !!unlocked[this._key(lidOverride, expId)]; },
 
   _b5EmitPos(deg) {
-    const cx = 500, cy = 268, r = 165;
+    const cx = 500, cy = 246, r = 150;
     const rad = (deg * Math.PI) / 180;
     return { x: cx - Math.sin(rad) * r, y: cy - Math.cos(rad) * r };
   },
   _b6EmitPos(deg) {
-    const cx = 500, cy = 255, r = 165;
+    const cx = 500, cy = 246, r = 150;
     const rad = (deg * Math.PI) / 180;
     return { x: cx - Math.sin(rad) * r, y: cy + Math.cos(rad) * r };
   },
@@ -60,11 +60,11 @@ const LabPhys9Extra = {
     const lid = this._lid(), d = this._st(expId, lid);
     if (!d) return [];
     if (lid === 'vl9_b5') return [
-      { label: 'Kéo đèn tia tới tới khấc i = 20° và đo góc khúc xạ r', done: d.tested[20] },
-      { label: 'Kéo đèn tia tới tới khấc i = 40° và kiểm chứng sin i / sin r', done: d.tested[40] },
-      { label: 'Kéo đèn tia tới tới khấc i = 60° hoàn tất bảng đo', done: d.tested[60] }
+      { label: 'Kéo đèn tia tới tới góc i = 20° và đo góc khúc xạ r', done: d.tested[20] },
+      { label: 'Kéo đèn tia tới tới góc i = 40° và kiểm chứng sin i / sin r', done: d.tested[40] },
+      { label: 'Kéo đèn tia tới tới góc i = 60° hoàn tất bảng đo', done: d.tested[60] }
     ];
-    if (lid === 'vl9_b6') return [{ label: 'Kéo đèn tia tới trên thước đo độ tới khấc 45° (vượt iₜₕ = 41,8°) thấy phản xạ toàn phần', done: d.run.done }];
+    if (lid === 'vl9_b6') return [{ label: 'Kéo đèn tia tới trên thước đo độ tới góc 45° (vượt iₜₕ = 41,8°)', done: d.run.done }];
     if (lid === 'vl9_b7') return [
       { label: 'Chạm bật đèn sáng trắng trên băng quang học', done: d.lampOn || d.run.done },
       { label: 'Kéo lăng kính đặt vào chùm sáng thu dải màu cầu vồng', done: d.prismIn || d.run.done }
@@ -74,7 +74,7 @@ const LabPhys9Extra = {
         { label: 'Kéo thấu kính hội tụ (TKHT) lắp vào giá giữa', done: d.tested.conv },
         { label: 'Kéo thấu kính phân kì (TKPK) lắp vào giá giữa', done: d.tested.div }
       ];
-      return [{ label: 'Kéo vật sáng F (hoặc màn) tới khấc d = d′ = 2f = 20,0 cm → f = 10 cm', done: d.run.done }];
+      return [{ label: 'Kéo vật sáng F (hoặc màn) tới mốc d = d′ = 2f = 20,0 cm → f = 10 cm', done: d.run.done }];
     }
     if (lid === 'vl9_b14') {
       if (expId === 'tn1') return [
@@ -95,10 +95,10 @@ const LabPhys9Extra = {
     if (d.run.done) return { text: 'Hoàn thành thí nghiệm! Mở mục "Câu hỏi" để ôn kiến thức.', from: null, to: null };
     if (lid === 'vl9_b5') {
       const target = !d.tested[20] ? 20 : (!d.tested[40] ? 40 : 60);
-      return { text: `Kéo đèn tia tới dọc thước đo độ tới khấc i = ${target}° để đo r.`, from: this._b5EmitPos(d.i), to: this._b5EmitPos(target) };
+      return { text: `Kéo đèn tia tới dọc thước đo độ tới góc i = ${target}° để đo r.`, from: this._b5EmitPos(d.i), to: this._b5EmitPos(target) };
     }
     if (lid === 'vl9_b6') {
-      return { text: `Kéo đèn tia tới dọc cung tròn (hiện i = ${d.i.toFixed(1)}°) tới khấc 45° vượt iₜₕ = 41,8°.`, from: this._b6EmitPos(d.i), to: this._b6EmitPos(45) };
+      return { text: `Kéo đèn tia tới dọc cung tròn (hiện i = ${d.i.toFixed(1)}°) tới góc 45° vượt iₜₕ = 41,8°.`, from: this._b6EmitPos(d.i), to: this._b6EmitPos(45) };
     }
     if (lid === 'vl9_b7') {
       if (!d.lampOn) return { text: 'Chạm bật công tắc trên đèn sáng trắng.', from: { x: 205, y: 268 }, to: null };
@@ -110,7 +110,7 @@ const LabPhys9Extra = {
         return { text: `Kéo thấu kính ${nextL.label} lắp vào khe giữ ở giữa (x = 500).`, from: { x: nextL.x, y: nextL.y }, to: { x: 500, y: 265 } };
       }
       const objX = 500 - d.d * 10;
-      return { text: `Kéo vật sáng F (hiện d = ${d.d.toFixed(1)} cm) tới khấc 2F = 20,0 cm để ảnh rõ bằng vật.`, from: { x: objX, y: 245 }, to: { x: 300, y: 245 } };
+      return { text: `Kéo vật sáng F (hiện d = ${d.d.toFixed(1)} cm) tới mốc 2F = 20,0 cm để ảnh rõ bằng vật.`, from: { x: objX, y: 245 }, to: { x: 300, y: 245 } };
     }
     if (lid === 'vl9_b14') {
       if (expId === 'tn1') {
@@ -128,21 +128,21 @@ const LabPhys9Extra = {
     if (!d) return null;
     if (lid === 'vl9_b5') {
       const emit = this._b5EmitPos(d.i);
-      if (helpers.hitBox(p.x, p.y, emit.x, emit.y, 115 * pad, 115 * pad) || (p.y < 268 && helpers.hitCircle(p.x, p.y, 500, 268, 205 * pad))) {
+      if (helpers.hitBox(p.x, p.y, emit.x, emit.y, 115 * pad, 115 * pad) || (p.y < 246 && helpers.hitCircle(p.x, p.y, 500, 246, 195 * pad))) {
         return { target: 'vl9_b5_emit', obj: { x: emit.x, y: emit.y } };
       }
     } else if (lid === 'vl9_b6') {
       const emit = this._b6EmitPos(d.i);
-      if (helpers.hitBox(p.x, p.y, emit.x, emit.y, 115 * pad, 115 * pad) || (p.y > 255 && p.x < 520 && helpers.hitCircle(p.x, p.y, 500, 255, 205 * pad))) {
+      if (helpers.hitBox(p.x, p.y, emit.x, emit.y, 115 * pad, 115 * pad) || (p.y > 246 && p.x < 520 && helpers.hitCircle(p.x, p.y, 500, 246, 195 * pad))) {
         return { target: 'vl9_b6_emit', obj: { x: emit.x, y: emit.y } };
       }
     } else if (lid === 'vl9_b7') {
       if (helpers.hitBox(p.x, p.y, 205, 268, 120 * pad, 90 * pad)) {
         d.lampOn = !d.lampOn; LabAudio.playGlassClick();
-        if (d.lampOn && d.prismIn) { d.run.done = true; helpers.unlock('vl9_b7_tn1', 'Tán sắc ánh sáng trắng qua lăng kính thành dải màu đỏ → tím!'); }
+        if (d.lampOn && d.prismIn && !d.run.done) { d.run.done = true; helpers.unlock('vl9_b7_tn1', 'Tán sắc ánh sáng trắng qua lăng kính thành dải màu đỏ → tím!'); }
         return { consumed: true };
       }
-      if (!d.prismIn && helpers.hitBox(p.x, p.y, d.prism.x, d.prism.y, 130 * pad, 130 * pad)) {
+      if (helpers.hitBox(p.x, p.y, d.prism.x, d.prism.y, 130 * pad, 130 * pad)) {
         return { target: 'vl9_b7_prism', obj: d.prism };
       }
     } else if (lid === 'vl9_b8_9' && expId === 'tn1') {
@@ -174,20 +174,20 @@ const LabPhys9Extra = {
     if (target === 'vl9_b5_emit') {
       const d = this.s.vl9_b5_tn1;
       const dx = Math.max(0, 500 - nx);
-      const dy = Math.max(10, 268 - ny);
+      const dy = Math.max(10, 246 - ny);
       const rawDeg = Math.max(0, Math.min(80, (Math.atan2(dx, dy) * 180) / Math.PI));
       const notches = [20, 30, 40, 45, 60];
       const cands = notches.filter(n => Math.abs(rawDeg - n) <= 2.2);
       let snap = null;
       if (cands.length > 0) snap = cands.reduce((a, b) => Math.abs(rawDeg - a) <= Math.abs(rawDeg - b) ? a : b);
       const prevSnap = d.snappedDeg;
-      d.i = snap !== null ? snap : rawDeg;
+      d.i = rawDeg;
       d.snappedDeg = snap;
       if (snap !== null && snap !== prevSnap) LabAudio.playGlassClick();
     } else if (target === 'vl9_b6_emit') {
       const d = this.s.vl9_b6_tn1;
       const dx = Math.max(5, 500 - nx);
-      const dy = Math.max(5, ny - 255);
+      const dy = Math.max(5, ny - 246);
       const rawDeg = Math.max(5, Math.min(75, (Math.atan2(dx, dy) * 180) / Math.PI));
       const notches = [
         { deg: 41.8, tol: 1.2 },
@@ -200,27 +200,31 @@ const LabPhys9Extra = {
       if (cands.length > 0) best = cands.reduce((a, b) => Math.abs(rawDeg - a.deg) <= Math.abs(rawDeg - b.deg) ? a : b);
       const prevSnap = d.snappedDeg;
       const nextSnap = best ? best.deg : null;
-      d.i = nextSnap !== null ? nextSnap : rawDeg;
+      d.i = rawDeg;
       d.snappedDeg = nextSnap;
       if (nextSnap !== null && prevSnap !== nextSnap) LabAudio.playGlassClick();
     } else if (target === 'vl9_b7_prism') {
-      this.s.vl9_b7_tn1.prism.x = nx; this.s.vl9_b7_tn1.prism.y = ny;
+      const d = this.s.vl9_b7_tn1;
+      d.prism.x = Math.max(255, Math.min(705, nx));
+      d.prism.y = Math.max(175, Math.min(440, ny));
     } else if (target && target.startsWith('vl9_b8_lens_')) {
       const id = target.slice('vl9_b8_lens_'.length);
       const l = this.s.vl9_b8_9_tn1.lenses.find(it => it.id === id);
-      if (l) { l.x = nx; l.y = ny; }
+      if (l) {
+        l.x = nx; l.y = ny;
+        if (this.s.vl9_b8_9_tn1.lens === id && (Math.abs(nx - 500) > 65 || Math.abs(ny - 265) > 70)) {
+          this.s.vl9_b8_9_tn1.lens = null;
+        }
+      }
     } else if (target === 'vl9_b8_obj' || target === 'vl9_b8_scr') {
       const d = this.s.vl9_b8_9_tn2;
       const rawD = target === 'vl9_b8_obj'
         ? Math.max(12, Math.min(28, (500 - nx) / 10))
         : Math.max(12, Math.min(28, (nx - 500) / 10));
       const prevSnap = d.snapped2f;
-      if (Math.abs(rawD - 20.0) <= 1.0) {
-        d.d = 20.0; d.snapped2f = true;
-        if (!prevSnap) LabAudio.playGlassClick();
-      } else {
-        d.d = rawD; d.snapped2f = false;
-      }
+      d.d = rawD;
+      d.snapped2f = Math.abs(rawD - 20.0) <= 1.0;
+      if (d.snapped2f && !prevSnap) LabAudio.playGlassClick();
     } else if (target === 'vl9_mag') {
       const d = this.s.vl9_b14_tn1;
       const clamped = Math.max(220, Math.min(620, nx));
@@ -229,7 +233,24 @@ const LabPhys9Extra = {
     }
   },
 
-  onPointerUp() {},
+  onPointerUp(target) {
+    if (target === 'vl9_b5_emit') {
+      const d = this.s.vl9_b5_tn1;
+      if (d.snappedDeg !== null) d.i = d.snappedDeg;
+    } else if (target === 'vl9_b6_emit') {
+      const d = this.s.vl9_b6_tn1;
+      if (d.snappedDeg !== null) d.i = d.snappedDeg;
+    } else if (target === 'vl9_b7_prism') {
+      const d = this.s.vl9_b7_tn1;
+      if (d.prism.x >= 285 && d.prism.x <= 690 && d.prism.y >= 230 && d.prism.y <= 326) {
+        d.prism.y = 268;
+        LabAudio.playGlassClick();
+      }
+    } else if (target === 'vl9_b8_obj' || target === 'vl9_b8_scr') {
+      const d = this.s.vl9_b8_9_tn2;
+      if (d.snapped2f) d.d = 20.0;
+    }
+  },
 
   onHover(expId, p, helpers) {
     const lid = this._lid(), d = this._st(expId, lid);
@@ -242,11 +263,11 @@ const LabPhys9Extra = {
     } else if (lid === 'vl9_b6') {
       const emit = this._b6EmitPos(d.i);
       if (helpers.hitBox(p.x, p.y, emit.x, emit.y, 105, 105)) {
-        return { text: 'Đèn laser tia tới (Kéo dọc thước đo độ tới khấc 45°)', x: emit.x, y: emit.y - 32, grab: true };
+        return { text: 'Đèn tia tới (Kéo dọc thước đo độ tới góc 45°)', x: emit.x, y: emit.y - 32, grab: true };
       }
     } else if (lid === 'vl9_b7') {
       if (helpers.hitBox(p.x, p.y, 205, 268, 115, 85)) return { text: d.lampOn ? 'Đèn sáng trắng (Chạm tắt)' : 'Đèn sáng trắng (Chạm bật)', x: 205, y: 215, grab: true };
-      if (!d.prismIn && helpers.hitBox(p.x, p.y, d.prism.x, d.prism.y, 120, 120)) return { text: 'Lăng kính thủy tinh (Kéo đặt vào chùm sáng)', x: d.prism.x, y: d.prism.y - 72, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.prism.x, d.prism.y, 120, 120)) return { text: d.prismIn ? 'Lăng kính (Kéo dọc chùm sáng để đổi độ rộng dải màu)' : 'Lăng kính thủy tinh (Kéo đặt vào chùm sáng)', x: d.prism.x, y: d.prism.y - 68, grab: true };
     } else if (lid === 'vl9_b8_9' && expId === 'tn1') {
       for (const l of d.lenses) {
         if (helpers.hitBox(p.x, p.y, l.x, l.y, 90, 110)) {
@@ -256,7 +277,7 @@ const LabPhys9Extra = {
     } else if (lid === 'vl9_b8_9' && expId === 'tn2') {
       const objX = 500 - d.d * 10;
       const scrX = 500 + d.d * 10;
-      if (helpers.hitBox(p.x, p.y, objX, 245, 70, 120)) return { text: 'Vật sáng F (Kéo tới khấc 2F = 20,0 cm)', x: objX, y: 185, grab: true };
+      if (helpers.hitBox(p.x, p.y, objX, 245, 70, 120)) return { text: 'Vật sáng F (Kéo tới mốc 2F = 20,0 cm)', x: objX, y: 185, grab: true };
       if (helpers.hitBox(p.x, p.y, scrX, 265, 70, 140)) return { text: 'Màn hứng ảnh (Kéo đối xứng tới 2F′ = 20,0 cm)', x: scrX, y: 185, grab: true };
     } else if (lid === 'vl9_b14' && expId === 'tn1') {
       if (helpers.hitBox(p.x, p.y, d.magX, 280, 150, 62)) return { text: 'Thanh nam châm (Kéo ra vào cuộn dây)', x: d.magX, y: 232, grab: true };
@@ -329,18 +350,25 @@ const LabPhys9Extra = {
         d.tir = false;
       }
     } else if (lid === 'vl9_b7') {
-      if (!d.prismIn && Math.hypot(d.prism.x - 500, d.prism.y - 268) < 62) {
-        d.prismIn = true; d.prism.x = 500; d.prism.y = 268; LabAudio.playGlassClick();
+      const onBeam = d.prism.x >= 285 && d.prism.x <= 690 && d.prism.y >= 230 && d.prism.y <= 326;
+      if (onBeam && !d.prismIn) {
+        d.prismIn = true;
+        if (dragTarget !== 'vl9_b7_prism') LabAudio.playGlassClick();
+      } else if (!onBeam && d.prismIn) {
+        d.prismIn = false;
+      }
+      if (d.prismIn) {
+        if (dragTarget !== 'vl9_b7_prism' && !autoActive) d.prism.y = damp(d.prism.y, 268, 10, dt);
         if (d.lampOn && !d.run.done) {
           d.run.done = true;
           helpers.unlock('vl9_b7_tn1', 'Tán sắc ánh sáng trắng qua lăng kính thành dải màu đỏ → tím!');
         }
-      } else if (!d.prismIn && dragTarget !== 'vl9_b7_prism' && !autoActive) {
+      } else if (dragTarget !== 'vl9_b7_prism' && !autoActive) {
         d.prism.x = damp(d.prism.x, d.prism.hx, 5.5, dt); d.prism.y = damp(d.prism.y, d.prism.hy, 5.5, dt);
       }
     } else if (lid === 'vl9_b8_9' && expId === 'tn1') {
       for (const l of d.lenses) {
-        if (d.lens !== l.id && Math.abs(l.x - 500) <= 36 && Math.abs(l.y - 265) <= 60) {
+        if (d.lens !== l.id && dragTarget !== `vl9_b8_lens_${l.id}` && Math.abs(l.x - 500) <= 36 && Math.abs(l.y - 265) <= 60) {
           if (d.lens) {
             const prev = d.lenses.find(it => it.id === d.lens);
             if (prev) { prev.x = prev.hx; prev.y = prev.hy; }
@@ -353,14 +381,48 @@ const LabPhys9Extra = {
             d.run.done = true;
             helpers.unlock('vl9_b8_9_tn1', 'TKHT hội tụ tia sáng tại F; TKPK làm phân kì chùm tia!');
           }
+        } else if (autoActive && d.lens !== l.id && Math.abs(l.x - 500) <= 36 && Math.abs(l.y - 265) <= 60) {
+          if (d.lens) {
+            const prev = d.lenses.find(it => it.id === d.lens);
+            if (prev) { prev.x = prev.hx; prev.y = prev.hy; }
+          }
+          d.lens = l.id; d.tested[l.id] = true; l.x = 500; l.y = 265; LabAudio.playGlassClick();
+          if (d.tested.conv && d.tested.div && !d.run.done) {
+            d.run.done = true;
+            helpers.unlock('vl9_b8_9_tn1', 'TKHT hội tụ tia sáng tại F; TKPK làm phân kì chùm tia!');
+          }
+        } else if (d.lens === l.id && dragTarget !== `vl9_b8_lens_${l.id}` && !autoActive) {
+          l.x = damp(l.x, 500, 8, dt); l.y = damp(l.y, 265, 8, dt);
         } else if (d.lens !== l.id && dragTarget !== `vl9_b8_lens_${l.id}` && !autoActive) {
           l.x = damp(l.x, l.hx, 6, dt); l.y = damp(l.y, l.hy, 6, dt);
         }
       }
     } else if (lid === 'vl9_b8_9' && expId === 'tn2') {
-      if (d.snapped2f && Math.abs(d.d - 20.0) < 0.1 && !d.found) {
-        d.found = true; d.run.done = true;
-        helpers.unlock('vl9_b8_9_tn2', 'Silbermann: d = d′ = 20,0 cm → f = (d + d′)/4 = 10 cm!');
+      if (d.snapped2f && dragTarget !== 'vl9_b8_obj' && dragTarget !== 'vl9_b8_scr') {
+        d.d = damp(d.d, 20.0, 12, dt);
+        if (Math.abs(d.d - 20.0) < 0.15) {
+          d.d = 20.0;
+          if (!d.found) {
+            d.found = true; d.run.done = true;
+            helpers.unlock('vl9_b8_9_tn2', 'Đo tiêu cự: d = d′ = 20,0 cm → f = (d + d′)/4 = 10 cm!');
+            if (!autoActive && helpers.minigameEnabled && !LabMinigame.active && !d.mgDone) {
+              d.mgDone = true;
+              helpers.cancelDrag();
+              LabMinigame.open({
+                mode: 'optics_closeup',
+                title: 'Điều chỉnh màn ảnh rõ nét (2f = 20,0 cm)',
+                subtitle: 'Chạm nút khi vạch trượt vào vùng xanh để chốt tiêu cự f = 10,0 cm',
+                actionLabel: 'CHỐT TIÊU CỰ',
+                hitText: 'Ảnh rõ nét cao bằng vật: f = 10,0 cm!',
+                needed: 1,
+                speed: 0.88,
+                zoneWidth: 0.30,
+                onDismiss: () => { d.mgDone = true; },
+                onComplete: () => { d.mgDone = true; }
+              });
+            }
+          }
+        }
       }
     } else if (lid === 'vl9_b14' && expId === 'tn1') {
       if (Math.abs(d.vel) > 2 && d.magX > 360) {
@@ -385,7 +447,7 @@ const LabPhys9Extra = {
     if (!d) return;
     const txt = isDark ? '#e2e8f0' : '#0f172a';
     if (lid === 'vl9_b5') {
-      const cx = 500, cy = 268, r = 165;
+      const cx = 500, cy = 246, r = 150;
       drawProtractorDial(ctx, {
         cx, cy, r,
         startDeg: -90, endDeg: 90, stepDeg: 5,
@@ -401,7 +463,7 @@ const LabPhys9Extra = {
       ctx.fillStyle = 'rgba(56,189,248,0.28)';
       ctx.strokeStyle = isDark ? 'rgba(125,211,252,0.65)' : '#0369a1';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(cx, cy, 125, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 115, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
 
       const radI = (d.i * Math.PI) / 180;
       const radR = Math.asin(Math.sin(radI) / 1.5);
@@ -411,7 +473,7 @@ const LabPhys9Extra = {
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.8;
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx, cy); ctx.stroke();
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.8;
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(radR) * 145, cy + Math.cos(radR) * 145); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(radR) * 135, cy + Math.cos(radR) * 135); ctx.stroke();
 
       // Draggable emitter handle
       ctx.fillStyle = d.snappedDeg !== null ? '#10b981' : '#f59e0b';
@@ -424,13 +486,13 @@ const LabPhys9Extra = {
       ctx.restore();
 
       const nRatio = d.i < 0.5 ? '1,50' : (Math.sin(radI) / Math.sin(radR)).toFixed(2).replace('.', ',');
-      drawReadoutPill(ctx, 500, 72, `i = ${d.i.toFixed(1)}°  ·  r = ${rDeg.toFixed(1)}°  ·  sin i / sin r = ${nRatio}`, d.snappedDeg !== null ? 'success' : 'normal', isDark, 330);
+      drawReadoutPill(ctx, 500, 464, `i = ${d.i.toFixed(1)}°  ·  r = ${rDeg.toFixed(1)}°  ·  sin i / sin r = ${nRatio}`, d.snappedDeg !== null ? 'success' : 'normal', isDark, 330);
       if (d.snappedDeg !== null) {
-        drawReadoutPill(ctx, 795, 268, `Khấc ${d.snappedDeg}° ✓`, 'success', isDark, 118);
+        drawReadoutPill(ctx, 795, 246, `Góc ${d.snappedDeg}° ✓`, 'success', isDark, 118);
       }
-      drawReadoutPill(ctx, 795, 315, `20° ${d.tested[20] ? '✓' : '·'}  |  40° ${d.tested[40] ? '✓' : '·'}  |  60° ${d.tested[60] ? '✓' : '·'}`, d.run.done ? 'success' : 'normal', isDark, 195);
+      drawReadoutPill(ctx, 795, 293, `20° ${d.tested[20] ? '✓' : '·'}  |  40° ${d.tested[40] ? '✓' : '·'}  |  60° ${d.tested[60] ? '✓' : '·'}`, d.run.done ? 'success' : 'normal', isDark, 195);
     } else if (lid === 'vl9_b6') {
-      const cx = 500, cy = 255, r = 165;
+      const cx = 500, cy = 246, r = 150;
       drawProtractorDial(ctx, {
         cx, cy, r,
         startDeg: 0, endDeg: 360, stepDeg: 5,
@@ -446,7 +508,7 @@ const LabPhys9Extra = {
       ctx.fillStyle = 'rgba(56,189,248,0.28)';
       ctx.strokeStyle = isDark ? 'rgba(125,211,252,0.65)' : '#0369a1';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(cx, cy, 125, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 115, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
 
       const radI = (d.i * Math.PI) / 180;
       const sinR = 1.5 * Math.sin(radI);
@@ -460,14 +522,14 @@ const LabPhys9Extra = {
       if (isTir) {
         // Total internal reflection ray (zero refracted ray)
         ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(radI) * 145, cy + Math.cos(radI) * 145); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(radI) * 135, cy + Math.cos(radI) * 135); ctx.stroke();
       } else {
         const radR = Math.asin(sinR);
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.8;
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(radR) * 145, cy - Math.cos(radR) * 145); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(radR) * 135, cy - Math.cos(radR) * 135); ctx.stroke();
         // Weak partial reflection
         ctx.strokeStyle = 'rgba(244,63,94,0.38)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(radI) * 125, cy + Math.cos(radI) * 125); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(radI) * 115, cy + Math.cos(radI) * 115); ctx.stroke();
       }
 
       // Draggable emitter handle on glass-side arc
@@ -481,13 +543,13 @@ const LabPhys9Extra = {
       ctx.restore();
 
       const iTxt = d.i.toFixed(1).replace('.', ',');
-      drawReadoutPill(ctx, 500, 68, `i = ${iTxt}° · ${isTir ? 'PHẢN XẠ TOÀN PHẦN (không có tia khúc xạ)!' : 'Còn tia khúc xạ (iₜₕ = 41,8°)'}`, isTir ? 'success' : 'normal', isDark, 340);
+      drawReadoutPill(ctx, 500, 464, `i = ${iTxt}° · ${isTir ? 'PHẢN XẠ TOÀN PHẦN (không có tia khúc xạ)!' : 'Còn tia khúc xạ (iₜₕ = 41,8°)'}`, isTir ? 'success' : 'normal', isDark, 340);
       if (d.snappedDeg !== null) {
-        const snLbl = Number.isInteger(d.snappedDeg) ? `Khấc ${d.snappedDeg}°` : `Khấc ${d.snappedDeg.toFixed(1).replace('.', ',')}°`;
-        drawReadoutPill(ctx, 800, 260, isTir ? `${snLbl} · Phản xạ toàn phần ✓` : `${snLbl} ✓`, isTir ? 'success' : 'normal', isDark, 185);
+        const snLbl = Number.isInteger(d.snappedDeg) ? `Góc ${d.snappedDeg}°` : `Góc ${d.snappedDeg.toFixed(1).replace('.', ',')}°`;
+        drawReadoutPill(ctx, 800, 246, isTir ? `${snLbl} · Phản xạ toàn phần ✓` : `${snLbl} ✓`, isTir ? 'success' : 'normal', isDark, 185);
       }
     } else if (lid === 'vl9_b7') {
-      drawOpticalBench(ctx, { x: 150, y: 368, width: 700, cmMin: 0, cmMax: 35 }, isDark);
+      drawOpticalBench(ctx, { x: 150, y: 356, width: 700, cmMin: 0, cmMax: 35 }, isDark);
       ctx.save();
       ctx.fillStyle = d.lampOn ? '#fef08a' : '#64748b';
       roundRect(ctx, 160, 240, 90, 56, 10, true, false);
@@ -495,30 +557,60 @@ const LabPhys9Extra = {
       roundRect(ctx, 174, 256, 62, 24, 6, true, false);
       ctx.fillStyle = '#fff'; ctx.font = `800 10px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText(d.lampOn ? 'ĐÈN BẬT' : 'BẬT ĐÈN', 205, 272);
+
+      // Screen on right end of optical bench
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(755, 172, 14, 184);
+
+      const relY = 268 - d.prism.y;
+      const tFace = Math.max(0.12, Math.min(1, (relY + 58) / 96));
+      const halfW = 50 * tFace;
+      const entryX = Math.max(252, d.prism.x - halfW);
+      const exitX = Math.min(748, d.prism.x + halfW);
+      const spectrumColors = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#6366f1', '#a855f7'];
+
       if (d.lampOn) {
-        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(250, 268); ctx.lineTo(d.prismIn ? 470 : 755, 268); ctx.stroke();
+        if (!isDark) {
+          ctx.strokeStyle = 'rgba(245,158,11,0.35)';
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.moveTo(250, 268);
+          ctx.lineTo(d.prismIn ? entryX : 755, 268);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = isDark ? '#f8fafc' : '#fef08a';
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(250, 268);
+        ctx.lineTo(d.prismIn ? entryX : 755, 268);
+        ctx.stroke();
       }
       if (d.prismIn && d.lampOn) {
-        ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#6366f1', '#a855f7'].forEach((c, idx) => {
-          ctx.strokeStyle = c; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(532, 268); ctx.lineTo(755, 196 + idx * 24); ctx.stroke();
+        const distRatio = Math.max(0.22, Math.min(1.65, (755 - exitX) / (755 - 532)));
+        spectrumColors.forEach((c, idx) => {
+          const yEnd = Math.max(176, Math.min(352, 268 + (idx - 2.6) * 19 * distRatio));
+          // Internal subtle dispersion ray from entryX -> exitX
+          ctx.strokeStyle = c; ctx.globalAlpha = 0.45; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(entryX, 268); ctx.lineTo(exitX, 268 + (idx - 3) * 2.2); ctx.stroke();
+          // Dispersed exit ray from prism right face -> screen
+          ctx.globalAlpha = 1; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(exitX, 268 + (idx - 3) * 2.2); ctx.lineTo(755, yEnd); ctx.stroke();
         });
       }
-      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(755, 175, 14, 188);
-      // Draggable equilateral glass prism
+      // Draggable equilateral glass prism (apex at -58, base at +38)
       ctx.translate(d.prism.x, d.prism.y);
-      ctx.fillStyle = 'rgba(186,230,253,0.44)'; ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(-56, 42); ctx.lineTo(56, 42); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(186,230,253,0.44)';
+      ctx.strokeStyle = d.prismIn ? '#10b981' : '#0369a1';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(0, -58); ctx.lineTo(-50, 38); ctx.lineTo(50, 38); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
-      drawReadoutPill(ctx, 500, 132, d.run.done ? 'Tán sắc ánh sáng trắng thành 7 màu (Đỏ → Tím) ✓' : (!d.lampOn ? 'Chạm bật đèn sáng trắng' : 'Kéo lăng kính đặt vào chùm sáng trắng'), d.run.done ? 'success' : 'normal', isDark, 330);
+      drawReadoutPill(ctx, 500, 132, d.run.done ? 'Tán sắc ánh sáng trắng (Đỏ → Tím) · Kéo lăng kính dọc chùm sáng ✓' : (!d.lampOn ? 'Chạm bật đèn sáng trắng' : 'Kéo lăng kính đặt vào bất kỳ vị trí nào trên chùm sáng'), d.run.done ? 'success' : 'normal', isDark, 340);
     } else if (lid === 'vl9_b8_9' && expId === 'tn1') {
       drawOpticalBench(ctx, { x: 140, y: 365, width: 720, cmMin: 0, cmMax: 40, focalCm: 10 }, isDark);
-      // 3-ray laser source box
+      // 3-ray light source box
       ctx.save();
-      ctx.fillStyle = '#1e293b'; roundRect(ctx, 145, 195, 76, 140, 10, true, false);
-      ctx.fillStyle = '#38bdf8'; ctx.font = `800 11px ${FONT}`; ctx.textAlign = 'center';
-      ctx.fillText('LASER', 183, 270);
+      ctx.fillStyle = '#1e293b'; roundRect(ctx, 137, 195, 84, 140, 10, true, false);
+      ctx.fillStyle = '#38bdf8'; ctx.font = `800 10.5px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText('Nguồn sáng', 179, 270, 74);
       // Central lens holder frame
       ctx.strokeStyle = d.lens ? '#10b981' : '#94a3b8'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
       roundRect(ctx, 474, 175, 52, 180, 8, false, true);
@@ -601,7 +693,7 @@ const LabPhys9Extra = {
       ctx.fillStyle = txt; ctx.fillText('Màn ảnh', scrX, 178);
       ctx.restore();
 
-      drawReadoutPill(ctx, 500, 128, `d = d′ = ${d.d.toFixed(1)} cm · h′/h = ${ratio.toFixed(2)} ${d.snapped2f ? '· Khấc 2f ✓ → f = 10 cm!' : '(Kéo tới khấc 20,0 cm)'}`, d.snapped2f ? 'success' : 'normal', isDark, 350);
+      drawReadoutPill(ctx, 500, 128, `d = d′ = ${d.d.toFixed(1)} cm · h′/h = ${ratio.toFixed(2)} ${d.snapped2f ? '· Mốc 2f ✓ → f = 10 cm!' : '(Kéo tới mốc 20,0 cm)'}`, d.snapped2f ? 'success' : 'normal', isDark, 350);
     } else if (lid === 'vl9_b14' && expId === 'tn1') {
       // Copper coil on bobbin + bar magnet + galvanometer
       ctx.save();
@@ -636,7 +728,7 @@ const LabPhys9Extra = {
       ctx.fillText('LED 2 (Chiều −)', 674, 306);
       ctx.restore();
 
-      drawReadoutPill(ctx, 500, 145, d.spinning ? '2 LED sáng luân phiên → Dòng điện xoay chiều (AC)!' : 'Chạm quay nam châm tạo dòng xoay chiều', d.run.done ? 'success' : 'normal', isDark, 340);
+      drawReadoutPill(ctx, 500, 145, d.spinning ? '2 đèn LED sáng luân phiên → Dòng điện xoay chiều!' : 'Chạm quay nam châm tạo dòng xoay chiều', d.run.done ? 'success' : 'normal', isDark, 340);
       ctx.fillStyle = d.spinning ? '#10b981' : '#0369a1'; roundRect(ctx, 380, 396, 240, 48, 12, true, false);
       ctx.fillStyle = '#fff'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText(d.spinning ? 'Dừng quay nam châm' : 'Quay nam châm', 500, 425);

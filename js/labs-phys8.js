@@ -12,7 +12,7 @@ const LabVL8B22 = {
   s: {},
   init(expId) {
     if (!expId || expId === 'tn1') {
-      this.s.tn1 = { wired: false, switchOn: false, run: { wired: false, lit: false } };
+      this.s.tn1 = { wired: false, switchOn: false, mgDone: false, run: { wired: false, lit: false } };
     }
   },
   getChecklist() {
@@ -32,13 +32,33 @@ const LabVL8B22 = {
   },
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s.tn1;
-    if (!d.wired && helpers.hitBox(p.x, p.y, 250, 295, 130 * pad, 160 * pad)) {
-      d.wired = true; d.run.wired = true; LabAudio.playGlassClick();
-      if (d.switchOn && !d.run.lit) {
-        d.run.lit = true;
-        helpers.unlock('vl8_b22_circuit', 'Mạch điện kín! Dòng điện chạy từ cực dương qua đèn về cực âm.');
+    if (helpers.hitBox(p.x, p.y, 250, 295, 130 * pad, 160 * pad)) {
+      d.wired = !d.wired; LabAudio.playGlassClick();
+      if (d.wired) {
+        d.run.wired = true;
+        if (helpers.minigameEnabled && !LabMinigame.active && !d.mgDone) {
+          d.mgDone = true;
+          LabMinigame.open({
+            mode: 'circuit_closeup',
+            title: 'Nối dây dẫn vào cực (+) nguồn pin',
+            subtitle: 'Chạm nút khi vạch trượt vào vùng xanh để vặn chặt chốt nối mạch điện',
+            actionLabel: 'VẶN CHỐT NỐI',
+            hitText: 'Đã nối dây chắc chắn vào cực (+)!',
+            needed: 1,
+            speed: 0.85,
+            zoneWidth: 0.30,
+            onDismiss: () => { d.mgDone = true; },
+            onComplete: () => { d.mgDone = true; }
+          });
+        }
+        if (d.switchOn && !d.run.lit) {
+          d.run.lit = true;
+          helpers.unlock('vl8_b22_circuit', 'Mạch điện kín! Dòng điện chạy từ cực dương qua đèn về cực âm.');
+        } else if (!d.switchOn) {
+          helpers.showToast('Đã nối xong dây dẫn! Chạm công tắc K để đóng mạch.', 'info');
+        }
       } else {
-        helpers.showToast('Đã nối xong dây dẫn! Chạm công tắc K để đóng mạch.', 'info');
+        helpers.showToast('Đã ngắt dây dẫn — mạch điện hở.', 'info');
       }
       return { consumed: true };
     }
@@ -58,7 +78,7 @@ const LabVL8B22 = {
   onPointerUp() {},
   onHover(expId, p, helpers) {
     const d = this.s.tn1;
-    if (!d.wired && helpers.hitBox(p.x, p.y, 250, 295, 110, 140)) return { text: 'Chạm để nối dây dẫn vào cực (+) của pin', x: 250, y: 260, grab: true };
+    if (helpers.hitBox(p.x, p.y, 250, 295, 110, 140)) return { text: d.wired ? 'Chạm để tháo dây dẫn khỏi cực (+) pin' : 'Chạm để nối dây dẫn vào cực (+) của pin', x: 250, y: 260, grab: true };
     if (helpers.hitBox(p.x, p.y, 650, 395, 110, 80)) return { text: d.switchOn ? 'Công tắc K (Chạm mở)' : 'Công tắc K (Chạm đóng)', x: 650, y: 345, grab: true };
     return null;
   },
@@ -159,18 +179,25 @@ const LabVL8B23 = {
       const d = this.s.tn2;
       if (d.run.litForward && d.run.testedReverse) return { text: 'Hoàn thành! Đèn LED chỉ phát sáng khi dòng điện đi theo một chiều nhất định.', from: null, to: null };
       if (!d.switchOn) return { text: 'Chạm đóng công tắc K để kiểm tra đèn LED phát sáng.', from: { x: 650, y: 400 }, to: null };
-      if (!d.run.litForward) return { text: 'Chạm vào đèn LED D ở phía trên để lắp lại đúng chiều thuận cực và thấy đèn phát sáng.', from: { x: 500, y: 210 }, to: null };
-      return { text: 'Chạm trực tiếp vào đèn LED D ở phía trên để đảo ngược hai cực của đèn.', from: { x: 500, y: 210 }, to: null };
+      if (!d.run.litForward) return { text: 'Chạm đèn LED D phía trên để lắp đúng chiều thuận cực.', from: { x: 500, y: 210 }, to: null };
+      return { text: 'Chạm đèn LED D phía trên để đảo ngược hai cực.', from: { x: 500, y: 210 }, to: null };
     }
     const d = this.s.tn3;
-    if (d.run.plated) return { text: 'Hoàn thành! Dòng điện qua dung dịch muối đồng tách đồng (Cu) bám vào cực âm — tác dụng hóa học.', from: null, to: null };
+    if (d.run.plated) return { text: 'Hoàn thành! Dòng điện qua CuSO₄ tách đồng (Cu) bám cực âm.', from: null, to: null };
     if (!d.switchOn) return { text: 'Chạm đóng công tắc K để dòng điện đi qua bình dung dịch CuSO₄.', from: { x: 660, y: 410 }, to: null };
     return { text: 'Quan sát đèn Đ phát sáng và lớp đồng màu đỏ dần bám lên thỏi than cực âm...', from: null, to: null };
   },
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s[expId];
-    if (expId === 'tn1' && helpers.hitBox(p.x, p.y, 650, 400, 120 * pad, 85 * pad)) {
-      d.switchOn = !d.switchOn; if (d.switchOn) d.run.closed = true; LabAudio.playGlassClick(); return { consumed: true };
+    if (expId === 'tn1') {
+      if (helpers.hitBox(p.x, p.y, 650, 400, 120 * pad, 85 * pad)) {
+        d.switchOn = !d.switchOn; if (d.switchOn) d.run.closed = true; LabAudio.playGlassClick(); return { consumed: true };
+      }
+      if (d.paperBurned && helpers.hitBox(p.x, p.y, 500, 275, 95 * pad, 140 * pad)) {
+        d.paperBurned = false; d.paperY = 225; d.heat = 0; LabAudio.playGlassClick();
+        helpers.showToast('Đã đặt mảnh giấy mới lên dây Nicrom.', 'info');
+        return { consumed: true };
+      }
     }
     if (expId === 'tn2') {
       if (helpers.hitBox(p.x, p.y, 650, 400, 120 * pad, 85 * pad)) {
@@ -203,6 +230,7 @@ const LabVL8B23 = {
     const d = this.s[expId];
     const swX = expId === 'tn3' ? 660 : 650, swY = expId === 'tn3' ? 410 : 400;
     if (helpers.hitBox(p.x, p.y, swX, swY, 110, 80)) return { text: d.switchOn ? 'Công tắc K (Chạm mở)' : 'Công tắc K (Chạm đóng)', x: swX, y: swY - 50, grab: true };
+    if (expId === 'tn1' && d.paperBurned && helpers.hitBox(p.x, p.y, 500, 275, 90, 130)) return { text: 'Chạm đặt mảnh giấy mới để thử lại', x: 500, y: 215, grab: true };
     if (expId === 'tn2' && helpers.hitBox(p.x, p.y, 500, 210, 100, 88)) return { text: 'Đèn LED D (Chạm để đảo chiều 2 cực)', x: 500, y: 155, grab: true };
     return null;
   },
@@ -407,7 +435,7 @@ const LabVL8B24 = {
     }
     if (expId === 'tn1' && helpers.hitBox(p.x, p.y, 500, 195, 240 * pad, 75 * pad)) {
       d._lastTapX = p.x;
-      return { target: 'vl8_b24_slider', obj: { x: p.x, y: p.y } };
+      return { target: 'vl8_b24_slider', obj: { x: 400 + d.slider * 200, y: 195 } };
     }
     if (expId === 'tn2' && helpers.hitBox(p.x, p.y, 350, 405, 140 * pad, 85 * pad)) {
       d.voltageIdx = (d.voltageIdx + 1) % 3; LabAudio.playGlassClick();
@@ -426,19 +454,23 @@ const LabVL8B24 = {
         if (Math.abs(raw - dtVal) <= 0.045) { snapped = dtVal; break; }
       }
       const prevDetent = d.snappedDetent;
-      d.slider = snapped !== null ? snapped : raw;
+      d.slider = raw;
       d.snappedDetent = snapped;
       if (snapped !== null && prevDetent !== snapped) LabAudio.playGlassClick();
       if (d.switchOn && Math.abs(d.slider - 0.4) > 0.22) d.run.varied = true;
     }
   },
   onPointerUp(target, moved) {
-    if (target === 'vl8_b24_slider' && !moved) {
+    if (target === 'vl8_b24_slider') {
       const d = this.s.tn1;
-      const tapVal = Number.isFinite(d._lastTapX) ? Math.max(0, Math.min(1, (d._lastTapX - 400) / 200)) : 0.85;
-      d.slider = Math.abs(tapVal - d.slider) < 0.08 ? (d.slider < 0.5 ? 0.88 : 0.12) : tapVal;
-      if (d.switchOn && Math.abs(d.slider - 0.4) > 0.22) d.run.varied = true;
-      LabAudio.playGlassClick();
+      if (moved) {
+        if (d.snappedDetent !== null) d.slider = d.snappedDetent;
+      } else {
+        const tapVal = Number.isFinite(d._lastTapX) ? Math.max(0, Math.min(1, (d._lastTapX - 400) / 200)) : 0.85;
+        d.slider = Math.abs(tapVal - d.slider) < 0.08 ? (d.slider < 0.5 ? 0.88 : 0.12) : tapVal;
+        if (d.switchOn && Math.abs(d.slider - 0.4) > 0.22) d.run.varied = true;
+        LabAudio.playGlassClick();
+      }
     }
   },
   onHover(expId, p, helpers) {

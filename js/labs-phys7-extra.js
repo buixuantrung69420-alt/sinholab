@@ -1,6 +1,6 @@
 /* ==========================================================================
    AR LAB — KHTN (Vật lí) Lớp 7 (Mở rộng theo docs/TONG_HOP_KHTN_6_9_KNTT.md)
-   Chuẩn đồ họa draw-props.js · Kéo–thả trực tiếp & khấc auto-align snap:
+   Chuẩn đồ họa draw-props.js · Kéo–thả trực tiếp & tự động căn vạch:
    - vl7_b9, vl7_b12, vl7_b13 (snap 10/15/20 cm + kéo bật), vl7_b14, vl7_b15,
      vl7_b16 (kéo góc trên thước đo độ + snap 20/30/40/45/60°),
      vl7_b17 (bật lửa châm nến A + kéo nến B snap 14.0 cm + màn chắn), k7_b20
@@ -73,6 +73,7 @@ const LabPhys7Extra = {
         snapped: false,
         screen: { x: 840, y: 315, hx: 840, hy: 315, placed: false },
         screenOn: false,
+        mgDone: false,
         run: { lit: false, aligned: false, screen: false }
       };
     }
@@ -117,13 +118,13 @@ const LabPhys7Extra = {
       { label: 'Kéo vật cản sáng đặt lên băng quang học tạo vùng tối', done: r.shadow }
     ];
     if (lid === 'vl7_b16') return [
-      { label: 'Kéo đèn chiếu tia tới tới khấc i = 20° (i′ = 20°)', done: d.tested[20] },
-      { label: 'Kéo đèn chiếu tia tới tới khấc i = 40° (i′ = 40°)', done: d.tested[40] },
-      { label: 'Kéo đèn chiếu tia tới tới khấc i = 60° (i′ = 60°)', done: d.tested[60] }
+      { label: 'Kéo đèn tia tới tới góc i = 20° (i′ = 20°)', done: d.tested[20] },
+      { label: 'Kéo đèn tia tới tới góc i = 40° (i′ = 40°)', done: d.tested[40] },
+      { label: 'Kéo đèn tia tới tới góc i = 60° (i′ = 60°)', done: d.tested[60] }
     ];
     if (lid === 'vl7_b17') return [
       { label: 'Bật lửa và châm nến A phía trước gương phẳng', done: r.lit },
-      { label: 'Kéo nến B dọc thước đo tới khấc d′ = 14,0 cm trùng ảnh ảo', done: r.aligned },
+      { label: 'Kéo nến B dọc thước tới vạch d′ = 14,0 cm trùng ảnh ảo', done: r.aligned },
       { label: 'Kéo màn chắn ra sau gương kiểm tra ảnh ảo không hứng được', done: r.screen }
     ];
     if (lid === 'k7_b20') return [
@@ -152,7 +153,7 @@ const LabPhys7Extra = {
       const tipX = 355 + d.len;
       if (!r.loud) return { text: 'Kéo dọc đầu thước thép xuống rồi thả (hoặc chạm bật) để đo độ to.', from: { x: tipX, y: 256 }, to: { x: tipX, y: 300 } };
       const targetLen = d.len > 150 ? 110 : 210;
-      return { text: `Kéo ngang đầu thước tới khấc ${targetLen === 110 ? '10 cm' : '20 cm'} rồi bật để đổi tần số.`, from: { x: tipX, y: 256 }, to: { x: 355 + targetLen, y: 256 } };
+      return { text: `Kéo ngang đầu thước tới vạch ${targetLen === 110 ? '10 cm' : '20 cm'} rồi bật để đổi tần số.`, from: { x: tipX, y: 256 }, to: { x: 355 + targetLen, y: 256 } };
     }
     if (lid === 'vl7_b14') {
       if (r.done) return { text: 'Hoàn thành! Vật mềm xốp hấp thụ âm tốt, vật cứng nhẵn phản xạ tốt.', from: null, to: null };
@@ -170,14 +171,14 @@ const LabPhys7Extra = {
       const cur = this._b16EmitPos(d.angle);
       const targetDeg = !d.tested[20] ? 20 : (!d.tested[40] ? 40 : 60);
       const dest = this._b16EmitPos(targetDeg);
-      return { text: `Kéo đèn tia tới dọc thước đo độ tới khấc i = ${targetDeg}° (i′ = i).`, from: cur, to: dest };
+      return { text: `Kéo đèn tia tới dọc thước đo độ tới góc i = ${targetDeg}° (i′ = i).`, from: cur, to: dest };
     }
     if (lid === 'vl7_b17') {
       if (!r.lit) {
-        if (!d.lighter.on) return { text: 'Chạm vào bật lửa để đánh lửa trước khi châm nến A.', from: { x: d.lighter.x, y: d.lighter.y }, to: null };
+        if (!d.lighter.on) return { text: 'Chạm bật lửa để đánh lửa trước khi châm nến A.', from: { x: d.lighter.x, y: d.lighter.y }, to: null };
         return { text: 'Kéo bật lửa đang cháy tới tim nến A để thắp sáng nến A.', from: { x: d.lighter.x, y: d.lighter.y }, to: { x: 360, y: 256 } };
       }
-      if (!r.aligned) return { text: 'Kéo nến B (chưa đốt) dọc thước đo tới khấc 14,0 cm trùng ảnh ảo (d′ = d).', from: { x: d.candleB.x, y: d.candleB.y }, to: { x: 640, y: 315 } };
+      if (!r.aligned) return { text: 'Kéo nến B chưa đốt tới vạch 14,0 cm trùng ảnh ảo (d′ = d).', from: { x: d.candleB.x, y: d.candleB.y }, to: { x: 640, y: 315 } };
       if (!r.screen) return { text: 'Kéo màn chắn đặt ra sau gương kiểm tra ảnh ảo không hứng được.', from: { x: d.screen.x, y: d.screen.y }, to: { x: 685, y: 315 } };
       return { text: 'Hoàn thành! Ảnh qua gương phẳng là ảnh ảo, d′ = d.', from: null, to: null };
     }
@@ -283,7 +284,7 @@ const LabPhys7Extra = {
         if (Math.abs(rawLen - n) <= 16) { snap = n; break; }
       }
       const prevSnap = d.snappedLen;
-      d.len = snap !== null ? snap : rawLen;
+      d.len = rawLen;
       d.snappedLen = snap;
       if (snap !== null && snap !== prevSnap) {
         LabAudio.playGlassClick();
@@ -310,7 +311,7 @@ const LabPhys7Extra = {
         snap = candidates.reduce((a, b) => Math.abs(rawDeg - a) <= Math.abs(rawDeg - b) ? a : b);
       }
       const prevSnap = d.snappedDeg;
-      d.angle = snap !== null ? snap : rawDeg;
+      d.angle = rawDeg;
       d.snappedDeg = snap;
       if (snap !== null && snap !== prevSnap) LabAudio.playGlassClick();
     } else if (target === 'vl7_b17_lighter') {
@@ -320,12 +321,9 @@ const LabPhys7Extra = {
       const d = this.s.vl7_b17_tn1;
       const clamped = Math.max(550, Math.min(740, nx));
       const prevSnap = d.snapped;
-      if (Math.abs(clamped - 640) <= 12) {
-        d.candleB.x = 640; d.snapped = true;
-        if (!prevSnap) LabAudio.playGlassClick();
-      } else {
-        d.candleB.x = clamped; d.snapped = false;
-      }
+      d.candleB.x = clamped;
+      d.snapped = Math.abs(clamped - 640) <= 12;
+      if (d.snapped && !prevSnap) LabAudio.playGlassClick();
     } else if (target === 'vl7_b17_screen') {
       const d = this.s.vl7_b17_tn1;
       d.screen.x = Math.max(560, Math.min(860, nx));
@@ -336,6 +334,7 @@ const LabPhys7Extra = {
   onPointerUp(target, moved, helpers) {
     if (target === 'vl7_b13_ruler') {
       const d = this.s.vl7_b13_tn1;
+      if (d.snappedLen !== null) d.len = d.snappedLen;
       const pluckStrength = !moved ? 0.95 : Math.min(1, Math.abs(d.pluckDy) / 36);
       d.pluckDy = 0;
       if (pluckStrength >= 0.35 || !moved) {
@@ -348,6 +347,12 @@ const LabPhys7Extra = {
           helpers.unlock('vl7_b13_tn1', 'Biên độ lớn → âm to (dB); Tần số lớn → âm bổng (Hz)!');
         }
       }
+    } else if (target === 'vl7_b16_lamp') {
+      const d = this.s.vl7_b16_tn1;
+      if (d.snappedDeg !== null) d.angle = d.snappedDeg;
+    } else if (target === 'vl7_candleB') {
+      const d = this.s.vl7_b17_tn1;
+      if (d.snapped) d.candleB.x = 640;
     } else if (target === 'vl7_b17_lighter' && !moved) {
       const d = this.s.vl7_b17_tn1;
       d.lighter.on = !d.lighter.on;
@@ -488,11 +493,17 @@ const LabPhys7Extra = {
       if (dragTarget !== 'vl7_b12_mallet' && !autoActive) {
         d.mallet.x = damp(d.mallet.x, d.mallet.hx, 5.5, dt); d.mallet.y = damp(d.mallet.y, d.mallet.hy, 5.5, dt);
       }
-      if (!d.submerged && Math.hypot(d.jar.x - 685, d.jar.y - 325) < 75) {
-        d.submerged = true; d.jar.x = 685; d.jar.y = 325; d.run.water = true; LabAudio.playDrop();
-        if (d.run.fork && d.run.water) helpers.unlock('vl7_b12_tn1', 'Âm thanh truyền tốt qua chất rắn, lỏng và khí (không truyền trong chân không)!');
-      } else if (!d.submerged && dragTarget !== 'vl7_b12_jar' && !autoActive) {
+      if (dragTarget !== 'vl7_b12_jar' && Math.hypot(d.jar.x - 685, d.jar.y - 325) < 75) {
+        d.submerged = true; d.jar.x = 685; d.jar.y = 325;
+        if (!d.run.water) {
+          d.run.water = true; LabAudio.playDrop();
+          if (d.run.fork && d.run.water) helpers.unlock('vl7_b12_tn1', 'Âm thanh truyền tốt qua chất rắn, lỏng và khí (không truyền trong chân không)!');
+        }
+      } else if (dragTarget !== 'vl7_b12_jar' && !autoActive) {
+        d.submerged = false;
         d.jar.x = damp(d.jar.x, d.jar.hx, 5.5, dt); d.jar.y = damp(d.jar.y, d.jar.hy, 5.5, dt);
+      } else if (dragTarget === 'vl7_b12_jar') {
+        d.submerged = Math.hypot(d.jar.x - 685, d.jar.y - 325) < 75;
       }
     } else if (lid === 'vl7_b13') {
       if (d.vibT > 0) d.vibT = Math.max(0, d.vibT - dt);
@@ -516,16 +527,20 @@ const LabPhys7Extra = {
         }
       }
     } else if (lid === 'vl7_b15') {
-      if (!d.blockIn && Math.abs(d.block.y - 278) < 58 && d.block.x >= 320 && d.block.x <= 650) {
-        d.blockIn = true; d.block.y = 278; LabAudio.playGlassClick();
+      const onBench = Math.abs(d.block.y - 278) < 58 && d.block.x >= 320 && d.block.x <= 650;
+      if (onBench) {
+        if (!d.blockIn) LabAudio.playGlassClick();
+        d.blockIn = true;
+        if (dragTarget !== 'vl7_b15_block') d.block.y = damp(d.block.y, 278, 12, dt);
         if (d.lampOn && !d.run.shadow) {
           d.run.shadow = true;
           helpers.unlock('vl7_b15_tn1', 'Ánh sáng mang năng lượng và truyền thẳng tạo vùng tối sau vật cản!');
         }
-      } else if (d.blockIn && dragTarget === 'vl7_b15_block') {
-        d.block.y = 278;
-      } else if (!d.blockIn && dragTarget !== 'vl7_b15_block' && !autoActive) {
-        d.block.x = damp(d.block.x, d.block.hx, 6, dt); d.block.y = damp(d.block.y, d.block.hy, 6, dt);
+      } else {
+        d.blockIn = false;
+        if (dragTarget !== 'vl7_b15_block' && !autoActive) {
+          d.block.x = damp(d.block.x, d.block.hx, 6, dt); d.block.y = damp(d.block.y, d.block.hy, 6, dt);
+        }
       }
     } else if (lid === 'vl7_b16') {
       if (d.snappedDeg !== null && (d.snappedDeg === 20 || d.snappedDeg === 40 || d.snappedDeg === 60)) {
@@ -540,31 +555,54 @@ const LabPhys7Extra = {
     } else if (lid === 'vl7_b17') {
       if (d.lighter.spark > 0) d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !d.candleALit && Math.hypot(d.lighter.x - 360, d.lighter.y - 285) < 55) {
-        d.candleALit = true; d.run.lit = true; d.lighter.on = false;
+        d.candleALit = true; d.run.lit = true;
+        if (autoActive) d.lighter.on = false;
         LabAudio.playIgnite();
         helpers.showToast('Đã châm nến A! Kéo nến B dọc thước tới 14,0 cm trùng ảnh ảo.', 'info');
       }
       if (dragTarget !== 'vl7_b17_lighter' && !autoActive) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
       }
-      if (d.candleALit && Math.abs(d.candleB.x - 640) <= 12 && !d.run.aligned) {
-        d.candleB.x = 640; d.snapped = true; d.run.aligned = true;
-        if (d.screenOn) {
-          d.run.screen = true;
-          helpers.unlock('vl7_b17_tn1', 'Ảnh qua gương phẳng là ảnh ảo, cao bằng vật và d′ = d!');
-        } else {
-          helpers.showToast('Nến B đã trùng khít ảnh ảo (14,0 cm)! Kéo màn chắn ra sau gương kiểm tra.', 'info');
+      if (d.candleALit && Math.abs(d.candleB.x - 640) <= 12 && dragTarget !== 'vl7_candleB') {
+        d.candleB.x = damp(d.candleB.x, 640, 14, dt);
+        d.snapped = true;
+        if (!d.run.aligned) {
+          d.run.aligned = true;
+          if (d.screenOn) {
+            d.run.screen = true;
+            helpers.unlock('vl7_b17_tn1', 'Ảnh qua gương phẳng là ảnh ảo, cao bằng vật và d′ = d!');
+          } else {
+            helpers.showToast('Nến B đã trùng khít ảnh ảo (14,0 cm)! Kéo màn chắn ra sau gương kiểm tra.', 'info');
+          }
+          if (!autoActive && helpers.minigameEnabled && !LabMinigame.active && !d.mgDone) {
+            d.mgDone = true;
+            helpers.cancelDrag();
+            LabMinigame.open({
+              mode: 'optics_closeup',
+              title: 'Đặt nến B trùng khít ảnh ảo A′',
+              subtitle: 'Chạm nút khi vạch trượt vào vùng xanh để chốt d′ = d = 14,0 cm',
+              actionLabel: 'CHỐT VỊ TRÍ',
+              hitText: 'Chuẩn xác! d′ = d = 14,0 cm!',
+              needed: 1,
+              speed: 0.88,
+              zoneWidth: 0.30,
+              onDismiss: () => { d.mgDone = true; },
+              onComplete: () => { d.mgDone = true; }
+            });
+          }
         }
       }
-      if (!d.screenOn && Math.hypot(d.screen.x - 685, d.screen.y - 315) < 62) {
+      if (dragTarget !== 'vl7_b17_screen' && Math.hypot(d.screen.x - 685, d.screen.y - 315) < 62) {
         d.screenOn = true; d.screen.placed = true; d.screen.x = 685; d.screen.y = 315;
-        LabAudio.playGlassClick();
         if (d.run.lit && d.run.aligned && !d.run.screen) {
-          d.run.screen = true;
+          d.run.screen = true; LabAudio.playGlassClick();
           helpers.unlock('vl7_b17_tn1', 'Ảnh qua gương phẳng là ảnh ảo, cao bằng vật và d′ = d!');
         }
-      } else if (!d.screenOn && dragTarget !== 'vl7_b17_screen' && !autoActive) {
+      } else if (dragTarget !== 'vl7_b17_screen' && !autoActive) {
+        d.screenOn = false; d.screen.placed = false;
         d.screen.x = damp(d.screen.x, d.screen.hx, 5.5, dt); d.screen.y = damp(d.screen.y, d.screen.hy, 5.5, dt);
+      } else if (dragTarget === 'vl7_b17_screen') {
+        d.screenOn = Math.hypot(d.screen.x - 685, d.screen.y - 315) < 62;
       }
     } else if (lid === 'k7_b20') {
       const targetClips = d.switchOn ? (d.boost ? 6 : 3) : 0;
@@ -630,7 +668,7 @@ const LabPhys7Extra = {
         ctx.beginPath(); ctx.arc(0, 0, 48 + rp, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
-      drawReadoutPill(ctx, 485, 130, d.run.fork && d.run.water ? 'Âm truyền qua rắn, lỏng và khí ✓' : 'Kéo dùi gõ âm thoa · Kéo hộp đồng hồ vào nước', d.run.fork && d.run.water ? 'success' : 'normal', isDark, 320);
+      drawReadoutPill(ctx, 455, 112, d.run.fork && d.run.water ? 'Âm truyền qua rắn, lỏng và khí ✓' : 'Kéo dùi gõ âm thoa · Kéo hộp đồng hồ vào nước', d.run.fork && d.run.water ? 'success' : 'normal', isDark, 310);
     } else if (lid === 'vl7_b13') {
       // Desk clamp + ruler with 10 / 15 / 20 cm snap notches
       ctx.save();
@@ -762,8 +800,8 @@ const LabPhys7Extra = {
       ctx.restore();
 
       const iTxt = Number.isInteger(d.angle) ? `${d.angle}°` : `${d.angle.toFixed(1)}°`;
-      drawReadoutPill(ctx, 500, 118, `Góc tới i = ${iTxt}  |  Góc phản xạ i′ = ${iTxt}  ${d.snappedDeg !== null ? '· i = i′ ✓' : ''}`, d.snappedDeg !== null ? 'success' : 'normal', isDark, 300);
-      drawReadoutPill(ctx, 500, 418, `Các mốc đã đo: 20° ${d.tested[20] ? '✓' : '·'}  |  40° ${d.tested[40] ? '✓' : '·'}  |  60° ${d.tested[60] ? '✓' : '·'}`, d.run.done ? 'success' : 'normal', isDark, 310);
+      drawReadoutPill(ctx, 500, 414, `Góc tới i = ${iTxt}  |  Góc phản xạ i′ = ${iTxt}  ${d.snappedDeg !== null ? '· i = i′ ✓' : ''}`, d.snappedDeg !== null ? 'success' : 'normal', isDark, 300);
+      drawReadoutPill(ctx, 500, 452, `Các mốc đã đo: 20° ${d.tested[20] ? '✓' : '·'}  |  40° ${d.tested[40] ? '✓' : '·'}  |  60° ${d.tested[60] ? '✓' : '·'}`, d.run.done ? 'success' : 'normal', isDark, 310);
     } else if (lid === 'vl7_b17') {
       // Plane glass mirror at x=500
       ctx.save();

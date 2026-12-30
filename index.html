@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AR LAB – Hỗ Trợ Thực Hành Hóa Học &amp; Vật Lí THCS</title>
-  <meta name="description" content="AR LAB — Phần mềm hỗ trợ học sinh THCS thực hành thí nghiệm Hóa học &amp; Vật lí bám sát sách Khoa học tự nhiên Kết nối tri thức." />
-  <meta property="og:title" content="AR LAB – Hỗ Trợ Thực Hành Hóa Học &amp; Vật Lí THCS" />
+  <title>Phòng thí nghiệm ảo – Thực hành Hóa học &amp; Vật lí THCS</title>
+  <meta name="description" content="Phòng thí nghiệm ảo — Phần mềm hỗ trợ học sinh THCS thực hành thí nghiệm Hóa học &amp; Vật lí bám sát sách Khoa học tự nhiên Kết nối tri thức." />
+  <meta property="og:title" content="Phòng thí nghiệm ảo – Thực hành Hóa học &amp; Vật lí THCS" />
   <meta property="og:description" content="Công cụ hỗ trợ học sinh THCS ôn tập và thực hành thí nghiệm Hóa học, Vật lí an toàn, dễ hiểu." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://buixuantrung69420-alt.github.io/sinholab/" />
@@ -71,12 +71,12 @@
 
       <!-- Right: Compact Hand Camera Toggle -->
       <div class="top-right-group">
-        <button id="modeArBtn" onclick="toggleArMode()" class="glass-surface pill btn-press ar-pill-btn" title="Bật / Tắt AR Cam">
+        <button id="modeArBtn" onclick="toggleArMode()" class="glass-surface pill btn-press ar-pill-btn" title="Bật / Tắt điều khiển tay">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
             <path d="M23 7l-7 5 7 5V7z"></path>
             <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
           </svg>
-          <span class="ar-pill-label">AR Cam</span>
+          <span class="ar-pill-label">Điều khiển tay</span>
         </button>
       </div>
     </div>
@@ -117,7 +117,21 @@
       <p id="hintText" class="hint-text"></p>
     </div>
     <div class="hint-actions">
-      <button id="expIntroBtn" onclick="openExpIntroModal(true)" class="secondary-cta btn-press" style="padding:7px 11px;font-size:0.78rem;gap:5px;border:1px solid var(--surface-border);" title="Mục tiêu và nội dung chính của thí nghiệm">
+      <button id="hintGlowBtn" onclick="triggerGuidanceGlow()" class="secondary-cta btn-press hint-compact-btn" title="Làm nổi bật dụng cụ cần thao tác">
+        <svg width="13" height="13" fill="none" stroke="var(--amber)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="M4.93 4.93l1.41 1.41"></path>
+          <path d="M17.66 17.66l1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="M6.34 17.66l-1.41 1.41"></path>
+          <path d="M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <span>Gợi ý</span>
+      </button>
+      <button id="expIntroBtn" onclick="openExpIntroModal(true)" class="secondary-cta btn-press hint-compact-btn" title="Mục tiêu thí nghiệm">
         <svg width="13" height="13" fill="none" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="10"></circle>
           <circle cx="12" cy="12" r="6"></circle>
@@ -125,7 +139,7 @@
         </svg>
         <span>Mục tiêu</span>
       </button>
-      <button id="poeInlineBtn" onclick="openPoeModal()" class="secondary-cta btn-press poe-inline-btn" title="Dự đoán hiện tượng trước khi thực hành">
+      <button id="poeInlineBtn" onclick="openPoeModal()" class="secondary-cta btn-press poe-inline-btn" title="Dự đoán trước khi làm">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 18h6"></path>
           <path d="M10 22h4"></path>
@@ -134,18 +148,18 @@
         <span id="poeInlineLabel">Dự đoán</span>
         <span id="poeAttnDot" class="poe-attn-dot" aria-hidden="true"></span>
       </button>
-      <button id="speakHintBtn" onclick="speakCurrentHint()" class="icon-close-btn btn-press" style="width:32px;height:32px;color:var(--accent);" title="Nghe hướng dẫn" aria-label="Đọc hướng dẫn">
+      <button id="speakHintBtn" onclick="speakCurrentHint()" class="icon-close-btn btn-press" style="width:30px;height:30px;color:var(--accent);" title="Nghe hướng dẫn" aria-label="Đọc hướng dẫn">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
         </svg>
       </button>
-      <button id="autoDemoBtn" onclick="startAutoDemo()" class="primary-cta btn-press" style="padding:8px 14px;font-size:0.82rem;">
-        <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      <button id="autoDemoBtn" onclick="startAutoDemo()" class="primary-cta btn-press" style="padding:7px 12px;font-size:0.8rem;">
+        <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
         <span>Xem làm mẫu</span>
       </button>
-      <button onclick="toggleHelpMode(false)" class="icon-close-btn btn-press" style="width:32px;height:32px;" title="Đóng hướng dẫn" aria-label="Đóng hướng dẫn">
+      <button onclick="toggleHelpMode(false)" class="icon-close-btn btn-press" style="width:30px;height:30px;" title="Đóng hướng dẫn" aria-label="Đóng hướng dẫn">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -167,7 +181,7 @@
       <div style="flex:1;min-width:0;">
         <div style="font-size:0.92rem;font-weight:800;color:var(--rose-text);">Cảnh báo an toàn</div>
         <p style="margin:4px 0 0;font-size:0.84rem;line-height:1.45;color:var(--text-secondary);">
-          Lượng cồn rót vượt quá 1,8 mL làm ngọn lửa bùng lớn. Em hãy chú ý chỉ lấy khoảng <strong>1,0 mL</strong> ethylic alcohol khi đốt nhé.
+          Lượng cồn vượt 1,8 mL làm lửa bùng lớn. Chỉ lấy khoảng <strong>1,0 mL</strong> ethylic alcohol khi đốt nhé.
         </p>
         <button onclick="resetExperiment()" class="primary-cta rose-cta btn-press" style="margin-top:10px;padding:7px 14px;font-size:0.82rem;">
           Dập lửa &amp; làm lại
@@ -201,8 +215,8 @@
     <span class="notice-timer" aria-hidden="true"></span>
   </div>
 
-  <!-- ==================== 30s STUCK-STUDENT HINT BANNER ==================== -->
-  <aside id="stuckHintBanner" class="hidden glass-strong stuck-hint-banner no-print" role="status" aria-live="polite" aria-label="Gợi ý thực hành">
+  <!-- ==================== 30s STUCK-STUDENT HINT BANNER (SINGLE TOP SLOT) ==================== -->
+  <aside id="stuckHintBanner" class="hidden glass-strong top-banner stuck-hint-banner no-print" role="status" aria-live="polite" aria-label="Gợi ý thực hành">
     <span class="banner-icon banner-icon-amber stuck-hint-icon" aria-hidden="true">
       <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
         <path d="M9 18h6"></path>
@@ -217,7 +231,8 @@
         <button id="stuckHintDemoBtn" onclick="launchAutoDemoFromStuckHint()" class="primary-cta btn-press">Xem làm mẫu</button>
       </div>
     </div>
-    <button onclick="dismissStuckHintBanner()" class="icon-close-btn btn-press" aria-label="Đóng gợi ý" title="Đóng gợi ý">×</button>
+    <button onclick="dismissStuckHintBanner()" class="icon-close-btn btn-press" style="width:28px;height:28px;" aria-label="Đóng gợi ý" title="Đóng gợi ý">×</button>
+    <span class="notice-timer" aria-hidden="true"></span>
   </aside>
 
   <!-- ==================== FRIENDLY AR CAM BAR ==================== -->
@@ -247,10 +262,10 @@
     <div id="arHudEngineNote" class="ar-more-foot">Chế độ xử lý: Tự động</div>
   </div>
 
-  <div id="arHudBar" class="hidden glass-strong pill ar-hud-bar no-print" aria-label="Điều khiển AR Cam">
+  <div id="arHudBar" class="hidden glass-strong pill ar-hud-bar no-print" aria-label="Điều khiển bằng tay qua Camera">
     <div class="ar-hud-left">
       <span class="ar-live-dot"></span>
-      <span id="arHudEngine" class="hidden">AR Cam</span>
+      <span id="arHudEngine" class="hidden">Camera</span>
       <span id="arHudStatus" class="ar-hud-status">Đưa bàn tay vào trước camera</span>
     </div>
     <div class="ar-hud-actions">
@@ -267,8 +282,8 @@
       <svg id="miniBgmIconPause" class="hidden" width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
     </button>
     <div class="mini-player-info" onclick="openMusicPlayerModal()" title="Mở trình phát nhạc nền">
-      <span id="miniBgmTitle" class="mini-player-title">Border of a Wood</span>
-      <span id="miniBgmSub" class="mini-player-sub">1/2 · Daniel · Lo-fi không lời</span>
+      <span id="miniBgmTitle" class="mini-player-title">Giai điệu 1</span>
+      <span id="miniBgmSub" class="mini-player-sub">1/2 · Nhạc nền nhẹ</span>
     </div>
     <div class="mini-player-nav">
       <button onclick="prevBgmTrack()" class="mini-player-navbtn btn-press" title="Bài trước" aria-label="Bài trước">
@@ -383,7 +398,7 @@
           <svg width="16" height="16" fill="none" stroke="var(--indigo-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
           <span>Phiếu bài làm</span>
         </span>
-        <span id="reportMenuBadge" class="badge-pill badge-indigo">0/44</span>
+        <span id="reportMenuBadge" class="badge-pill badge-indigo">0/102</span>
       </button>
 
       <button onclick="toggleDockMoreMenu(false); toggleAchievementSheet(true);" class="cc-row">
@@ -523,7 +538,7 @@
         </span>
         <div>
           <div style="font-size:1.04rem;font-weight:800;">Bảng điểm &amp; Phiếu học tập</div>
-          <div style="font-size:0.78rem;color:var(--text-muted);">Lọc theo bài/lớp, xem trước, in A4 hoặc xuất Excel có định dạng</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Xem, lọc theo lớp và xuất phiếu A4 hoặc Excel</div>
         </div>
       </div>
       <button onclick="closeReportModal()" class="icon-close-btn btn-press" aria-label="Đóng">
@@ -566,8 +581,8 @@
           <span style="font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);">Đang chọn</span>
           <span id="musicModalLicenseBadge" class="badge-pill badge-sky">Nhạc nền</span>
         </div>
-        <div id="musicModalTitle" style="font-size:1.05rem;font-weight:800;line-height:1.28;margin-top:2px;">Border of a Wood</div>
-        <div id="musicModalArtist" style="font-size:0.8rem;color:var(--text-secondary);">Daniel · Lo-fi không lời</div>
+        <div id="musicModalTitle" style="font-size:1.05rem;font-weight:800;line-height:1.28;margin-top:2px;">Giai điệu 1</div>
+        <div id="musicModalArtist" style="font-size:0.8rem;color:var(--text-secondary);">Nhạc nền nhẹ</div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
           <span id="musicTimeCur" style="font-size:0.72rem;font-weight:700;color:var(--text-muted);font-variant-numeric:tabular-nums;">0:00</span>
           <input id="musicSeekRange" type="range" min="0" max="100" step="1" value="0" oninput="seekBgmProgress(this.value)" class="lg-range" style="flex:1;" />
@@ -599,7 +614,7 @@
 
   <!-- ==================== VISUAL AR CAM GUIDE MODAL ==================== -->
   <div id="arGuideBackdrop" onclick="closeArGuideModal()" class="backdrop hidden no-print"></div>
-  <div id="arGuideModal" class="hidden glass-strong squircle modal-box modal-wide no-print" role="dialog" aria-label="Hướng dẫn AR Cam">
+  <div id="arGuideModal" class="hidden glass-strong squircle modal-box modal-wide no-print" role="dialog" aria-label="Hướng dẫn điều khiển tay">
     <div class="modal-header">
       <div style="display:flex;align-items:center;gap:12px;min-width:0;">
         <span class="banner-icon" style="background:var(--accent-soft);color:var(--accent);">
@@ -683,7 +698,7 @@
         </div>
         <div class="seg-group seg-group-2">
           <button id="setModeMouse" onclick="setInputMode('mouse')" class="seg-choice btn-press active">Chuột / Chạm tay</button>
-          <button id="setModeAr" onclick="setInputMode('ar')" class="seg-choice btn-press">AR Cam</button>
+          <button id="setModeAr" onclick="setInputMode('ar')" class="seg-choice btn-press">Điều khiển tay</button>
         </div>
       </div>
 
@@ -838,17 +853,17 @@
         <div id="creditsRevealBox" class="hidden glass-card" style="width:100%;margin-top:12px;padding:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
             <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);">Thông tin dự án</span>
-            <span class="badge-pill badge-sky">v3.0</span>
+            <span class="badge-pill badge-sky">Phiên bản 3.0</span>
           </div>
           <div style="font-size:0.82rem;line-height:1.58;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;">
-            <div><strong>AR LAB</strong> – Phần mềm hỗ trợ học sinh THCS thực hành thí nghiệm Hóa học &amp; Vật lí (bổ trợ cho thí nghiệm thật trên lớp).</div>
+            <div><strong>Phòng thí nghiệm ảo</strong> – Phần mềm hỗ trợ học sinh THCS thực hành thí nghiệm Hóa học &amp; Vật lí (bổ trợ cho thí nghiệm thật trên lớp).</div>
             <div><strong>Đơn vị:</strong> Trường TH&amp;THCS Sìn Hồ · Năm học 2026–2027</div>
             <div><strong>Dự án tham dự:</strong> Cuộc thi Khoa học Kĩ thuật (KHKT) dành cho học sinh trung học.</div>
             <div><strong>Giáo viên hướng dẫn:</strong> Thầy Nguyễn Ngọc Hiếu</div>
             <div><strong>Học sinh thực hiện:</strong> Phạm Gia Bảo (Lớp 9A1), Bùi Xuân Trung (Lớp 9A1)</div>
             <div><strong>Tài liệu tham khảo:</strong> SGK Khoa học tự nhiên 7, 8, 9 (Chương trình GDPT 2018 — Kết nối tri thức với cuộc sống).</div>
-            <div><strong>Công nghệ:</strong> Chạy trực tiếp trên trình duyệt (HTML5, âm thanh Web Audio, nhận diện tay AR Cam offline tích hợp sẵn).</div>
-            <div><strong>Âm thanh &amp; Nhạc nền:</strong> Hiệu ứng thí nghiệm nguồn mở CC0 (Freesound) và nhạc không lời nhẹ nhàng phục vụ học tập, phi thương mại.</div>
+            <div><strong>Công nghệ:</strong> Chạy trực tiếp trên trình duyệt (HTML5, âm thanh Web Audio, nhận diện tay qua Camera ngoại tuyến tích hợp sẵn).</div>
+            <div><strong>Âm thanh &amp; Nhạc nền:</strong> Hiệu ứng thí nghiệm nguồn mở miễn phí và nhạc không lời nhẹ nhàng phục vụ học tập, phi thương mại.</div>
           </div>
         </div>
       </div>
@@ -923,7 +938,7 @@
         <div style="display:flex;align-items:center;gap:10px;min-width:0;">
           <img src="assets/favicon.svg" alt="" style="width:34px;height:34px;border-radius:10px;flex-shrink:0;" />
           <div style="min-width:0;">
-            <div class="brand-wordmark" style="font-size:1.15rem;">AR LAB</div>
+            <div class="brand-wordmark" style="font-size:1.15rem;">Phòng thí nghiệm ảo</div>
             <div style="font-size:0.74rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Hỗ trợ học tập Hóa học &amp; Vật lí THCS</div>
           </div>
         </div>
@@ -954,49 +969,9 @@
     <div id="sidebarList" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px;"></div>
   </aside>
 
-  <!-- ==================== FULL-PAGE TWO-SPREAD NOTEBOOK UI ==================== -->
-  <section id="knowledgePage" class="hidden knowledge-page no-print" aria-label="Sổ tay KHTN">
-    <header class="knowledge-topbar glass-surface">
-      <div class="knowledge-topbar-inner nb-topbar-grid">
-        <div class="nb-topbar-left">
-          <button onclick="toggleKnowledgeSheet(false)" class="secondary-cta btn-press knowledge-back-btn">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            <span>Quay lại</span>
-          </button>
-          <button onclick="toggleNotebookToc()" class="secondary-cta btn-press nb-toc-mobile-btn" aria-label="Mở mục lục sổ tay">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" viewBox="0 0 24 24">
-              <line x1="4" y1="7" x2="20" y2="7"></line>
-              <line x1="4" y1="12" x2="20" y2="12"></line>
-              <line x1="4" y1="17" x2="20" y2="17"></line>
-            </svg>
-            <span>Mục lục</span>
-          </button>
-        </div>
-
-        <div class="knowledge-brand-group">
-          <span class="nb-topbar-ico" aria-hidden="true">📒</span>
-          <span style="font-size:0.95rem;font-weight:800;color:var(--text-primary);">Sổ tay KHTN</span>
-          <span id="knowledgeCollectionBadge" class="nb-collection-badge">0/102</span>
-          <span id="knowledgePageCounter" class="nb-page-counter">Trang 1</span>
-        </div>
-
-        <div class="nb-topbar-actions">
-          <button id="nbReviewBtn" type="button" onclick="toggleNotebookReviewMode()" class="nb-tool-btn btn-press" aria-pressed="false" title="Che đáp án để tự nhẩm lại trước khi xem">
-            <span aria-hidden="true">👁️</span>
-            <span class="nb-tool-label">Che đáp án</span>
-          </button>
-          <button id="nbStarBtn" type="button" onclick="toggleNotebookBookmark()" class="nb-tool-btn btn-press" aria-pressed="false" title="Đánh dấu bài quan trọng để ôn thi">
-            <span aria-hidden="true">☆</span>
-            <span class="nb-tool-label">Đánh dấu</span>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <div id="knowledgeContent" class="knowledge-body nb-desk"></div>
+  <!-- ==================== CONCISE KNOWLEDGE NOTEBOOK OVERLAY ==================== -->
+  <section id="knowledgePage" class="hidden knowledge-page no-print" aria-label="Sổ kiến thức gọn">
+    <iframe id="knowledgeFrame" src="./so-kien-thuc.html" title="Sổ kiến thức gọn KHTN 6–9" style="width:100%;height:100%;border:0;display:block;background:transparent;"></iframe>
   </section>
 
   <!-- ==================== SAFETY & DISCOVERY SLIDE-OVER SHEET ==================== -->
@@ -1057,11 +1032,11 @@
   <section id="startMenuOverlay" class="start-menu-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="startMenuTitle">
     <div class="start-menu-card">
       <div class="start-menu-brand">
-        <img src="assets/favicon.svg" alt="AR LAB" class="start-menu-logo-img" />
+        <img src="assets/favicon.svg" alt="Phòng thí nghiệm ảo" class="start-menu-logo-img" />
         <div class="start-menu-eyebrow">KHTN 6–9 · Kết nối tri thức</div>
       </div>
 
-      <h1 id="startMenuTitle" class="start-menu-title">AR LAB</h1>
+      <h1 id="startMenuTitle" class="start-menu-title">Phòng thí nghiệm ảo</h1>
       <p class="start-menu-sub">Hỗ trợ học sinh THCS thực hành thí nghiệm Hóa học &amp; Vật lí an toàn, trực quan trước khi vào phòng thí nghiệm thật.</p>
 
       <div class="start-menu-actions">
@@ -1090,8 +1065,8 @@
     </div>
   </section>
 
-  <!-- ==================== TOAST ==================== -->
-  <div id="toast" class="hidden glass-strong toast-pill no-print" role="status" aria-live="polite">
+  <!-- ==================== TOAST (SINGLE TOP SLOT) ==================== -->
+  <div id="toast" class="hidden glass-strong top-banner toast-pill no-print" role="status" aria-live="polite">
     <span id="toastIcon" style="display:inline-flex;align-items:center;flex-shrink:0;"></span>
     <span id="toastText"></span>
     <span class="notice-timer" aria-hidden="true"></span>

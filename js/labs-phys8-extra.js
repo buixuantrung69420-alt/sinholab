@@ -1,6 +1,6 @@
 /* ==========================================================================
    AR LAB — KHTN (Vật lí) Lớp 8 (Mở rộng theo docs/TONG_HOP_KHTN_6_9_KNTT.md)
-   Chuẩn đồ họa draw-props.js · Kéo–thả trực tiếp & khấc auto-align snap:
+   Chuẩn đồ họa draw-props.js · Kéo–thả trực tiếp & tự động căn vạch:
    - vl8_b13_14, vl8_b15, vl8_b16, vl8_b17, vl8_b18_19 (kéo quả nặng + snap 1..6),
      vl8_b20, vl8_b27 (Joulemeter + que khuấy), vl8_b28_29 (bật lửa + đèn cồn + 2 cốc nóng/lạnh)
    ========================================================================== */
@@ -38,10 +38,11 @@ const LabPhys8Extra = {
     if (!only || only === 'vl8_b17') {
       this.s.vl8_b17_tn1 = {
         block: { x: 585, y: 392, hx: 585, hy: 392, hung: false },
-        scaleY: 188,
+        scaleY: 148,
         submerged: false,
-        cup: { x: 468, y: 385, hx: 468, hy: 385, ml: 0, onScale: false },
+        cup: { x: 462, y: 400, hx: 462, hy: 400, ml: 0, onScale: false },
         step: 0,
+        mgDone: false,
         run: { air: false, water: false, cup: false }
       };
     }
@@ -161,16 +162,16 @@ const LabPhys8Extra = {
       return { text: 'Chạm vào khối sắt trên khay để dựng đứng (giảm diện tích tiếp xúc S).', from: { x: 500, y: 265 }, to: null };
     }
     if (lid === 'vl8_b16') {
-      return { text: 'Kéo cốc nước lên phía trên miệng bình trụ để rót nước vào bình.', from: { x: d.pitcher.x, y: d.pitcher.y }, to: { x: 420, y: 150 } };
+      return { text: 'Kéo cốc nước lên miệng bình trụ để rót nước.', from: { x: d.pitcher.x, y: d.pitcher.y }, to: { x: 420, y: 150 } };
     }
     if (lid === 'vl8_b17') {
-      if (!d.run.air) return { text: 'Bước 1: Kéo vật nặng treo lên móc lực kế để đo P₁ ngoài không khí.', from: { x: d.block.x, y: d.block.y }, to: { x: 345, y: 295 } };
-      if (!d.run.water) return { text: 'Bước 2: Kéo lực kế xuống để nhúng chìm vật vào bình tràn đo P₂.', from: { x: 345, y: d.scaleY }, to: { x: 345, y: 255 } };
-      return { text: 'Bước 3: Kéo cốc nước tràn đặt lên cân điện tử để đo Pₙ.', from: { x: d.cup.x, y: d.cup.y }, to: { x: 700, y: 338 } };
+      if (!d.run.air) return { text: 'Bước 1: Kéo vật nặng treo lên móc lực kế để đo P₁ ngoài không khí.', from: { x: d.block.x, y: d.block.y }, to: { x: 355, y: 265 } };
+      if (!d.run.water) return { text: 'Bước 2: Kéo lực kế xuống để nhúng chìm vật vào bình tràn đo P₂.', from: { x: 355, y: d.scaleY }, to: { x: 355, y: 230 } };
+      return { text: 'Bước 3: Kéo cốc nước tràn đặt lên cân điện tử để đo Pₙ.', from: { x: d.cup.x, y: d.cup.y }, to: { x: 725, y: 338 } };
     }
     if (lid === 'vl8_b18_19') {
       const wp = this._b18WeightPos(d);
-      return { text: `Kéo quả nặng 1 N bên phải tới khấc vạch 4 (hiện tại vạch ${d.snappedPos || (d.localX / 40).toFixed(1)}) để cân bằng.`, from: { x: wp.x, y: wp.y }, to: { x: 660, y: 296 } };
+      return { text: `Kéo quả nặng 1 N bên phải tới vạch 4 (đang ở vạch ${d.snappedPos || (d.localX / 40).toFixed(1)}) để cân bằng.`, from: { x: wp.x, y: wp.y }, to: { x: 660, y: 296 } };
     }
     if (lid === 'vl8_b20') {
       if (!d.run.rubbed) return { text: 'Kéo mảnh len chà qua lại lên thanh đũa nhựa để làm đũa nhiễm điện.', from: { x: d.wool.x, y: d.wool.y }, to: { x: d.rod.x, y: d.rod.y } };
@@ -200,7 +201,7 @@ const LabPhys8Extra = {
     const lid = this._lid(), d = this._st(expId, lid);
     if (!d) return null;
     if (lid === 'vl8_b13_14') {
-      if (d.block.state !== 'can' && helpers.hitBox(p.x, p.y, d.block.x, d.block.y, 90 * pad, 85 * pad)) {
+      if (helpers.hitBox(p.x, p.y, d.block.x, d.block.y, 90 * pad, 85 * pad)) {
         return { target: 'vl8_b13_block', obj: d.block };
       }
     }
@@ -212,9 +213,10 @@ const LabPhys8Extra = {
         return { target: 'vl8_b15_b2', obj: d.block2 };
       }
       if (d.block1.onTray && helpers.hitBox(p.x, p.y, 500, 265, 165 * pad, 130 * pad)) {
-        d.mode = 'stand'; d.block2.onTray = false; d.block2.x = d.block2.hx; d.block2.y = d.block2.hy;
-        d.tested.stand = true; LabAudio.playMetalClink();
-        if (d.tested.flat && d.tested.stack && d.tested.stand) {
+        d.mode = d.mode === 'stand' ? 'flat' : 'stand';
+        if (d.mode === 'stand') { d.block2.onTray = false; d.block2.x = d.block2.hx; d.block2.y = d.block2.hy; d.tested.stand = true; }
+        LabAudio.playMetalClink();
+        if (d.tested.flat && d.tested.stack && d.tested.stand && !d.run.done) {
           d.run.done = true;
           helpers.unlock('vl8_b15_tn1', 'Áp suất p = F / S tăng khi tăng áp lực F hoặc giảm diện tích S!');
         }
@@ -225,15 +227,28 @@ const LabPhys8Extra = {
       if (helpers.hitBox(p.x, p.y, d.pitcher.x, d.pitcher.y, 120 * pad, 135 * pad)) {
         return { target: 'vl8_b16_pitcher', obj: d.pitcher };
       }
+      if (d.level > 0.1 && helpers.hitBox(p.x, p.y, 420, 272, 180 * pad, 185 * pad)) {
+        d.level = 0; LabAudio.playDrop();
+        return { consumed: true };
+      }
     }
     if (lid === 'vl8_b17') {
-      if (!d.block.hung && helpers.hitBox(p.x, p.y, d.block.x, d.block.y, 90 * pad, 85 * pad)) {
+      if (d.block.hung) {
+        const curN = d.submerged ? 1.0 : 1.5;
+        const by = d.scaleY + 91 + (curN / 3) * 22;
+        if (helpers.hitBox(p.x, p.y, 355, by + 20, 72 * pad, 62 * pad)) {
+          d.block.hung = false; d.submerged = false;
+          d.block.x = 355; d.block.y = by + 20;
+          return { target: 'vl8_b17_block', obj: d.block };
+        }
+        if (helpers.hitBox(p.x, p.y, 355, d.scaleY, 100 * pad, 165 * pad)) {
+          return { target: 'vl8_b17_scale', obj: { x: 355, y: d.scaleY } };
+        }
+      } else if (helpers.hitBox(p.x, p.y, d.block.x, d.block.y, 90 * pad, 85 * pad)) {
         return { target: 'vl8_b17_block', obj: d.block };
       }
-      if (d.run.air && !d.submerged && helpers.hitBox(p.x, p.y, 345, d.scaleY + 25, 100 * pad, 175 * pad)) {
-        return { target: 'vl8_b17_scale', obj: { x: 345, y: d.scaleY } };
-      }
-      if (d.run.water && !d.cup.onScale && helpers.hitBox(p.x, p.y, d.cup.x, d.cup.y, 95 * pad, 110 * pad)) {
+      if (helpers.hitBox(p.x, p.y, d.cup.x, d.cup.y, 95 * pad, 110 * pad)) {
+        d.cup.onScale = false;
         return { target: 'vl8_b17_cup', obj: d.cup };
       }
     }
@@ -289,7 +304,7 @@ const LabPhys8Extra = {
       this.s.vl8_b17_tn1.block.x = nx; this.s.vl8_b17_tn1.block.y = ny;
     } else if (target === 'vl8_b17_scale') {
       const d = this.s.vl8_b17_tn1;
-      d.scaleY = Math.max(188, Math.min(265, ny));
+      d.scaleY = Math.max(148, Math.min(232, ny));
     } else if (target === 'vl8_b17_cup') {
       this.s.vl8_b17_tn1.cup.x = nx; this.s.vl8_b17_tn1.cup.y = ny;
     } else if (target === 'vl8_b18_weight') {
@@ -300,7 +315,7 @@ const LabPhys8Extra = {
         if (Math.abs(rawLocal - k * 40) <= 18) { snapK = k; break; }
       }
       const prevSnap = d.snappedPos;
-      d.localX = snapK !== null ? snapK * 40 : rawLocal;
+      d.localX = rawLocal;
       d.snappedPos = snapK;
       if (snapK !== null) d.pos = snapK;
       if (snapK !== null && snapK !== prevSnap) LabAudio.playMetalClink();
@@ -327,15 +342,19 @@ const LabPhys8Extra = {
       this.s.vl8_b28_29_tn1.lighter.x = nx; this.s.vl8_b28_29_tn1.lighter.y = ny;
     } else if (target === 'vl8_b28_lamp') {
       const d = this.s.vl8_b28_29_tn1;
-      if (!d.lamp.placed) { d.lamp.x = nx; d.lamp.y = ny; }
+      d.lamp.x = nx; d.lamp.y = ny;
+      d.lamp.placed = Math.hypot(d.lamp.x - 345, d.lamp.y - 335) < 75;
     } else if (target === 'vl8_b28_flask') {
-      this.s.vl8_b28_29_tn2.flask.x = nx; this.s.vl8_b28_29_tn2.flask.y = ny;
+      const d = this.s.vl8_b28_29_tn2;
+      d.flask.x = nx; d.flask.y = ny;
+      if (Math.abs(nx - 500) < 110 && ny < 255) d.bath = 'room';
     }
   },
 
   onPointerUp(target, moved, helpers) {
     if (target === 'vl8_b18_weight') {
       const d = this.s.vl8_b18_19_tn1;
+      if (d.snappedPos !== null) d.localX = d.snappedPos * 40;
       if (d.snappedPos === 4 && !d.run.done) {
         d.run.done = true;
         helpers.unlock('vl8_b18_19_tn1', 'Đòn bẩy cân bằng khi F₁ · d₁ = F₂ · d₂ (2 × 2 = 1 × 4)!');
@@ -345,6 +364,9 @@ const LabPhys8Extra = {
       d.lighter.on = !d.lighter.on;
       if (d.lighter.on) { d.lighter.spark = 1.0; LabAudio.playIgnite(); }
       else LabAudio.playGlassClick();
+    } else if (target === 'vl8_b28_lamp' && !moved) {
+      const d = this.s.vl8_b28_29_tn1;
+      if (d.lamp.on) { d.lamp.on = false; LabAudio.playGlassClick(); }
     }
   },
 
@@ -352,22 +374,28 @@ const LabPhys8Extra = {
     const lid = this._lid(), d = this._st(expId, lid);
     if (!d) return null;
     if (lid === 'vl8_b13_14') {
-      if (d.block.state !== 'can' && helpers.hitBox(p.x, p.y, d.block.x, d.block.y, 85, 80)) {
-        return { text: !d.mDone ? 'Khối nhôm (Kéo đặt lên cân điện tử)' : 'Khối nhôm (Kéo thả vào bình tràn)', x: d.block.x, y: d.block.y - 48, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.block.x, d.block.y, 85, 80)) {
+        return { text: !d.mDone ? 'Khối nhôm (Kéo đặt lên cân điện tử)' : 'Khối nhôm (Kéo thả vào bình tràn hoặc lên cân)', x: d.block.x, y: d.block.y - 48, grab: true };
       }
     }
     if (lid === 'vl8_b15') {
       if (!d.block1.onTray && helpers.hitBox(p.x, p.y, d.block1.x, d.block1.y, 115, 60)) return { text: 'Khối sắt 1 (Kéo đặt lên khay bột)', x: d.block1.x, y: d.block1.y - 36, grab: true };
       if (d.block1.onTray && !d.block2.onTray && helpers.hitBox(p.x, p.y, d.block2.x, d.block2.y, 115, 60)) return { text: 'Khối sắt 2 (Kéo chồng lên khối 1)', x: d.block2.x, y: d.block2.y - 36, grab: true };
-      if (d.block1.onTray && helpers.hitBox(p.x, p.y, 500, 265, 160, 125)) return { text: 'Chạm để dựng đứng khối sắt (giảm diện tích S)', x: 500, y: 195, grab: true };
+      if (d.block1.onTray && helpers.hitBox(p.x, p.y, 500, 265, 160, 125)) return { text: d.mode === 'stand' ? 'Chạm đặt nằm lại khối sắt' : 'Chạm dựng đứng khối sắt (giảm diện tích S)', x: 500, y: 195, grab: true };
     }
     if (lid === 'vl8_b16') {
       if (helpers.hitBox(p.x, p.y, d.pitcher.x, d.pitcher.y, 115, 130)) return { text: 'Cốc nước (Kéo lên miệng bình trụ để rót)', x: d.pitcher.x, y: d.pitcher.y - 72, grab: true };
+      if (d.level > 0.1 && helpers.hitBox(p.x, p.y, 420, 272, 175, 180)) return { text: 'Bình trụ (Chạm xả nước để rót lại)', x: 420, y: 170, grab: true };
     }
     if (lid === 'vl8_b17') {
       if (!d.block.hung && helpers.hitBox(p.x, p.y, d.block.x, d.block.y, 85, 80)) return { text: 'Vật nặng (Kéo treo lên móc lực kế)', x: d.block.x, y: d.block.y - 45, grab: true };
-      if (d.run.air && !d.submerged && helpers.hitBox(p.x, p.y, 345, d.scaleY + 25, 95, 170)) return { text: 'Lực kế & vật nặng (Kéo xuống nhúng vào bình tràn)', x: 345, y: d.scaleY - 75, grab: true };
-      if (d.run.water && !d.cup.onScale && helpers.hitBox(p.x, p.y, d.cup.x, d.cup.y, 90, 105)) return { text: 'Cốc nước tràn (Kéo đặt lên cân điện tử)', x: d.cup.x, y: d.cup.y - 58, grab: true };
+      if (d.block.hung) {
+        const curN = d.submerged ? 1.0 : 1.5;
+        const by = d.scaleY + 91 + (curN / 3) * 22;
+        if (helpers.hitBox(p.x, p.y, 355, by + 20, 68, 58)) return { text: 'Vật nặng (Kéo tháo khỏi móc lực kế)', x: 355, y: by - 12, grab: true };
+        if (helpers.hitBox(p.x, p.y, 355, d.scaleY, 95, 160)) return { text: d.submerged ? 'Lực kế (Kéo lên nhấc vật khỏi nước)' : 'Lực kế (Kéo xuống nhúng vật vào bình tràn)', x: 355, y: d.scaleY - 75, grab: true };
+      }
+      if (helpers.hitBox(p.x, p.y, d.cup.x, d.cup.y, 90, 105)) return { text: d.cup.onScale ? 'Cốc nước tràn (Kéo nhấc khỏi cân)' : 'Cốc nước tràn (Kéo đặt lên cân điện tử)', x: d.cup.x, y: d.cup.y - 58, grab: true };
     }
     if (lid === 'vl8_b18_19') {
       const wp = this._b18WeightPos(d);
@@ -417,11 +445,11 @@ const LabPhys8Extra = {
       d.pitcher.y = damp(d.pitcher.y, 150, 4.8, dt);
     } else if (lid === 'vl8_b17') {
       if (!d.run.air) {
-        d.block.x = damp(d.block.x, 345, 5.2, dt); d.block.y = damp(d.block.y, 295, 5.2, dt);
+        d.block.x = damp(d.block.x, 355, 5.2, dt); d.block.y = damp(d.block.y, 265, 5.2, dt);
       } else if (!d.run.water) {
-        d.scaleY = damp(d.scaleY, 255, 4.5, dt);
+        d.scaleY = damp(d.scaleY, 230, 4.5, dt);
       } else if (!d.run.cup) {
-        d.cup.x = damp(d.cup.x, 700, 5.0, dt); d.cup.y = damp(d.cup.y, 338, 5.0, dt);
+        d.cup.x = damp(d.cup.x, 725, 5.0, dt); d.cup.y = damp(d.cup.y, 338, 5.0, dt);
       }
     } else if (lid === 'vl8_b18_19') {
       d.localX = damp(d.localX, 160, 4.5, dt);
@@ -470,17 +498,34 @@ const LabPhys8Extra = {
     const lid = this._lid(), d = this._st(expId, lid);
     if (!d) return;
     if (lid === 'vl8_b13_14') {
-      if (!d.mDone && Math.hypot(d.block.x - 240, d.block.y - 335) < 70) {
-        d.mDone = true; d.block.state = 'scale'; d.block.x = 240; d.block.y = 335; LabAudio.playGlassClick();
-        helpers.showToast('Đã cân được m = 270,0 g! Tiếp theo kéo khối nhôm thả vào bình tràn.', 'info');
-      } else if (d.mDone && !d.vDone && Math.hypot(d.block.x - 560, d.block.y - 290) < 75) {
-        d.vDone = true; d.block.state = 'can'; d.block.x = 560; d.block.y = 365; LabAudio.playDrop();
-        d.run.done = true;
-        helpers.unlock('vl8_b13_14_tn1', 'Khối lượng riêng nhôm: D = m / V = 270 / 100 = 2,7 g/cm³!');
-      } else if (d.block.state !== 'can' && dragTarget !== 'vl8_b13_block' && !autoActive) {
-        const tx = d.block.state === 'scale' ? 240 : d.block.hx;
-        const ty = d.block.state === 'scale' ? 335 : d.block.hy;
-        d.block.x = damp(d.block.x, tx, 6, dt); d.block.y = damp(d.block.y, ty, 6, dt);
+      if (dragTarget !== 'vl8_b13_block' && !autoActive) {
+        if (Math.hypot(d.block.x - 240, d.block.y - 335) < 70) {
+          d.block.state = 'scale'; d.block.x = 240; d.block.y = 335;
+          if (!d.mDone) {
+            d.mDone = true; LabAudio.playGlassClick();
+            helpers.showToast('Đã cân được m = 270,0 g! Tiếp theo kéo khối nhôm thả vào bình tràn.', 'info');
+          }
+        } else if (Math.hypot(d.block.x - 560, d.block.y - 315) < 78) {
+          d.block.state = 'can'; d.block.x = 560; d.block.y = 365;
+          if (!d.vDone) {
+            d.vDone = true; LabAudio.playDrop();
+            if (d.mDone) {
+              d.run.done = true;
+              helpers.unlock('vl8_b13_14_tn1', 'Khối lượng riêng nhôm: D = m / V = 270 / 100 = 2,7 g/cm³!');
+            }
+          }
+        } else {
+          d.block.state = 'bench';
+          d.block.x = damp(d.block.x, d.block.hx, 6, dt); d.block.y = damp(d.block.y, d.block.hy, 6, dt);
+        }
+      } else if (autoActive) {
+        if (!d.mDone && Math.hypot(d.block.x - 240, d.block.y - 335) < 70) {
+          d.mDone = true; d.block.state = 'scale'; d.block.x = 240; d.block.y = 335; LabAudio.playGlassClick();
+        } else if (d.mDone && !d.vDone && Math.hypot(d.block.x - 560, d.block.y - 290) < 75) {
+          d.vDone = true; d.block.state = 'can'; d.block.x = 560; d.block.y = 365; LabAudio.playDrop();
+          d.run.done = true;
+          helpers.unlock('vl8_b13_14_tn1', 'Khối lượng riêng nhôm: D = m / V = 270 / 100 = 2,7 g/cm³!');
+        }
       }
       if (d.vDone) d.vLevel = damp(d.vLevel, 1.0, 3.5, dt);
     } else if (lid === 'vl8_b15') {
@@ -509,20 +554,51 @@ const LabPhys8Extra = {
         d.pitcher.x = damp(d.pitcher.x, d.pitcher.hx, 5.5, dt); d.pitcher.y = damp(d.pitcher.y, d.pitcher.hy, 5.5, dt);
       }
     } else if (lid === 'vl8_b17') {
-      if (!d.block.hung && Math.hypot(d.block.x - 345, d.block.y - 295) < 68) {
-        d.block.hung = true; d.run.air = true; d.step = 1; LabAudio.playMetalClink();
+      if (!d.block.hung && dragTarget !== 'vl8_b17_block' && Math.hypot(d.block.x - 355, d.block.y - (d.scaleY + 110)) < 68) {
+        d.block.hung = true; d.run.air = true; d.step = Math.max(d.step, 1); LabAudio.playMetalClink();
+      } else if (!d.block.hung && autoActive && Math.hypot(d.block.x - 355, d.block.y - 265) < 68) {
+        d.block.hung = true; d.run.air = true; d.step = Math.max(d.step, 1); LabAudio.playMetalClink();
       } else if (!d.block.hung && dragTarget !== 'vl8_b17_block' && !autoActive) {
         d.block.x = damp(d.block.x, d.block.hx, 6, dt); d.block.y = damp(d.block.y, d.block.hy, 6, dt);
       }
-      if (d.run.air && !d.submerged && d.scaleY >= 242) {
-        d.submerged = true; d.scaleY = 255; d.run.water = true; d.step = 2; LabAudio.playDrop();
+      const nowSubmerged = d.block.hung && d.scaleY >= 216;
+      if (nowSubmerged && !d.submerged) {
+        d.submerged = true;
+        if (!d.run.water) {
+          d.run.water = true; d.step = Math.max(d.step, 2); LabAudio.playDrop();
+        }
+        if (!autoActive && helpers.minigameEnabled && !LabMinigame.active && !d.mgDone) {
+          d.mgDone = true;
+          helpers.cancelDrag();
+          LabMinigame.open({
+            mode: 'measure_closeup',
+            title: 'Đọc lực kế khi vật chìm trong nước',
+            subtitle: 'Chạm nút khi vạch trượt vào vùng xanh để chốt số đo P₂ = 1,00 N',
+            actionLabel: 'GHI SỐ ĐO P₂',
+            hitText: 'Chính xác! P₂ = 1,00 N!',
+            needed: 1,
+            speed: 0.85,
+            zoneWidth: 0.30,
+            onDismiss: () => { d.mgDone = true; },
+            onComplete: () => {
+              d.mgDone = true;
+              helpers.showToast('P₂ = 1,00 N · Lực đẩy Ác-si-mét Fₐ = P₁ − P₂ = 0,50 N!', 'info');
+            }
+          });
+        }
+      } else if (!nowSubmerged && d.submerged) {
+        d.submerged = false;
       }
       if (d.submerged) d.cup.ml = damp(d.cup.ml, 50, 4, dt);
-      if (d.run.water && !d.cup.onScale && Math.hypot(d.cup.x - 700, d.cup.y - 338) < 75) {
-        d.cup.onScale = true; d.cup.x = 700; d.cup.y = 338; d.run.cup = true; d.step = 3;
-        LabAudio.playGlassClick();
-        helpers.unlock('vl8_b17_tn1', 'Kiểm chứng lực đẩy Archimedes: Fₐ = P₁ − P₂ = 0,5 N = P nước tràn!');
-      } else if (!d.cup.onScale && dragTarget !== 'vl8_b17_cup' && !autoActive) {
+      if (dragTarget !== 'vl8_b17_cup' && Math.hypot(d.cup.x - 725, d.cup.y - 338) < 75) {
+        d.cup.onScale = true; d.cup.x = 725; d.cup.y = 338;
+        if (d.run.water && !d.run.cup) {
+          d.run.cup = true; d.step = 3;
+          LabAudio.playGlassClick();
+          helpers.unlock('vl8_b17_tn1', 'Kiểm chứng lực đẩy Archimedes: Fₐ = P₁ − P₂ = 0,5 N = P nước tràn!');
+        }
+      } else if (dragTarget !== 'vl8_b17_cup' && !autoActive) {
+        d.cup.onScale = false;
         d.cup.x = damp(d.cup.x, d.cup.hx, 6, dt); d.cup.y = damp(d.cup.y, d.cup.hy, 6, dt);
       }
     } else if (lid === 'vl8_b18_19') {
@@ -563,15 +639,22 @@ const LabPhys8Extra = {
     } else if (lid === 'vl8_b28_29' && expId === 'tn1') {
       if (d.lighter.spark > 0) d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - d.lamp.x, d.lighter.y - (d.lamp.y - 36)) < 55) {
-        d.lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+        d.lamp.on = true;
+        if (autoActive) d.lighter.on = false;
+        LabAudio.playIgnite();
       }
       if (dragTarget !== 'vl8_b28_lighter' && !autoActive) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
       }
-      if (d.lamp.on && !d.lamp.placed && Math.hypot(d.lamp.x - 345, d.lamp.y - 335) < 75) {
+      if (dragTarget !== 'vl8_b28_lamp' && !autoActive) {
+        if (d.lamp.on && Math.hypot(d.lamp.x - 345, d.lamp.y - 335) < 75) {
+          d.lamp.placed = true; d.lamp.x = 345; d.lamp.y = 335; d.lampOn = true;
+        } else {
+          d.lamp.placed = false;
+          d.lamp.x = damp(d.lamp.x, d.lamp.hx, 5.5, dt); d.lamp.y = damp(d.lamp.y, d.lamp.hy, 5.5, dt);
+        }
+      } else if (autoActive && d.lamp.on && !d.lamp.placed && Math.hypot(d.lamp.x - 345, d.lamp.y - 335) < 75) {
         d.lamp.placed = true; d.lamp.x = 345; d.lamp.y = 335; d.lampOn = true; LabAudio.playGlassClick();
-      } else if (!d.lamp.placed && dragTarget !== 'vl8_b28_lamp' && !autoActive) {
-        d.lamp.x = damp(d.lamp.x, d.lamp.hx, 5.5, dt); d.lamp.y = damp(d.lamp.y, d.lamp.hy, 5.5, dt);
       }
       if (d.lamp.on && d.lamp.placed) {
         d.t += dt;
@@ -606,8 +689,9 @@ const LabPhys8Extra = {
     if (!d) return;
     const txt = isDark ? '#e2e8f0' : '#0f172a';
     if (lid === 'vl8_b13_14') {
-      drawDigitalScale(ctx, { x: 240, y: 382, grams: d.mDone ? 270.0 : 0.0, tared: true, label: 'Cân điện tử' }, isDark);
-      drawOverflowCan(ctx, { x: 560, y: 342, w: 100, h: 145, level: d.vDone ? 0.72 : 0.70, dripping: d.vDone && d.vLevel < 0.95, isDark, label: 'Bình tràn' }, isDark);
+      const onScale = d.block.state === 'scale' || (dragTarget === 'vl8_b13_block' && Math.hypot(d.block.x - 240, d.block.y - 335) < 70);
+      drawDigitalScale(ctx, { x: 240, y: 382, grams: onScale ? 270.0 : 0.0, tared: true, label: 'Cân điện tử' }, isDark);
+      drawOverflowCan(ctx, { x: 560, y: 342, w: 100, h: 145, level: d.block.state === 'can' ? 0.82 : 0.70, dripping: d.block.state === 'can' && d.vLevel < 0.95, isDark, label: 'Bình tràn' }, isDark);
       drawGraduatedCylinder(ctx, { x: 715, y: 342, w: 50, h: 165, ml: d.vLevel * 100, maxMl: 150, label: 'Ống đong (cm³)' }, isDark);
 
       // Aluminum block
@@ -683,25 +767,26 @@ const LabPhys8Extra = {
       }, isDark);
       drawReadoutPill(ctx, 480, 128, d.run.done ? 'Càng xuống sâu, màng cao su càng phồng mạnh ✓' : 'Kéo cốc nước lên trên bình trụ để rót nước', d.run.done ? 'success' : 'normal', isDark, 320);
     } else if (lid === 'vl8_b17') {
-      drawRetortStand(ctx, { x: 220, y: 428, h: 318, armY: 115, clampX: 345, clampType: 'jaw' }, isDark);
-      drawOverflowCan(ctx, { x: 345, y: 358, w: 96, h: 132, level: d.submerged ? 0.82 : 0.72, dripping: d.submerged && d.cup.ml < 48, isDark, label: 'Bình tràn' }, isDark);
+      drawRetortStand(ctx, { x: 165, y: 428, h: 356, armY: 72, clampX: 355, clampType: 'jaw' }, isDark);
+      drawOverflowCan(ctx, { x: 355, y: 376, w: 96, h: 118, level: d.submerged ? 0.82 : 0.72, dripping: d.submerged && d.cup.ml < 48, isDark, label: 'Bình tràn' }, isDark);
       const curN = !d.block.hung ? 0 : (d.submerged ? 1.0 : 1.5);
-      drawSpringScale(ctx, { x: 345, y: d.scaleY, newtons: curN, maxN: 3, label: 'Lực kế' }, isDark);
+      drawSpringScale(ctx, { x: 355, y: d.scaleY, newtons: curN, maxN: 3, label: 'Lực kế', pillPos: 'left', pillDx: -6, pillDy: 0 }, isDark);
 
       if (d.block.hung) {
-        const by = d.scaleY + 95 + (curN / 3) * 22;
+        const by = d.scaleY + 91 + (curN / 3) * 22;
         ctx.save();
-        ctx.fillStyle = '#64748b'; roundRect(ctx, 325, by, 40, 44, 6, true, false);
+        ctx.fillStyle = '#64748b'; roundRect(ctx, 335, by, 40, 40, 6, true, false);
+        ctx.fillStyle = '#fff'; ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('Vật', 355, by + 24);
         ctx.restore();
       } else {
         ctx.save(); ctx.translate(d.block.x, d.block.y);
-        ctx.fillStyle = '#64748b'; roundRect(ctx, -22, -22, 44, 44, 6, true, false);
+        ctx.fillStyle = '#64748b'; roundRect(ctx, -20, -20, 40, 40, 6, true, false);
         ctx.fillStyle = '#fff'; ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('Vật', 0, 4);
         ctx.restore();
       }
 
-      drawGlassBeaker(ctx, { x: d.cup.x, y: d.cup.y, w: 68, h: 86, ml: d.cup.ml, maxMl: 100, label: 'Nước tràn' }, isDark);
-      drawDigitalScale(ctx, { x: 700, y: 382, grams: d.cup.onScale ? 50.0 : 0.0, tared: true, label: 'Cân nước tràn' }, isDark);
+      drawGlassBeaker(ctx, { x: d.cup.x, y: d.cup.y, w: 66, h: 82, ml: d.cup.ml, maxMl: 100, label: 'Nước tràn' }, isDark);
+      drawDigitalScale(ctx, { x: 725, y: 382, grams: d.cup.onScale ? Number(d.cup.ml.toFixed(1)) : 0.0, tared: true, label: 'Cân nước tràn' }, isDark);
 
       const msgs = [
         'Bước 1: Kéo vật treo lên móc lực kế đo P₁',
@@ -709,7 +794,7 @@ const LabPhys8Extra = {
         'P₁ = 1,50 N · P₂ = 1,00 N · Bước 3: Kéo cốc nước tràn lên cân',
         'Fₐ = P₁ − P₂ = 0,50 N = P nước tràn ✓'
       ];
-      drawReadoutPill(ctx, 560, 132, msgs[d.step], d.step === 3 ? 'success' : 'normal', isDark, 350);
+      drawReadoutPill(ctx, 625, 118, msgs[d.step], d.step === 3 ? 'success' : 'normal', isDark, 330);
     } else if (lid === 'vl8_b18_19') {
       drawRetortStand(ctx, { x: 500, y: 428, h: 170, armY: 268, clampX: 500, clampType: 'jaw' }, isDark);
       const wp = this._b18WeightPos(d);
@@ -739,7 +824,7 @@ const LabPhys8Extra = {
       ctx.restore();
 
       const notchStr = d.snappedPos !== null ? `vạch ${d.snappedPos}` : `${(d.localX / 40).toFixed(1)}`;
-      drawReadoutPill(ctx, 500, 145, d.snappedPos === 4 ? 'Khấc vạch 4 ✓ · CÂN BẰNG: 2 N × 2 = 1 N × 4' : `Kéo quả 1 N trên đòn phải (hiện tại ${notchStr}, cần vạch 4)`, d.snappedPos === 4 ? 'success' : 'normal', isDark, 330);
+      drawReadoutPill(ctx, 500, 145, d.snappedPos === 4 ? 'Vạch 4 ✓ · CÂN BẰNG: 2 N × 2 = 1 N × 4' : `Kéo quả 1 N trên đòn phải (đang ở ${notchStr}, cần vạch 4)`, d.snappedPos === 4 ? 'success' : 'normal', isDark, 330);
     } else if (lid === 'vl8_b20') {
       drawRetortStand(ctx, { x: 755, y: 428, h: 250, armY: 185, clampX: 700, clampType: 'jaw' }, isDark);
       // Suspended plastic rod
@@ -778,7 +863,7 @@ const LabPhys8Extra = {
 
       drawReadoutPill(ctx, 480, 130, d.run.done ? 'Nhiễm điện hút giấy & đẩy đũa cùng dấu ✓' : (d.rubbed ? 'Đũa đã nhiễm điện! Kéo gần giấy vụn & đũa treo' : 'Kéo mảnh len chà qua lại lên đũa nhựa'), d.run.done ? 'success' : 'normal', isDark, 330);
     } else if (lid === 'vl8_b27') {
-      drawGlassBeaker(ctx, { x: 430, y: 325, w: 135, h: 145, ml: 185, maxMl: 250, temp: 25 + d.dtC, steam: d.dtC > 3.5, nowMs, label: 'Nhiệt lượng kế' }, isDark);
+      drawGlassBeaker(ctx, { x: 430, y: 325, w: 135, h: 145, ml: 185, maxMl: 250, steam: d.dtC > 3.5, nowMs, label: 'Nhiệt lượng kế' }, isDark);
       drawLabThermometer(ctx, 466, 232, 25 + d.dtC, isDark);
       // Draggable glass stirring rod
       ctx.save();
@@ -788,7 +873,7 @@ const LabPhys8Extra = {
 
       drawPhysSwitch(ctx, 215, 385, d.heating, d.heating ? 'Đang cấp 12 V' : 'Đóng K (12 V)', isDark);
       drawJoulemeter(ctx, { x: 720, y: 285, joules: d.q, volts: d.heating ? 12.0 : 0, active: d.heating }, isDark);
-      drawReadoutPill(ctx, 500, 128, d.run.done ? 'Đo hoàn tất: Δt = +9,0 °C → Q = 7560 J ✓' : `Δt = +${d.dtC.toFixed(1)} °C  ·  Q = ${d.q} J`, d.run.done ? 'success' : 'normal', isDark, 300);
+      drawReadoutPill(ctx, 500, 458, d.run.done ? 'Đo hoàn tất: Δt = +9,0 °C → Q = 7560 J ✓' : `Δt = +${d.dtC.toFixed(1)} °C  ·  Q = ${d.q} J`, d.run.done ? 'success' : 'normal', isDark, 300);
     } else if (lid === 'vl8_b28_29') {
       if (expId === 'tn1') {
         drawRetortStand(ctx, { x: 245, y: 428, h: 245, armY: 225, clampX: 280, clampType: 'jaw' }, isDark);
@@ -805,8 +890,10 @@ const LabPhys8Extra = {
         drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 1.0, 0, 0, nowMs);
         drawReadoutPill(ctx, 500, 130, d.run.done ? 'Nhiệt truyền dọc thanh đồng: đinh rơi 1 → 4 ✓' : (!d.lamp.on ? 'Bật lửa châm bấc đèn cồn' : (!d.lamp.placed ? 'Kéo đèn cồn đặt dưới đầu trái thanh đồng' : 'Quan sát 4 đinh sắt rơi lần lượt...')), d.run.done ? 'success' : 'normal', isDark, 330);
       } else {
-        drawGlassBeaker(ctx, { x: 285, y: 345, w: 145, h: 130, ml: 190, maxMl: 250, liquidColor: 'rgba(251,146,60,0.52)', liquidDeep: 'rgba(234,88,12,0.38)', temp: 75, steam: true, nowMs, label: 'Nước nóng (75°C)' }, isDark);
-        drawGlassBeaker(ctx, { x: 715, y: 345, w: 145, h: 130, ml: 190, maxMl: 250, liquidColor: 'rgba(125,211,252,0.56)', liquidDeep: 'rgba(56,189,248,0.40)', iceCubes: 3, temp: 5, label: 'Nước đá (5°C)' }, isDark);
+        const inHot = d.flask.y > 210 && Math.abs(d.flask.x - 285) < 85;
+        const inCold = d.flask.y > 210 && Math.abs(d.flask.x - 715) < 85;
+        drawGlassBeaker(ctx, { x: 285, y: 345, w: 145, h: 130, ml: 190, maxMl: 250, liquidColor: 'rgba(251,146,60,0.52)', liquidDeep: 'rgba(234,88,12,0.38)', temp: inHot ? undefined : 75, steam: true, nowMs, label: 'Nước nóng (75°C)' }, isDark);
+        drawGlassBeaker(ctx, { x: 715, y: 345, w: 145, h: 130, ml: 190, maxMl: 250, liquidColor: 'rgba(125,211,252,0.56)', liquidDeep: 'rgba(56,189,248,0.40)', iceCubes: 3, temp: inCold ? undefined : 5, label: 'Nước đá (5°C)' }, isDark);
         // Draggable capillary flask
         ctx.save();
         ctx.translate(d.flask.x, d.flask.y);

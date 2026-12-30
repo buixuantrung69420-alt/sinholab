@@ -17,6 +17,7 @@ const LabBai27 = {
         bottle: { x: 245, y: 360, hx: 245, hy: 360, angle: 0, capOpen: false, capX: 245, capY: 274 },
         pipette: { x: 430, y: 366, hx: 430, hy: 366, fill: 0, squeezing: false, dropCooldown: 0 },
         watch: { x: 675, y: 416, drops: 0, redness: 0, targetRed: 0 },
+        mgDone: false,
         run: { opened: false, sucked: false, reddened: false }
       };
     }
@@ -27,6 +28,7 @@ const LabBai27 = {
         tube: { x: 475, y: 334, ml: 0, targetMl: 2.0, solid: null, mgIn: false, reacting: false, done: false, popFlash: 0, temp: 25 },
         mgDish: { x: 670, y: 418, kind: 'mg', label: 'Mảnh Mg' },
         forceps: { x: 825, y: 418, hx: 825, hy: 418, holding: null },
+        mgDone: false,
         run: { poured: false, mgAdded: false, reacted: false }
       };
     }
@@ -39,6 +41,7 @@ const LabBai27 = {
         spatula: { x: 675, y: 422, hx: 675, hy: 422, hasCuO: false },
         lamp: { x: 795, y: 400, hx: 795, hy: 400, on: false },
         lighter: { x: 905, y: 400, hx: 905, hy: 400, on: false, spark: 0 },
+        mgDone: false,
         run: { cuoAdded: false, poured: false, blueDone: false }
       };
     }
@@ -50,6 +53,7 @@ const LabBai27 = {
         tube: { x: 505, y: 334, ml: 0, targetMl: 1.0, targetTag: '1 mL NaOH', naohMl: 0, acidMl: 0, hasPheno: false, pinkLevel: 0, neutralized: false, temp: 25 },
         acid: { x: 705, y: 360, hx: 705, hy: 360, angle: 0, capOpen: false, capX: 705, capY: 274 },
         pipette: { x: 855, y: 366, hx: 855, hy: 366, fill: 0, squeezing: false, dropCooldown: 0 },
+        mgDone: false,
         run: { naohPoured: false, phenoAdded: false, neutralized: false }
       };
     }
@@ -61,6 +65,7 @@ const LabBai27 = {
         stoneDish: { x: 610, y: 418, kind: 'caco3', label: 'Đá vôi CaCO₃' },
         forceps: { x: 748, y: 426, hx: 748, hy: 426, holding: null },
         limeRod: { x: 858, y: 368, hx: 858, hy: 368, turbidity: 0 },
+        mgDone: false,
         run: { stoneAdded: false, poured: false, co2Tested: false }
       };
     }
@@ -76,6 +81,7 @@ const LabBai27 = {
         },
         lamp: { x: 785, y: 400, hx: 785, hy: 400, on: false },
         lighter: { x: 895, y: 400, hx: 895, hy: 400, on: false, spark: 0 },
+        mgDone: false,
         run: { mixed: false, catalyst: false, esterFormed: false }
       };
     }
@@ -197,7 +203,7 @@ const LabBai27 = {
       return { text: 'Kéo bật lửa đang cháy lại bấc đèn cồn để châm lửa.', from: { x: d.lighter.x, y: d.lighter.y - 36 }, to: { x: d.lamp.x, y: d.lamp.y - 40 } };
     }
     if (!r.esterFormed) return { text: 'Kéo đèn cồn đun nóng nhẹ đáy ống nghiệm để tạo ester Ethyl acetate mùi thơm tách lớp!', from: { x: d.lamp.x, y: d.lamp.y }, to: { x: d.tube.x, y: d.tube.y + 136 } };
-    return { text: 'Hoàn thành phản ứng Ester hóa! Lớp Ethyl acetate mùi thơm đã nổi lên trên. Mở "Câu hỏi" để tổng kết.', from: null, to: null };
+    return { text: 'Hoàn thành phản ứng Ester hóa! Lớp ethyl acetate mùi thơm nổi lên trên.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -298,8 +304,8 @@ const LabBai27 = {
   onPointerUp(target, moved, helpers) {
     if (target === 'b27_2_forceps' && this.s.t2.forceps.holding === 'mg') {
       const f = this.s.t2.forceps, tu = this.s.t2.tube;
-      if (helpers.hitBox(f.x - 52, f.y, tu.x, tu.y - 90, 82, 110) && !tu.mgIn) {
-        f.holding = null; tu.mgIn = true; this.s.t2.run.mgAdded = true;
+      if (helpers.hitBox(f.x - 52, f.y, tu.x, tu.y - 90, 82, 110) && (!tu.mgIn || tu.done)) {
+        f.holding = null; tu.mgIn = true; tu.done = false; this.s.t2.run.mgAdded = true;
         tu.solid = { kind: 'mg', y: tu.y - 92, amount: 1.0 };
         LabAudio.playMetalClink();
       }
@@ -319,8 +325,8 @@ const LabBai27 = {
       else helpers.showToast('Hãy bật bật lửa rồi kéo lại gần bấc đèn cồn để châm lửa!', 'info');
     } else if (target === 'b27_5_forceps' && this.s.t5.forceps.holding === 'caco3') {
       const f = this.s.t5.forceps, tu = this.s.t5.tube;
-      if (helpers.hitBox(f.x - 52, f.y, tu.x, tu.y - 90, 82, 110) && !tu.stoneIn) {
-        f.holding = null; tu.stoneIn = true; this.s.t5.run.stoneAdded = true;
+      if (helpers.hitBox(f.x - 52, f.y, tu.x, tu.y - 90, 82, 110) && (!tu.stoneIn || tu.done)) {
+        f.holding = null; tu.stoneIn = true; tu.done = false; this.s.t5.run.stoneAdded = true;
         tu.solid = { kind: 'caco3', y: tu.y - 92, amount: 1.0 };
         LabAudio.playMetalClink();
       }
@@ -555,7 +561,7 @@ const LabBai27 = {
       }
 
       if (pip.fill > 0.05 && helpers.hitBox(pip.x, pip.y + 68, w.x, w.y - 34, 130, 80)) {
-        if (useMg && dragTarget === 'b27_1_pip' && w.drops < 3 && !LabMinigame.active) {
+        if (useMg && dragTarget === 'b27_1_pip' && w.drops < 3 && !LabMinigame.active && !d.mgDone) {
           helpers.cancelDrag();
           pip.x = pip.hx; pip.y = pip.hy;
           pip.fill = Math.max(pip.fill, 0.85);
@@ -579,7 +585,9 @@ const LabBai27 = {
                 d.run.reddened = true;
                 helpers.unlockDiscovery('b27_litmus', 'Acetic acid làm giấy quỳ tím hóa đỏ');
               }
-            }
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
           });
           return;
         }
@@ -622,8 +630,8 @@ const LabBai27 = {
       });
       LabAudio.setPour(pouring);
 
-      if (!f.holding && !tu.mgIn && helpers.hitBox(f.x - 52, f.y, d.mgDish.x, d.mgDish.y, 76, 48)) {
-        if (useMg && dragTarget === 'b27_2_forceps' && !LabMinigame.active) {
+      if (!f.holding && (!tu.mgIn || tu.done) && helpers.hitBox(f.x - 52, f.y, d.mgDish.x, d.mgDish.y, 76, 48)) {
+        if (useMg && dragTarget === 'b27_2_forceps' && !LabMinigame.active && !d.mgDone) {
           helpers.cancelDrag();
           f.x = f.hx; f.y = f.hy;
           LabMinigame.open({
@@ -640,7 +648,9 @@ const LabBai27 = {
               f.holding = 'mg';
               LabAudio.playMetalClink();
               helpers.showToast('Đã gắp mảnh Magnesium (Mg)', 'info');
-            }
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
           });
           return;
         }
@@ -683,7 +693,7 @@ const LabBai27 = {
       const b = d.bottle, tu = d.tube, sp = d.spatula, lamp = d.lamp;
       d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !lamp.on && Math.hypot(d.lighter.x - 4 - lamp.x, (d.lighter.y - 52) - (lamp.y - 42)) < 56) {
-        lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+        lamp.on = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'b27_3_lighter' && !autoActive) { d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.0, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.0, dt); }
       if (dragTarget !== 'b27_3_bottle' && !autoActive) { b.x = damp(b.x, b.hx, 4.2, dt); b.y = damp(b.y, b.hy, 4.2, dt); }
@@ -708,7 +718,7 @@ const LabBai27 = {
       LabAudio.setFizz(false);
 
       if (!sp.hasCuO && !tu.cuoIn && helpers.hitBox(sp.x - 48, sp.y, d.cuoDish.x, d.cuoDish.y, 76, 48)) {
-        if (useMg && dragTarget === 'b27_3_spatula' && !LabMinigame.active) {
+        if (useMg && dragTarget === 'b27_3_spatula' && !LabMinigame.active && !d.mgDone) {
           helpers.cancelDrag();
           sp.x = sp.hx; sp.y = sp.hy;
           LabMinigame.open({
@@ -725,7 +735,9 @@ const LabBai27 = {
               sp.hasCuO = true;
               LabAudio.playGlassClick();
               helpers.showToast('Đã xúc 1/3 thìa bột CuO màu đen', 'info');
-            }
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
           });
           return;
         }
@@ -790,6 +802,7 @@ const LabBai27 = {
           tu.naohMl = Math.min(2.2, tu.naohMl + dt * 0.95);
           tu.ml = tu.naohMl + tu.acidMl;
           if (tu.naohMl >= 0.85) d.run.naohPoured = true;
+          if (tu.neutralized && tu.hasPheno) { tu.neutralized = false; tu.pinkLevel = Math.min(1.0, tu.pinkLevel + dt * 0.8); }
         }
       });
       LabAudio.setPour(pouringNaOH);
@@ -831,7 +844,7 @@ const LabBai27 = {
         helpers.showToast('Chạm nắp lọ Acetic acid để mở nắp trước khi hút!', 'warn');
       }
       if (pip.fill > 0.05 && helpers.hitBox(pip.x, pip.y + 68, tu.x, tu.y - 98, 66, 70)) {
-        if (useMg && dragTarget === 'b27_4_pip' && tu.hasPheno && !tu.neutralized && !LabMinigame.active) {
+        if (useMg && dragTarget === 'b27_4_pip' && tu.hasPheno && !tu.neutralized && !LabMinigame.active && !d.mgDone) {
           helpers.cancelDrag();
           pip.x = pip.hx; pip.y = pip.hy;
           pip.fill = Math.max(pip.fill, 0.85);
@@ -859,7 +872,9 @@ const LabBai27 = {
                 tu.pinkLevel = 0; tu.neutralized = true; d.run.neutralized = true;
                 helpers.unlockDiscovery('b27_naoh', 'Phản ứng trung hòa CH₃COOH + NaOH làm mất màu hồng');
               }
-            }
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
           });
           return;
         }
@@ -926,8 +941,8 @@ const LabBai27 = {
       });
       LabAudio.setPour(pouring);
 
-      if (!f.holding && !tu.stoneIn && helpers.hitBox(f.x - 52, f.y, d.stoneDish.x, d.stoneDish.y, 76, 48)) {
-        if (useMg && dragTarget === 'b27_5_forceps' && !LabMinigame.active) {
+      if (!f.holding && (!tu.stoneIn || tu.done) && helpers.hitBox(f.x - 52, f.y, d.stoneDish.x, d.stoneDish.y, 76, 48)) {
+        if (useMg && dragTarget === 'b27_5_forceps' && !LabMinigame.active && !d.mgDone) {
           helpers.cancelDrag();
           f.x = f.hx; f.y = f.hy;
           LabMinigame.open({
@@ -944,7 +959,9 @@ const LabBai27 = {
               f.holding = 'caco3';
               LabAudio.playMetalClink();
               helpers.showToast('Đã gắp mẫu đá vôi (CaCO₃)', 'info');
-            }
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
           });
           return;
         }
@@ -999,7 +1016,7 @@ const LabBai27 = {
     const alc = d.alcohol, ac = d.acid, h2 = d.h2so4, tu = d.tube, lamp = d.lamp;
     d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
     if (d.lighter.on && !lamp.on && Math.hypot(d.lighter.x - 4 - lamp.x, (d.lighter.y - 52) - (lamp.y - 42)) < 56) {
-      lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+      lamp.on = true; LabAudio.playIgnite();
     }
     if (dragTarget !== 'b27_6_lighter' && !autoActive) { d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.0, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.0, dt); }
     if (dragTarget !== 'b27_6_alc' && !autoActive) { alc.x = damp(alc.x, alc.hx, 4.2, dt); alc.y = damp(alc.y, alc.hy, 4.2, dt); }
@@ -1062,6 +1079,31 @@ const LabBai27 = {
 
     h2.dropCooldown = Math.max(0, h2.dropCooldown - dt);
     const overH2 = Math.abs(h2.x - tu.x) < 95 && h2.y < tu.y - 74 && h2.y > 70;
+    if (overH2 && h2.capOpen && useMg && dragTarget === 'b27_6_h2so4' && tu.alcMl >= 1.0 && tu.acidMl >= 1.0 && tu.h2so4Drops < 3 && !LabMinigame.active && !d.mgDone) {
+      helpers.cancelDrag();
+      h2.x = h2.hx; h2.y = h2.hy; h2.angle = 0;
+      LabMinigame.open({
+        mode: 'tube_topdown',
+        title: 'Nhỏ xúc tác H₂SO₄ đặc',
+        subtitle: 'Nhìn từ miệng ống nghiệm · Nhỏ đủ 3 giọt H₂SO₄ đặc thật chậm',
+        actionLabel: 'NHỎ XÚC TÁC',
+        hitText: 'Đã nhỏ 1 giọt H₂SO₄ đặc chuẩn xác!',
+        needed: 3,
+        initialHits: tu.h2so4Drops,
+        speed: 0.90,
+        zoneWidth: 0.30,
+        dropColor: 'rgba(253,224,71,0.9)',
+        onHit: () => {
+          tu.h2so4Drops++;
+          tu.ml = tu.alcMl + tu.acidMl + tu.h2so4Drops * 0.08;
+          if (tu.h2so4Drops >= 3) d.run.catalyst = true;
+          LabAudio.playDrop();
+        },
+        onComplete: () => { d.mgDone = true; },
+        onDismiss: () => { d.mgDone = true; }
+      });
+      return;
+    }
     if (overH2 && h2.capOpen) {
       const dir = h2.x <= tu.x ? 1 : -1;
       h2.angle = damp(h2.angle, dir * 0.94, 5.2, dt);

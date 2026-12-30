@@ -1,6 +1,6 @@
 /* ==========================================================================
    AR LAB — KHTN (Vật lí) Lớp 6 · 5 bài · 8 thí nghiệm
-   Chuẩn đồ họa draw-props.js · Kéo–thả trực tiếp & khấc auto-align snap:
+   Chuẩn đồ họa draw-props.js · Kéo–thả trực tiếp & tự động căn vạch:
    - vl6_b5_8 (tn1..tn4): Thước mm (snap 0 cm), Cân điện tử, Đồng hồ bấm giây, 3 cốc nhiệt độ
    - vl6_b40  (tn1):      Xe lăn, lò xo lá tròn, nam châm chữ nhật hút bi sắt
    - vl6_b42  (tn1):      Giá thí nghiệm + lò xo + thước đứng + 3 quả nặng 50 g kéo treo
@@ -22,6 +22,7 @@ const LabPhys6 = {
         pencil: { x: 640, y: 248, hx: 640, hy: 248 },
         aligned: false,
         snapped: false,
+        mgDone: false,
         run: { aligned: false, read: false }
       };
       this.s.vl6_b5_8_tn2 = {
@@ -102,7 +103,7 @@ const LabPhys6 = {
       { label: 'Đọc chiều dài cây bút chì (12,4 cm)', done: r.read }
     ];
     if (lid === 'vl6_b5_8' && expId === 'tn2') return [
-      { label: 'Bấm nút "TARE" trên cân điện tử để hiệu chỉnh về 0,0 g', done: r.zeroed },
+      { label: 'Bấm nút "Về 0" trên cân điện tử để hiệu chỉnh về 0,0 g', done: r.zeroed },
       { label: 'Kéo vật mẫu đặt lên đĩa cân và đọc kết quả (150,0 g)', done: r.weighed }
     ];
     if (lid === 'vl6_b5_8' && expId === 'tn3') return [
@@ -146,13 +147,13 @@ const LabPhys6 = {
         : { text: 'Kéo đầu trái bút chì trùng vào vạch 0 cm của thước thẳng.', from: { x: d.pencil.x, y: d.pencil.y }, to: { x: 400, y: 292 } };
     }
     if (lid === 'vl6_b5_8' && expId === 'tn2') {
-      if (!r.zeroed) return { text: 'Chạm nút "TARE" trên cân điện tử để đưa số chỉ về 0,0 g.', from: { x: 566, y: 395 }, to: null };
+      if (!r.zeroed) return { text: 'Chạm nút "Về 0" trên cân để đưa số chỉ về 0,0 g.', from: { x: 566, y: 395 }, to: null };
       if (!r.weighed) return { text: 'Kéo vật mẫu đặt lên đĩa cân điện tử.', from: { x: d.obj.x, y: d.obj.y }, to: { x: 500, y: 334 } };
       return { text: 'Hoàn thành! Khối lượng vật mẫu đo được là 150,0 g.', from: null, to: null };
     }
     if (lid === 'vl6_b5_8' && expId === 'tn3') {
-      if (!r.started) return { text: 'Chạm vào đồng hồ bấm giây ("BẮT ĐẦU") để thả bi lăn từ vạch A.', from: { x: 790, y: 215 }, to: null };
-      if (!r.stopped) return { text: 'Chạm vào đồng hồ bấm giây ("DỪNG") khi bi lăn qua vạch B.', from: { x: 790, y: 215 }, to: null };
+      if (!r.started) return { text: 'Chạm vào đồng hồ bấm giây ("BẮT ĐẦU") để thả bi lăn từ vạch A.', from: { x: 825, y: 200 }, to: null };
+      if (!r.stopped) return { text: 'Chạm vào đồng hồ bấm giây ("DỪNG") khi bi lăn qua vạch B.', from: { x: 825, y: 200 }, to: null };
       return { text: `Hoàn thành! Thời gian đo được là ${d.t.toFixed(2)} s.`, from: null, to: null };
     }
     if (lid === 'vl6_b5_8' && expId === 'tn4') {
@@ -213,12 +214,13 @@ const LabPhys6 = {
         d.zeroed = true; d.run.zeroed = true; LabAudio.playGlassClick();
         return { consumed: true };
       }
-      if (!d.obj.placed && helpers.hitBox(p.x, p.y, d.obj.x, d.obj.y, 95 * pad, 95 * pad)) {
+      if (helpers.hitBox(p.x, p.y, d.obj.x, d.obj.y, 95 * pad, 95 * pad)) {
+        d.obj.placed = false; d.mass = 0;
         return { target: 'vl6_obj', obj: d.obj };
       }
     }
     if (lid === 'vl6_b5_8' && expId === 'tn3') {
-      if (helpers.hitBox(p.x, p.y, 790, 215, 130 * pad, 140 * pad)) {
+      if (helpers.hitBox(p.x, p.y, 825, 200, 130 * pad, 140 * pad)) {
         if (!d.running) {
           d.running = true; d.ballX = 220; d.t = 0; d.run.started = true;
           LabAudio.playGlassClick();
@@ -242,6 +244,7 @@ const LabPhys6 = {
     }
     if (lid === 'vl6_b40') {
       if (helpers.hitBox(p.x, p.y, d.cartX, 345, 120 * pad, 90 * pad)) {
+        if (d.cartX >= 335) d.cartX = 165;
         d.cartV = 190; d.run.cart = true; LabAudio.playGlassClick();
       } else if (helpers.hitBox(p.x, p.y, 500, 350, 125 * pad, 95 * pad)) {
         d.springComp = 1; d.run.spring = true; LabAudio.playMetalClink();
@@ -254,6 +257,20 @@ const LabPhys6 = {
       return { consumed: true };
     }
     if (lid === 'vl6_b42') {
+      const springLen = 75 + d.hungCount * 28;
+      for (let i = d.hungCount - 1; i >= 0; i--) {
+        const my = 152 + springLen + i * 30 + 13;
+        if (helpers.hitBox(p.x, p.y, 365, my, 64 * pad, 34 * pad)) {
+          const hungItem = d.weights.find(w => w.hung);
+          if (hungItem) {
+            hungItem.hung = false;
+            hungItem.x = hungItem.hx; hungItem.y = hungItem.hy;
+            d.hungCount = d.weights.filter(w => w.hung).length;
+            LabAudio.playMetalClink();
+            return { consumed: true };
+          }
+        }
+      }
       for (const w of d.weights) {
         if (!w.hung && helpers.hitBox(p.x, p.y, w.x, w.y, 72 * pad, 64 * pad)) {
           return { target: `vl6_b42_w_${w.id}`, obj: w };
@@ -264,6 +281,15 @@ const LabPhys6 = {
       if (helpers.hitBox(p.x, p.y, 355, 122, 110 * pad, 56 * pad)) {
         d.zeroed = true; d.run.zeroed = true; LabAudio.playGlassClick();
         return { consumed: true };
+      }
+      if (d.item) {
+        const curObj = d.objects.find(o => o.id === d.item);
+        const hookY = 305 + ((curObj ? curObj.n : 0) / 5) * 22;
+        if (curObj && helpers.hitBox(p.x, p.y, 355, hookY + 34, 84 * pad, 64 * pad)) {
+          d.item = null;
+          curObj.x = 355; curObj.y = hookY + 34;
+          return { target: `vl6_b43_obj_${curObj.id}`, obj: curObj };
+        }
       }
       for (const it of d.objects) {
         if (d.item !== it.id && helpers.hitBox(p.x, p.y, it.x, it.y, 92 * pad, 82 * pad)) {
@@ -291,13 +317,9 @@ const LabPhys6 = {
     if (target === 'vl6_pencil') {
       const d = this.s.vl6_b5_8_tn1;
       const prevSnap = d.snapped;
-      // Snap left tip (x - 160) to 0 cm mark at x = 240 (within +-18 px)
-      if (Math.abs((nx - 160) - 240) <= 18 && Math.abs(ny - 292) <= 28) {
-        d.pencil.x = 400; d.pencil.y = 292; d.snapped = true;
-        if (!prevSnap) LabAudio.playGlassClick();
-      } else {
-        d.pencil.x = nx; d.pencil.y = ny; d.snapped = false;
-      }
+      d.pencil.x = nx; d.pencil.y = ny;
+      d.snapped = Math.abs((nx - 160) - 240) <= 18 && Math.abs(ny - 292) <= 28;
+      if (d.snapped && !prevSnap) LabAudio.playGlassClick();
     } else if (target === 'vl6_obj') {
       this.s.vl6_b5_8_tn2.obj.x = nx; this.s.vl6_b5_8_tn2.obj.y = ny;
     } else if (target === 'vl6_therm') {
@@ -321,7 +343,10 @@ const LabPhys6 = {
   },
 
   onPointerUp(target, moved, helpers) {
-    if (target === 'vl6_b40_magnet') {
+    if (target === 'vl6_pencil') {
+      const d = this.s.vl6_b5_8_tn1;
+      if (d.snapped) { d.pencil.x = 400; d.pencil.y = 292; }
+    } else if (target === 'vl6_b40_magnet') {
       const d = this.s.vl6_b40_tn1;
       if (!moved) {
         d.magnet.x = d.ballX + 70; d.run.magnet = true; LabAudio.playMetalClink();
@@ -341,11 +366,11 @@ const LabPhys6 = {
       return { text: 'Bút chì (Kéo căn đầu trái vào vạch 0 cm)', x: d.pencil.x, y: d.pencil.y - 36, grab: true };
     }
     if (lid === 'vl6_b5_8' && expId === 'tn2') {
-      if (helpers.hitBox(p.x, p.y, 566, 395, 76, 44)) return { text: 'Nút TARE (Chạm hiệu chỉnh cân về 0,0 g)', x: 566, y: 360, grab: true };
-      if (!d.obj.placed && helpers.hitBox(p.x, p.y, d.obj.x, d.obj.y, 90, 90)) return { text: 'Vật mẫu 150 g (Kéo đặt lên đĩa cân)', x: d.obj.x, y: d.obj.y - 54, grab: true };
+      if (helpers.hitBox(p.x, p.y, 566, 395, 76, 44)) return { text: 'Nút Về 0 (Chạm chỉnh cân về 0,0 g)', x: 566, y: 360, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.obj.x, d.obj.y, 90, 90)) return { text: d.obj.placed ? 'Vật mẫu 150 g (Kéo nhấc khỏi cân)' : 'Vật mẫu 150 g (Kéo đặt lên đĩa cân)', x: d.obj.x, y: d.obj.y - 54, grab: true };
     }
-    if (lid === 'vl6_b5_8' && expId === 'tn3' && helpers.hitBox(p.x, p.y, 790, 215, 120, 125)) {
-      return { text: d.running ? 'Đồng hồ bấm giây (Chạm để DỪNG)' : 'Đồng hồ bấm giây (Chạm BẮT ĐẦU)', x: 790, y: 145, grab: true };
+    if (lid === 'vl6_b5_8' && expId === 'tn3' && helpers.hitBox(p.x, p.y, 825, 200, 120, 125)) {
+      return { text: d.running ? 'Đồng hồ bấm giây (Chạm để DỪNG)' : 'Đồng hồ bấm giây (Chạm BẮT ĐẦU)', x: 825, y: 130, grab: true };
     }
     if (lid === 'vl6_b5_8' && expId === 'tn4' && helpers.hitBox(p.x, p.y, d.therm.x, d.therm.y, 85, 155)) {
       return { text: 'Nhiệt kế (Kéo nhúng lần lượt 3 cốc nước)', x: d.therm.x, y: d.therm.y - 80, grab: true };
@@ -356,6 +381,10 @@ const LabPhys6 = {
       if (helpers.hitBox(p.x, p.y, d.magnet.x, d.magnet.y, 125, 62)) return { text: 'Nam châm (Kéo lại gần hút bi sắt)', x: d.magnet.x, y: d.magnet.y - 40, grab: true };
     }
     if (lid === 'vl6_b42') {
+      const springLen = 75 + d.hungCount * 28;
+      if (d.hungCount > 0 && helpers.hitBox(p.x, p.y, 365, 152 + springLen + (d.hungCount - 1) * 30 + 13, 60, 32)) {
+        return { text: 'Chạm tháo quả nặng khỏi lò xo', x: 365, y: 140 + springLen, grab: true };
+      }
       for (const w of d.weights) {
         if (!w.hung && helpers.hitBox(p.x, p.y, w.x, w.y, 68, 58)) {
           return { text: 'Quả nặng 50 g (Kéo treo vào móc lò xo)', x: w.x, y: w.y - 42, grab: true };
@@ -364,6 +393,13 @@ const LabPhys6 = {
     }
     if (lid === 'vl6_b43') {
       if (helpers.hitBox(p.x, p.y, 355, 122, 100, 48)) return { text: 'Ốc chỉnh 0 N (Chạm hiệu chỉnh lực kế)', x: 355, y: 92, grab: true };
+      if (d.item) {
+        const curObj = d.objects.find(o => o.id === d.item);
+        const hookY = 305 + ((curObj ? curObj.n : 0) / 5) * 22;
+        if (curObj && helpers.hitBox(p.x, p.y, 355, hookY + 34, 80, 58)) {
+          return { text: `${curObj.label} (Kéo tháo khỏi móc lực kế)`, x: 355, y: hookY - 6, grab: true };
+        }
+      }
       for (const it of d.objects) {
         if (d.item !== it.id && helpers.hitBox(p.x, p.y, it.x, it.y, 88, 76)) {
           return { text: `${it.label} ${it.m} g (Kéo treo vào móc lực kế)`, x: it.x, y: it.y - 48, grab: true };
@@ -395,7 +431,7 @@ const LabPhys6 = {
       d.obj.y = damp(d.obj.y, 334, 5.0, dt);
     } else if (lid === 'vl6_b5_8' && expId === 'tn3') {
       if (!d.running) { d.running = true; d.run.started = true; LabAudio.playGlassClick(); }
-      else if (d.ballX >= 740) {
+      else if (d.ballX >= 690) {
         d.running = false; d.run.stopped = true; LabAudio.playGlassClick();
         helpers.unlock('vl6_b5_8_tn3', `Đã đo thời gian chuyển động: ${d.t.toFixed(2)} s!`);
         helpers.stopAutoDemo();
@@ -433,38 +469,56 @@ const LabPhys6 = {
     const lid = this._lid(), d = this._st(expId, lid);
     if (!d) return;
     if (lid === 'vl6_b5_8' && expId === 'tn1') {
-      if (Math.abs((d.pencil.x - 160) - 240) <= 18 && Math.abs(d.pencil.y - 292) <= 28) {
+      if (dragTarget !== 'vl6_pencil' && Math.abs((d.pencil.x - 160) - 240) <= 18 && Math.abs(d.pencil.y - 292) <= 28) {
         d.pencil.x = damp(d.pencil.x, 400, 14, dt);
         d.pencil.y = damp(d.pencil.y, 292, 14, dt);
         d.snapped = true; d.aligned = true; d.run.aligned = true;
         if (!d.run.read) {
           d.run.read = true;
           helpers.unlock('vl6_b5_8_tn1', 'Căn đúng vạch 0 cm! Chiều dài bút chì là 12,4 cm.');
+          if (!autoActive && helpers.minigameEnabled && !LabMinigame.active && !d.mgDone) {
+            d.mgDone = true;
+            helpers.cancelDrag();
+            LabMinigame.open({
+              mode: 'measure_closeup',
+              title: 'Đặt mắt vuông góc đọc thước mm',
+              subtitle: 'Chạm nút khi vạch trượt vào vùng xanh để đọc chiều dài 12,4 cm',
+              actionLabel: 'ĐỌC THƯỚC',
+              hitText: 'Chính xác! Chiều dài bút chì = 12,4 cm!',
+              needed: 1,
+              speed: 0.85,
+              zoneWidth: 0.30,
+              onDismiss: () => { d.mgDone = true; },
+              onComplete: () => { d.mgDone = true; }
+            });
+          }
         }
       }
     } else if (lid === 'vl6_b5_8' && expId === 'tn2') {
-      if (!d.obj.placed && Math.hypot(d.obj.x - 500, d.obj.y - 334) < 72) {
+      if (dragTarget !== 'vl6_obj' && Math.hypot(d.obj.x - 500, d.obj.y - 334) < 72) {
         if (d.zeroed) {
           d.obj.placed = true; d.obj.x = 500; d.obj.y = 334; d.mass = 150.0;
-          d.run.weighed = true; LabAudio.playGlassClick();
-          helpers.unlock('vl6_b5_8_tn2', 'Khối lượng vật mẫu đo được là 150,0 g!');
+          if (!d.run.weighed) {
+            d.run.weighed = true; LabAudio.playGlassClick();
+            helpers.unlock('vl6_b5_8_tn2', 'Khối lượng vật mẫu đo được là 150,0 g!');
+          }
         } else {
           if (!d.warnedTare) {
             d.warnedTare = true;
-            helpers.showToast('Hãy bấm nút TARE trên cân để về 0,0 g trước nhé!', 'warn');
+            helpers.showToast('Hãy bấm nút "Về 0" trên cân trước nhé!', 'warn');
           }
-          if (dragTarget !== 'vl6_obj' && !autoActive) {
+          if (!autoActive) {
             d.obj.x = damp(d.obj.x, d.obj.hx, 5.5, dt); d.obj.y = damp(d.obj.y, d.obj.hy, 5.5, dt);
           }
         }
-      } else if (!d.obj.placed && dragTarget !== 'vl6_obj' && !autoActive) {
-        d.warnedTare = false;
+      } else if (dragTarget !== 'vl6_obj' && !autoActive) {
+        d.warnedTare = false; d.obj.placed = false; d.mass = 0;
         d.obj.x = damp(d.obj.x, d.obj.hx, 5.5, dt); d.obj.y = damp(d.obj.y, d.obj.hy, 5.5, dt);
       }
     } else if (lid === 'vl6_b5_8' && expId === 'tn3' && d.running) {
       d.t += dt;
-      d.ballX = Math.min(780, d.ballX + dt * 205);
-      if (d.ballX >= 780) d.ballX = 220;
+      d.ballX = Math.min(735, d.ballX + dt * 195);
+      if (d.ballX >= 735) d.ballX = 220;
     } else if (lid === 'vl6_b5_8' && expId === 'tn4') {
       let targetTemp = 26;
       if (d.therm.y > 275) {
@@ -513,7 +567,8 @@ const LabPhys6 = {
     } else if (lid === 'vl6_b43') {
       for (const obj of d.objects) {
         if (d.item === obj.id) continue;
-        if (Math.hypot(obj.x - 355, obj.y - 305) < 68) {
+        const isDraggingThis = dragTarget === `vl6_b43_obj_${obj.id}`;
+        if (!isDraggingThis && Math.hypot(obj.x - 355, obj.y - 305) < 68) {
           if (d.zeroed) {
             if (d.item) {
               const prev = d.objects.find(o => o.id === d.item);
@@ -529,11 +584,11 @@ const LabPhys6 = {
               d.warnedZero = true;
               helpers.showToast('Hãy chạm ốc chỉnh về 0 N trên đầu lực kế trước nhé!', 'warn');
             }
-            if (dragTarget !== `vl6_b43_obj_${obj.id}` && !autoActive) {
+            if (!autoActive) {
               obj.x = damp(obj.x, obj.hx, 6, dt); obj.y = damp(obj.y, obj.hy, 6, dt);
             }
           }
-        } else if (dragTarget !== `vl6_b43_obj_${obj.id}` && !autoActive) {
+        } else if (!isDraggingThis && !autoActive) {
           obj.x = damp(obj.x, obj.hx, 6, dt); obj.y = damp(obj.y, obj.hy, 6, dt);
         }
       }
@@ -606,7 +661,7 @@ const LabPhys6 = {
       ctx.beginPath(); ctx.moveTo(243, -3.7); ctx.lineTo(253.3, 0); ctx.lineTo(243, 3.7); ctx.closePath(); ctx.fill();
       ctx.restore();
 
-      drawReadoutPill(ctx, 500, 440, d.snapped ? 'Khấc 0 cm ✓ · Kết quả: 12,4 cm (ĐCNN 1 mm)' : 'Kéo đầu tẩy bút chì căn trùng vạch 0 cm', d.snapped ? 'success' : 'normal', isDark, 290);
+      drawReadoutPill(ctx, 500, 440, d.snapped ? 'Vạch 0 cm ✓ · Kết quả: 12,4 cm (ĐCNN 1 mm)' : 'Kéo đầu tẩy bút chì căn trùng vạch 0 cm', d.snapped ? 'success' : 'normal', isDark, 290);
     } else if (lid === 'vl6_b5_8' && expId === 'tn2') {
       drawDigitalScale(ctx, {
         x: 500, y: 378,
@@ -631,19 +686,19 @@ const LabPhys6 = {
       ctx.fillText('Vật mẫu', 0, 4);
       ctx.restore();
 
-      drawReadoutPill(ctx, 500, 180, d.run.weighed ? 'Khối lượng đo được: m = 150,0 g ✓' : (d.zeroed ? 'Đã Tare 0,0 g · Kéo vật mẫu đặt lên đĩa cân' : 'Bấm nút TARE trên cân để đưa về 0,0 g'), d.run.weighed ? 'success' : 'normal', isDark, 300);
+      drawReadoutPill(ctx, 500, 180, d.run.weighed ? 'Khối lượng đo được: m = 150,0 g ✓' : (d.zeroed ? 'Đã về 0,0 g · Kéo vật mẫu đặt lên đĩa cân' : 'Bấm nút "Về 0" trên cân để đưa về 0,0 g'), d.run.weighed ? 'success' : 'normal', isDark, 300);
     } else if (lid === 'vl6_b5_8' && expId === 'tn3') {
       // Inclined aluminum track with gates A & B
       ctx.save();
       ctx.fillStyle = isDark ? '#334155' : '#94a3b8';
-      roundRect(ctx, 180, 294, 620, 14, 5, true, false);
+      roundRect(ctx, 180, 294, 565, 14, 5, true, false);
       ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(220, 245); ctx.lineTo(220, 316); ctx.stroke();
       ctx.strokeStyle = '#f43f5e';
-      ctx.beginPath(); ctx.moveTo(740, 245); ctx.lineTo(740, 316); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(690, 245); ctx.lineTo(690, 316); ctx.stroke();
       ctx.fillStyle = txt; ctx.font = `800 13px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText('Vạch A', 220, 232);
-      ctx.fillText('Vạch B', 740, 232);
+      ctx.fillText('Vạch B', 690, 232);
       // Shiny steel ball
       ctx.fillStyle = '#0369a1';
       ctx.beginPath(); ctx.arc(d.ballX, 276, 17, 0, Math.PI * 2); ctx.fill();
@@ -651,12 +706,15 @@ const LabPhys6 = {
       ctx.beginPath(); ctx.arc(d.ballX - 5, 270, 5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
-      drawStopwatch(ctx, { x: 790, y: 215, seconds: d.t, running: d.running, label: 'Đồng hồ bấm giây' }, isDark);
-      drawReadoutPill(ctx, 450, 395, d.run.stopped ? `Thời gian chuyển động A → B: t = ${d.t.toFixed(2)} s ✓` : (d.running ? (d.ballX >= 720 ? 'Bi qua vạch B! Chạm đồng hồ để DỪNG' : 'Đang đo thời gian bi lăn...') : 'Chạm đồng hồ bấm giây để BẮT ĐẦU'), d.run.stopped ? 'success' : (d.running && d.ballX >= 720 ? 'warn' : 'normal'), isDark, 300);
+      drawStopwatch(ctx, { x: 825, y: 200, seconds: d.t, running: d.running, label: 'Đồng hồ bấm giây' }, isDark);
+      drawReadoutPill(ctx, 450, 368, d.run.stopped ? `Thời gian chuyển động A → B: t = ${d.t.toFixed(2)} s ✓` : (d.running ? (d.ballX >= 675 ? 'Bi qua vạch B! Chạm đồng hồ để DỪNG' : 'Đang đo thời gian bi lăn...') : 'Chạm đồng hồ bấm giây để BẮT ĐẦU'), d.run.stopped ? 'success' : (d.running && d.ballX >= 675 ? 'warn' : 'normal'), isDark, 300);
     } else if (lid === 'vl6_b5_8' && expId === 'tn4') {
-      drawGlassBeaker(ctx, { x: 260, y: 350, w: 96, h: 120, ml: 180, maxMl: 250, liquidColor: 'rgba(125,211,252,0.58)', liquidDeep: 'rgba(56,189,248,0.44)', iceCubes: 3, temp: 10, label: 'Nước lạnh' }, isDark);
-      drawGlassBeaker(ctx, { x: 500, y: 350, w: 96, h: 120, ml: 180, maxMl: 250, liquidColor: 'rgba(186,230,253,0.48)', liquidDeep: 'rgba(125,211,252,0.34)', temp: 26, label: 'Nước nguội' }, isDark);
-      drawGlassBeaker(ctx, { x: 740, y: 350, w: 96, h: 120, ml: 180, maxMl: 250, liquidColor: 'rgba(253,186,116,0.56)', liquidDeep: 'rgba(249,115,22,0.40)', steam: true, nowMs, temp: 52, label: 'Nước ấm' }, isDark);
+      const dipCold = d.therm.y > 240 && Math.abs(d.therm.x - 260) < 65;
+      const dipRoom = d.therm.y > 240 && Math.abs(d.therm.x - 500) < 65;
+      const dipWarm = d.therm.y > 240 && Math.abs(d.therm.x - 740) < 65;
+      drawGlassBeaker(ctx, { x: 260, y: 350, w: 96, h: 120, ml: 180, maxMl: 250, liquidColor: 'rgba(125,211,252,0.58)', liquidDeep: 'rgba(56,189,248,0.44)', iceCubes: 3, temp: dipCold ? undefined : 10, label: 'Nước lạnh' }, isDark);
+      drawGlassBeaker(ctx, { x: 500, y: 350, w: 96, h: 120, ml: 180, maxMl: 250, liquidColor: 'rgba(186,230,253,0.48)', liquidDeep: 'rgba(125,211,252,0.34)', temp: dipRoom ? undefined : 26, label: 'Nước nguội' }, isDark);
+      drawGlassBeaker(ctx, { x: 740, y: 350, w: 96, h: 120, ml: 180, maxMl: 250, liquidColor: 'rgba(253,186,116,0.56)', liquidDeep: 'rgba(249,115,22,0.40)', steam: true, nowMs, temp: dipWarm ? undefined : 52, label: 'Nước ấm' }, isDark);
       drawLabThermometer(ctx, d.therm.x, d.therm.y, d.temp, isDark);
     } else if (lid === 'vl6_b40') {
       // Wheeled lab cart on track
@@ -739,14 +797,17 @@ const LabPhys6 = {
       ctx.fillText(`3 quả: l = 16 cm (Δl = 6 cm) ${d.log[2] ? '✓' : ''}`, 566, 268);
       ctx.restore();
     } else if (lid === 'vl6_b43') {
-      drawRetortStand(ctx, { x: 235, y: 428, h: 315, armY: 120, clampX: 355, clampType: 'jaw' }, isDark);
+      drawRetortStand(ctx, { x: 165, y: 428, h: 315, armY: 120, clampX: 355, clampType: 'jaw' }, isDark);
       const curObj = d.item ? d.objects.find(o => o.id === d.item) : null;
       const curN = curObj ? curObj.n : 0;
       drawSpringScale(ctx, {
         x: 355, y: 215,
         newtons: curN, maxN: 5,
         zeroOffset: d.zeroed ? 0 : 0.4,
-        label: 'Lực kế 5 N'
+        label: 'Lực kế 5 N',
+        pillPos: 'left',
+        pillDx: -10,
+        pillDy: -10
       }, isDark);
 
       drawReadoutPill(ctx, 355, 86, d.zeroed ? 'Đã hiệu chỉnh 0,0 N ✓' : 'Chạm ốc vàng hiệu chỉnh 0 N', d.zeroed ? 'success' : 'warn', isDark, 210);
@@ -808,10 +869,12 @@ const LabPhys6 = {
         x: d.pullX + 125, y: 268,
         newtons: liveN, maxN: 5,
         horizontal: true,
-        label: 'Lực kéo'
+        label: 'Lực kéo',
+        pillPos: 'top',
+        pillDy: -12
       }, isDark);
 
-      drawReadoutPill(ctx, 500, 145, d.pullX > 345 ? `Lực kế chỉ: ${cur.lbl}` : 'Kéo lực kế lò xo sang phải để đo lực cản', d.tested[d.mode] ? 'success' : 'normal', isDark, 300);
+      drawReadoutPill(ctx, 500, 118, d.pullX > 345 ? `Lực kế chỉ: ${cur.lbl}` : 'Kéo lực kế lò xo sang phải để đo lực cản', d.tested[d.mode] ? 'success' : 'normal', isDark, 300);
 
       const btns = [{ id: 'air', x: 240, l: 'Không khí' }, { id: 'small', x: 500, l: 'Tấm nhỏ (nước)' }, { id: 'large', x: 760, l: 'Tấm lớn (nước)' }];
       btns.forEach(b => {

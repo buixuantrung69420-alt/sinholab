@@ -27,8 +27,8 @@ const LabK8Extra = {
     }
     if (!only || only === 'k8_b4') {
       this.s.k8_b4_tn1 = {
-        b1: { x: 430, y: 285, hx: 430, hy: 285, ml: 80 },
-        b2: { x: 575, y: 285, hx: 575, hy: 285, ml: 80, angle: 0, pouring: false },
+        b1: { x: 438, y: 300, hx: 438, hy: 300, ml: 80 },
+        b2: { x: 562, y: 300, hx: 562, hy: 300, ml: 80, angle: 0, pouring: false },
         poured: false,
         mixProg: 0,
         run: { mixed: false, done: false }
@@ -38,10 +38,11 @@ const LabK8Extra = {
       const mkMetal = (kind) => ({
         bottle: { x: 205, y: 360, hx: 205, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 205, capY: 278 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
-        tube: { x: 485, y: 342, ml: 0, targetMl: 2.0, pxPerMl: 30, solid: null, metalIn: false },
+        tube: { x: 485, y: 338, ml: 0, targetMl: 2.0, pxPerMl: 30, solid: null, metalIn: false },
         dish: { x: 690, y: 414, kind: kind === 'zn' ? 'mg' : 'caco3', label: kind === 'zn' ? 'Mảnh kẽm (Zn)' : 'Đinh sắt (Fe)' },
         forceps: { x: 830, y: 398, hx: 830, hy: 398, holding: null },
         fizzT: 0,
+        mgDone: false,
         run: { poured: false, dropped: false, done: false }
       });
       this.s.k8_b8_kl_tn1 = mkMetal('zn');
@@ -52,6 +53,7 @@ const LabK8Extra = {
         pipette: { x: 855, y: 265, hx: 855, hy: 265, fill: 0, sample: null, squeezing: false },
         selected: null,
         tested: { lemon: false, vinegar: false, soda: false, water: false, baking: false, soap: false },
+        mgDone: false,
         run: { done: false }
       };
     }
@@ -60,8 +62,8 @@ const LabK8Extra = {
         hcl: { x: 145, y: 360, hx: 145, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 145, capY: 278 },
         caoh: { x: 855, y: 360, hx: 855, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 855, capY: 278 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
-        genTube: { x: 375, y: 342, ml: 0, targetMl: 2.0, pxPerMl: 30, solid: null, hasCaCO3: false },
-        recTube: { x: 615, y: 342, ml: 0, targetMl: 2.0, pxPerMl: 30, cloudiness: 0, cloudColor: 'white' },
+        genTube: { x: 375, y: 338, ml: 0, targetMl: 2.0, pxPerMl: 30, solid: null, hasCaCO3: false },
+        recTube: { x: 615, y: 338, ml: 0, targetMl: 2.0, pxPerMl: 30, cloudiness: 0, cloudColor: 'white' },
         dish: { x: 255, y: 416, kind: 'caco3', label: 'Đá vôi CaCO₃' },
         forceps: { x: 745, y: 416, hx: 745, hy: 416, holding: null },
         cloud: 0,
@@ -70,10 +72,11 @@ const LabK8Extra = {
       this.s.k8_b11_tn2 = {
         h2so4: { x: 185, y: 360, hx: 185, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 185, capY: 278 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
-        tube: { x: 485, y: 342, ml: 0, targetMl: 2.0, pxPerMl: 30, solid: null, cuoIn: false },
+        tube: { x: 485, y: 338, ml: 0, targetMl: 2.0, pxPerMl: 30, solid: null, cuoIn: false },
         dish: { x: 690, y: 414, kind: 'cuo', label: 'Bột CuO đen' },
         spatula: { x: 830, y: 406, hx: 830, hy: 406, hasCuO: false },
         blue: 0,
+        mgDone: false,
         run: { cuoAdded: false, acidPoured: false, done: false }
       };
     }
@@ -81,7 +84,7 @@ const LabK8Extra = {
       this.s.k8_b12_tn1 = {
         b1: { x: 195, y: 360, hx: 195, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 195, capY: 278 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
-        tube: { x: 485, y: 342, ml: 0, targetMl: 2.0, pxPerMl: 30, hasFe: false },
+        tube: { x: 485, y: 338, ml: 0, targetMl: 2.0, pxPerMl: 30, hasFe: false },
         dish: { x: 690, y: 414, kind: 'mg', label: 'Đinh sắt (Fe)' },
         forceps: { x: 830, y: 398, hx: 830, hy: 398, holding: null },
         p: 0,
@@ -91,8 +94,9 @@ const LabK8Extra = {
         b1: { x: 205, y: 360, hx: 205, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 205, capY: 278 },
         b2: { x: 785, y: 360, hx: 785, hy: 360, angle: 0, pouring: false, capOpen: false, capX: 785, capY: 278 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
-        tube: { x: 495, y: 342, ml: 0, ml1: 0, ml2: 0, targetMl: 1.5, pxPerMl: 30, cloudiness: 0, cloudColor: 'white' },
+        tube: { x: 495, y: 338, ml: 0, ml1: 0, ml2: 0, targetMl: 1.5, pxPerMl: 30, cloudiness: 0, cloudColor: 'white' },
         p: 0,
+        mgDone: false,
         run: { b1Poured: false, b2Poured: false, done: false }
       });
       this.s.k8_b12_tn2 = mkTwoBottles();
@@ -237,11 +241,11 @@ const LabK8Extra = {
     if (lid === 'k8_b1_ph') {
       if (helpers.hitBox(p.x, p.y, d.probe.x, d.probe.y, 70 * pad, 120 * pad)) return { target: 'k8b1_probe', obj: d.probe };
     } else if (lid === 'k8_b4') {
-      if (!d.poured && helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 100 * pad, 120 * pad)) return { target: 'k8b4_b2', obj: d.b2 };
+      if (helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 100 * pad, 120 * pad)) return { target: 'k8b4_b2', obj: d.b2 };
     } else if (lid === 'k8_b8_kl') {
       if (helpers.hitBox(p.x, p.y, d.bottle.capX, d.bottle.capY, 48 * pad, 38 * pad)) { d.bottle.capOpen = !d.bottle.capOpen; LabAudio.playGlassClick(); return { consumed: true }; }
       if (helpers.hitBox(p.x, p.y, d.bottle.x, d.bottle.y, 84 * pad, 155 * pad)) return { target: `k8b8_${expId}_bottle`, obj: d.bottle };
-      if (!d.run.dropped && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 56 * pad)) return { target: `k8b8_${expId}_forceps`, obj: d.forceps };
+      if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 56 * pad)) return { target: `k8b8_${expId}_forceps`, obj: d.forceps };
     } else if (lid === 'k8_b10') {
       if (helpers.hitBox(p.x, p.y, d.pipette.x, d.pipette.y, 64 * pad, 160 * pad)) return { target: 'k8b10_pip', obj: d.pipette };
     } else if (lid === 'k8_b11' && expId === 'tn1') {
@@ -249,16 +253,16 @@ const LabK8Extra = {
       if (helpers.hitBox(p.x, p.y, d.hcl.capX, d.hcl.capY, 48 * pad, 38 * pad)) { d.hcl.capOpen = !d.hcl.capOpen; LabAudio.playGlassClick(); return { consumed: true }; }
       if (helpers.hitBox(p.x, p.y, d.caoh.x, d.caoh.y, 84 * pad, 155 * pad)) return { target: 'k8b11_caoh', obj: d.caoh };
       if (helpers.hitBox(p.x, p.y, d.hcl.x, d.hcl.y, 84 * pad, 155 * pad)) return { target: 'k8b11_hcl', obj: d.hcl };
-      if (!d.run.stoneAdded && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 56 * pad)) return { target: 'k8b11_forceps', obj: d.forceps };
+      if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 56 * pad)) return { target: 'k8b11_forceps', obj: d.forceps };
     } else if (lid === 'k8_b11' && expId === 'tn2') {
       if (helpers.hitBox(p.x, p.y, d.h2so4.capX, d.h2so4.capY, 48 * pad, 38 * pad)) { d.h2so4.capOpen = !d.h2so4.capOpen; LabAudio.playGlassClick(); return { consumed: true }; }
       if (helpers.hitBox(p.x, p.y, d.h2so4.x, d.h2so4.y, 84 * pad, 155 * pad)) return { target: 'k8b11_h2so4', obj: d.h2so4 };
-      if (!d.run.cuoAdded && helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 130 * pad, 56 * pad)) return { target: 'k8b11_spatula', obj: d.spatula };
+      if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 130 * pad, 56 * pad)) return { target: 'k8b11_spatula', obj: d.spatula };
     } else if (lid === 'k8_b12') {
       if (helpers.hitBox(p.x, p.y, d.b1.capX, d.b1.capY, 48 * pad, 38 * pad)) { d.b1.capOpen = !d.b1.capOpen; LabAudio.playGlassClick(); return { consumed: true }; }
       if (helpers.hitBox(p.x, p.y, d.b1.x, d.b1.y, 84 * pad, 155 * pad)) return { target: `k8b12_${expId}_b1`, obj: d.b1 };
       if (expId === 'tn1') {
-        if (!d.run.added && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 56 * pad)) return { target: 'k8b12_tn1_forceps', obj: d.forceps };
+        if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 56 * pad)) return { target: 'k8b12_tn1_forceps', obj: d.forceps };
       } else {
         if (helpers.hitBox(p.x, p.y, d.b2.capX, d.b2.capY, 48 * pad, 38 * pad)) { d.b2.capOpen = !d.b2.capOpen; LabAudio.playGlassClick(); return { consumed: true }; }
         if (helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 84 * pad, 155 * pad)) return { target: `k8b12_${expId}_b2`, obj: d.b2 };
@@ -277,7 +281,7 @@ const LabK8Extra = {
       const expId = target.includes('tn1') ? 'tn1' : 'tn2';
       const d = this.s[`k8_b8_kl_${expId}`];
       d.forceps.x = nx; d.forceps.y = ny;
-      if (!d.forceps.holding && !d.run.dropped && Math.hypot((nx - 50) - d.dish.x, ny - d.dish.y) < 58) {
+      if (!d.forceps.holding && (!d.run.dropped || d.run.done) && Math.hypot((nx - 50) - d.dish.x, ny - d.dish.y) < 58) {
         d.forceps.holding = expId === 'tn1' ? 'mg' : 'caco3';
         LabAudio.playMetalClink();
       }
@@ -287,19 +291,19 @@ const LabK8Extra = {
     else if (target === 'k8b11_hcl') { this.s.k8_b11_tn1.hcl.x = nx; this.s.k8_b11_tn1.hcl.y = ny; }
     else if (target === 'k8b11_forceps') {
       const d = this.s.k8_b11_tn1; d.forceps.x = nx; d.forceps.y = ny;
-      if (!d.forceps.holding && !d.run.stoneAdded && Math.hypot((nx - 50) - d.dish.x, ny - d.dish.y) < 58) {
+      if (!d.forceps.holding && (!d.run.stoneAdded || d.run.done) && Math.hypot((nx - 50) - d.dish.x, ny - d.dish.y) < 58) {
         d.forceps.holding = 'caco3'; LabAudio.playMetalClink();
       }
     } else if (target === 'k8b11_h2so4') { this.s.k8_b11_tn2.h2so4.x = nx; this.s.k8_b11_tn2.h2so4.y = ny; }
     else if (target === 'k8b11_spatula') {
       const d = this.s.k8_b11_tn2; d.spatula.x = nx; d.spatula.y = ny;
-      if (!d.spatula.hasCuO && !d.run.cuoAdded && Math.hypot((nx - 48) - d.dish.x, ny - d.dish.y) < 58) {
+      if (!d.spatula.hasCuO && (!d.run.cuoAdded || d.run.done) && Math.hypot((nx - 48) - d.dish.x, ny - d.dish.y) < 58) {
         d.spatula.hasCuO = true; LabAudio.playGlassClick();
       }
     } else if (target === 'k8b12_tn1_forceps') {
       const d = this.s.k8_b12_tn1; d.forceps.x = nx; d.forceps.y = ny;
-      if (!d.forceps.holding && !d.run.added && Math.hypot((nx - 50) - d.dish.x, ny - d.dish.y) < 58) {
-        d.forceps.holding = 'mg'; LabAudio.playMetalClink();
+      if (!d.forceps.holding && (!d.run.added || d.run.done) && Math.hypot((nx - 50) - d.dish.x, ny - d.dish.y) < 58) {
+        d.forceps.holding = 'fe'; LabAudio.playMetalClink();
       }
     } else if (target && target.startsWith('k8b12_')) {
       const parts = target.split('_'); // k8b12_tn2_b1
@@ -314,7 +318,7 @@ const LabK8Extra = {
       const expId = target.includes('tn1') ? 'tn1' : 'tn2';
       const d = this.s[`k8_b8_kl_${expId}`];
       if (d.forceps.holding && Math.hypot((d.forceps.x - 50) - d.tube.x, d.forceps.y - (d.tube.y - 102)) < 76) {
-        d.forceps.holding = null; d.run.dropped = true; d.tube.metalIn = true;
+        d.forceps.holding = null; d.run.dropped = true; d.tube.metalIn = true; d.fizzT = 0;
         d.tube.solid = { kind: expId === 'tn1' ? 'mg' : 'caco3', y: d.tube.y + 78, amount: 1.0 };
         LabAudio.playMetalClink();
       }
@@ -335,7 +339,7 @@ const LabK8Extra = {
     } else if (target === 'k8b12_tn1_forceps') {
       const d = this.s.k8_b12_tn1;
       if (d.forceps.holding && Math.hypot((d.forceps.x - 50) - d.tube.x, d.forceps.y - (d.tube.y - 102)) < 76) {
-        d.forceps.holding = null; d.run.added = true; d.tube.hasFe = true;
+        d.forceps.holding = null; d.run.added = true; d.tube.hasFe = true; d.p = 0;
         LabAudio.playMetalClink();
       }
     }
@@ -347,11 +351,11 @@ const LabK8Extra = {
     if (lid === 'k8_b1_ph') {
       if (helpers.hitBox(p.x, p.y, d.probe.x, d.probe.y, 68, 114)) return { text: 'Đầu dò máy đo pH (Kéo nhúng vào 4 cốc)', x: d.probe.x, y: d.probe.y - 56, grab: true };
     } else if (lid === 'k8_b4') {
-      if (!d.poured && helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 96, 114)) return { text: 'Cốc Na₂SO₄ (Kéo rót sang cốc BaCl₂)', x: d.b2.x, y: d.b2.y - 68, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 96, 114)) return { text: d.poured ? 'Cốc Na₂SO₄ rỗng (Kéo kiểm tra cân)' : 'Cốc Na₂SO₄ (Kéo rót sang cốc BaCl₂)', x: d.b2.x, y: d.b2.y - 68, grab: true };
     } else if (lid === 'k8_b8_kl') {
       if (helpers.hitBox(p.x, p.y, d.bottle.capX, d.bottle.capY, 44, 34)) return { text: d.bottle.capOpen ? 'Nắp lọ HCl (Chạm đậy)' : 'Nắp lọ HCl 1 M (Chạm mở)', x: d.bottle.capX, y: d.bottle.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.bottle.x, d.bottle.y, 80, 148)) return { text: 'Dung dịch HCl 1 M (Kéo để rót)', x: d.bottle.x, y: d.bottle.y - 90, grab: true };
-      if (!d.run.dropped && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 52)) return { text: expId === 'tn1' ? 'Panh kẹp gắp mảnh Zn' : 'Panh kẹp gắp đinh Fe', x: d.forceps.x, y: d.forceps.y - 36, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 52)) return { text: expId === 'tn1' ? 'Panh kẹp gắp mảnh Zn' : 'Panh kẹp gắp đinh Fe', x: d.forceps.x, y: d.forceps.y - 36, grab: true };
     } else if (lid === 'k8_b10') {
       if (helpers.hitBox(p.x, p.y, d.pipette.x, d.pipette.y, 60, 152)) return { text: 'Ống nhỏ giọt (Hút mẫu rồi nhỏ lên khay giấy pH)', x: d.pipette.x, y: d.pipette.y - 82, grab: true };
     } else if (lid === 'k8_b11' && expId === 'tn1') {
@@ -359,16 +363,16 @@ const LabK8Extra = {
       if (helpers.hitBox(p.x, p.y, d.hcl.capX, d.hcl.capY, 44, 34)) return { text: d.hcl.capOpen ? 'Nắp lọ HCl (Chạm đậy)' : 'Nắp lọ HCl 1 M (Chạm mở)', x: d.hcl.capX, y: d.hcl.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.caoh.x, d.caoh.y, 80, 148)) return { text: 'Nước vôi trong Ca(OH)₂', x: d.caoh.x, y: d.caoh.y - 90, grab: true };
       if (helpers.hitBox(p.x, p.y, d.hcl.x, d.hcl.y, 80, 148)) return { text: 'Dung dịch HCl 1 M', x: d.hcl.x, y: d.hcl.y - 90, grab: true };
-      if (!d.run.stoneAdded && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 52)) return { text: 'Panh kẹp gắp đá vôi CaCO₃', x: d.forceps.x, y: d.forceps.y - 36, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 52)) return { text: 'Panh kẹp gắp đá vôi CaCO₃', x: d.forceps.x, y: d.forceps.y - 36, grab: true };
     } else if (lid === 'k8_b11' && expId === 'tn2') {
       if (helpers.hitBox(p.x, p.y, d.h2so4.capX, d.h2so4.capY, 44, 34)) return { text: d.h2so4.capOpen ? 'Nắp lọ H₂SO₄ (Chạm đậy)' : 'Nắp lọ H₂SO₄ (Chạm mở)', x: d.h2so4.capX, y: d.h2so4.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.h2so4.x, d.h2so4.y, 80, 148)) return { text: 'Dung dịch H₂SO₄ loãng', x: d.h2so4.x, y: d.h2so4.y - 90, grab: true };
-      if (!d.run.cuoAdded && helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 124, 52)) return { text: 'Thìa lấy bột CuO đen', x: d.spatula.x, y: d.spatula.y - 34, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.spatula.x, d.spatula.y, 124, 52)) return { text: 'Thìa lấy bột CuO đen', x: d.spatula.x, y: d.spatula.y - 34, grab: true };
     } else if (lid === 'k8_b12') {
       if (helpers.hitBox(p.x, p.y, d.b1.capX, d.b1.capY, 44, 34)) return { text: d.b1.capOpen ? 'Nắp lọ 1 (Chạm đậy)' : 'Nắp lọ 1 (Chạm mở)', x: d.b1.capX, y: d.b1.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.b1.x, d.b1.y, 80, 148)) return { text: 'Kéo lọ hóa chất bên trái rót vào ống', x: d.b1.x, y: d.b1.y - 90, grab: true };
       if (expId === 'tn1') {
-        if (!d.run.added && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 52)) return { text: 'Panh gắp đinh sắt Fe', x: d.forceps.x, y: d.forceps.y - 36, grab: true };
+        if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 52)) return { text: 'Panh gắp đinh sắt Fe', x: d.forceps.x, y: d.forceps.y - 36, grab: true };
       } else {
         if (helpers.hitBox(p.x, p.y, d.b2.capX, d.b2.capY, 44, 34)) return { text: d.b2.capOpen ? 'Nắp lọ 2 (Chạm đậy)' : 'Nắp lọ 2 (Chạm mở)', x: d.b2.capX, y: d.b2.capY - 22, grab: true };
         if (helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 80, 148)) return { text: 'Kéo lọ hóa chất bên phải rót vào ống', x: d.b2.x, y: d.b2.y - 90, grab: true };
@@ -563,6 +567,28 @@ const LabK8Extra = {
       if (dragTarget !== `k8b8_${expId}_bottle` && !autoActive) { d.bottle.x = damp(d.bottle.x, d.bottle.hx, 5.5, dt); d.bottle.y = damp(d.bottle.y, d.bottle.hy, 5.5, dt); }
       if (dragTarget !== `k8b8_${expId}_forceps` && !autoActive) { d.forceps.x = damp(d.forceps.x, d.forceps.hx, 5.5, dt); d.forceps.y = damp(d.forceps.y, d.forceps.hy, 5.5, dt); }
       const overTube = Math.abs(d.bottle.x - d.tube.x) < 90 && d.bottle.y < d.tube.y - 72 && d.bottle.y > 70;
+      if (overTube && d.bottle.capOpen && !autoActive && helpers.minigameEnabled && dragTarget === `k8b8_${expId}_bottle` && !LabMinigame.active && !d.mgDone && d.tube.ml < 1.8) {
+        helpers.cancelDrag();
+        d.bottle.x = d.bottle.hx; d.bottle.y = d.bottle.hy; d.bottle.angle = 0; d.bottle.pouring = false;
+        LabMinigame.open({
+          mode: 'measure_closeup',
+          title: 'Đong 2,0 mL dung dịch HCl 1 M',
+          subtitle: 'Góc nhìn cận cảnh · Chạm đúng vùng xanh lá để rót 2,0 mL HCl',
+          actionLabel: 'RÓT HCl 1 M',
+          hitText: 'Chuẩn! Đã rót đủ 2,0 mL HCl 1 M.',
+          needed: 2,
+          speed: 0.88,
+          zoneWidth: 0.30,
+          onHit: () => {
+            d.tube.ml = Math.min(2.0, d.tube.ml + 1.0);
+            LabAudio.playDrop();
+            if (d.tube.ml >= 1.8 && !d.run.poured) { d.run.poured = true; }
+          },
+          onComplete: () => { d.mgDone = true; },
+          onDismiss: () => { d.mgDone = true; }
+        });
+        return;
+      }
       const pouring = helpers.updateBottlePour({
         bottle: d.bottle, targetX: d.tube.x, targetY: Math.max(d.tube.y - 88, d.tube.y + 84 - d.tube.ml * 30),
         overTarget: overTube, isDragging: dragTarget === `k8b8_${expId}_bottle`, isFull: d.tube.ml >= 2.4,
@@ -573,19 +599,19 @@ const LabK8Extra = {
         }
       });
       LabAudio.setPour(pouring);
-      if (d.run.poured && d.run.dropped) {
+      if (d.run.poured && d.run.dropped && d.fizzT < 1.4) {
         d.fizzT += dt;
         LabAudio.setFizz(true, expId === 'tn1');
         if (Math.random() < (expId === 'tn1' ? 0.72 : 0.42)) helpers.spawnParticle(d.tube.x + (Math.random() - 0.5) * 24, d.tube.y + 62, 'bubble');
         if (d.fizzT >= 1.3 && !d.run.done) {
-          d.run.done = true; LabAudio.setFizz(false);
+          d.run.done = true;
           helpers.unlock(`k8_b8_kl_${expId}`, expId === 'tn1' ? 'Zn + 2HCl → ZnCl₂ + H₂↑ (sủi bọt mạnh)!' : 'Fe + 2HCl → FeCl₂ + H₂↑ (dung dịch lục nhạt)!');
         }
       } else LabAudio.setFizz(false);
     } else if (lid === 'k8_b10') {
       const items = [
-        { id: 'lemon', x: 145, ph: 2 }, { id: 'vinegar', x: 275, ph: 3 }, { id: 'soda', x: 405, ph: 4 },
-        { id: 'water', x: 535, ph: 7 }, { id: 'baking', x: 665, ph: 9 }, { id: 'soap', x: 795, ph: 11 }
+        { id: 'lemon', name: 'Chanh', x: 145, ph: 2 }, { id: 'vinegar', name: 'Giấm', x: 275, ph: 3 }, { id: 'soda', name: 'Nước ngọt', x: 405, ph: 4 },
+        { id: 'water', name: 'Nước lọc', x: 535, ph: 7 }, { id: 'baking', name: 'Baking soda', x: 665, ph: 9 }, { id: 'soap', name: 'Rửa bát', x: 795, ph: 11 }
       ];
       const pip = d.pipette;
       pip.squeezing = false;
@@ -600,14 +626,39 @@ const LabK8Extra = {
       if (pip.fill > 0.2 && pip.sample && Math.abs(pip.x - 500) < 95 && Math.abs((pip.y + 65) - 265) < 55) {
         const it = items.find(x => x.id === pip.sample);
         if (it) {
+          if (!autoActive && helpers.minigameEnabled && dragTarget === 'k8b10_pip' && !LabMinigame.active && !d.mgDone) {
+            helpers.cancelDrag();
+            pip.x = pip.hx; pip.y = pip.hy;
+            LabMinigame.open({
+              mode: 'dropper_topdown',
+              title: `Nhỏ mẫu "${it.name}" lên giấy chỉ thị pH`,
+              subtitle: 'Góc nhìn cận cảnh · Chạm đúng vùng xanh lá để nhỏ chuẩn xác',
+              actionLabel: 'NHỎ MẪU THỬ',
+              hitText: `Đã xác định pH của ${it.name}!`,
+              needed: 1,
+              speed: 0.88,
+              zoneWidth: 0.32,
+              onHit: () => {
+                d.selected = it;
+                d.tested[it.id] = true;
+                pip.fill = 0; pip.sample = null;
+                LabAudio.playDrop();
+                if (Object.values(d.tested).filter(Boolean).length >= 4 && !d.run.done) {
+                  d.run.done = true;
+                  helpers.unlock('k8_b10_tn1', 'Thang pH: pH < 7 (acid) · pH = 7 (trung tính) · pH > 7 (base)!');
+                }
+              },
+              onComplete: () => { d.mgDone = true; },
+              onDismiss: () => { d.mgDone = true; }
+            });
+            return;
+          }
           d.selected = it;
-          if (!d.tested[it.id]) {
-            d.tested[it.id] = true; LabAudio.playDrop();
-            pip.fill = 0; pip.sample = null;
-            if (Object.values(d.tested).filter(Boolean).length >= 4 && !d.run.done) {
-              d.run.done = true;
-              helpers.unlock('k8_b10_tn1', 'Thang pH: pH < 7 (acid) · pH = 7 (trung tính) · pH > 7 (base)!');
-            }
+          d.tested[it.id] = true; LabAudio.playDrop();
+          pip.fill = 0; pip.sample = null;
+          if (Object.values(d.tested).filter(Boolean).length >= 4 && !d.run.done) {
+            d.run.done = true;
+            helpers.unlock('k8_b10_tn1', 'Thang pH: pH < 7 (acid) · pH = 7 (trung tính) · pH > 7 (base)!');
           }
         }
       }
@@ -657,6 +708,28 @@ const LabK8Extra = {
       if (dragTarget !== 'k8b11_h2so4' && !autoActive) { d.h2so4.x = damp(d.h2so4.x, d.h2so4.hx, 5.5, dt); d.h2so4.y = damp(d.h2so4.y, d.h2so4.hy, 5.5, dt); }
       if (dragTarget !== 'k8b11_spatula' && !autoActive) { d.spatula.x = damp(d.spatula.x, d.spatula.hx, 5.5, dt); d.spatula.y = damp(d.spatula.y, d.spatula.hy, 5.5, dt); }
       const overH2 = Math.abs(d.h2so4.x - d.tube.x) < 90 && d.h2so4.y < d.tube.y - 72 && d.h2so4.y > 70;
+      if (overH2 && d.h2so4.capOpen && !autoActive && helpers.minigameEnabled && dragTarget === 'k8b11_h2so4' && !LabMinigame.active && !d.mgDone && d.tube.ml < 1.6) {
+        helpers.cancelDrag();
+        d.h2so4.x = d.h2so4.hx; d.h2so4.y = d.h2so4.hy; d.h2so4.angle = 0; d.h2so4.pouring = false;
+        LabMinigame.open({
+          mode: 'measure_closeup',
+          title: 'Đong 2,0 mL dung dịch H₂SO₄ loãng',
+          subtitle: 'Góc nhìn cận cảnh · Chạm đúng vùng xanh lá để rót đủ 2,0 mL',
+          actionLabel: 'RÓT H₂SO₄',
+          hitText: 'Đã rót đủ 2,0 mL H₂SO₄ loãng!',
+          needed: 2,
+          speed: 0.88,
+          zoneWidth: 0.30,
+          onHit: () => {
+            d.tube.ml = Math.min(2.0, d.tube.ml + 1.0);
+            LabAudio.playDrop();
+            if (d.tube.ml >= 1.6) d.run.acidPoured = true;
+          },
+          onComplete: () => { d.mgDone = true; },
+          onDismiss: () => { d.mgDone = true; }
+        });
+        return;
+      }
       const pH2 = helpers.updateBottlePour({
         bottle: d.h2so4, targetX: d.tube.x, targetY: Math.max(d.tube.y - 88, d.tube.y + 84 - d.tube.ml * 30),
         overTarget: overH2, isDragging: dragTarget === 'k8b11_h2so4', isFull: d.tube.ml >= 2.2,
@@ -709,6 +782,31 @@ const LabK8Extra = {
         syncCap(d.b2, -52);
         if (dragTarget !== `k8b12_${expId}_b2` && !autoActive) { d.b2.x = damp(d.b2.x, d.b2.hx, 5.5, dt); d.b2.y = damp(d.b2.y, d.b2.hy, 5.5, dt); }
         const over2 = Math.abs(d.b2.x - d.tube.x) < 90 && d.b2.y < d.tube.y - 72 && d.b2.y > 70;
+        if (over2 && d.b2.capOpen && !autoActive && helpers.minigameEnabled && dragTarget === `k8b12_${expId}_b2` && !LabMinigame.active && !d.mgDone && d.tube.ml2 < 1.2) {
+          helpers.cancelDrag();
+          d.b2.x = d.b2.hx; d.b2.y = d.b2.hy; d.b2.angle = 0; d.b2.pouring = false;
+          LabMinigame.open({
+            mode: 'tube_topdown',
+            title: expId === 'tn4' ? 'Nhỏ NaOH vào dung dịch CuSO₄' : 'Nhỏ dung dịch tạo kết tủa BaSO₄↓',
+            subtitle: 'Nhìn từ miệng ống nghiệm · Chạm vùng xanh lá để nhỏ chuẩn xác',
+            actionLabel: 'NHỎ DUNG DỊCH',
+            hitText: 'Xuất hiện kết tủa rõ nét!',
+            needed: 2,
+            speed: 0.90,
+            zoneWidth: 0.30,
+            getCloudiness: () => expId === 'tn4' ? 0 : d.p,
+            getColor: () => expId === 'tn4' ? 'rgba(14,165,233,0.85)' : 'rgba(226,232,240,0.82)',
+            onHit: () => {
+              d.tube.ml2 = Math.min(1.5, d.tube.ml2 + 0.75);
+              d.tube.ml = d.tube.ml1 + d.tube.ml2;
+              LabAudio.playDrop();
+              if (d.tube.ml2 >= 1.2) d.run.b2Poured = true;
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
+          });
+          return;
+        }
         p2 = helpers.updateBottlePour({
           bottle: d.b2, targetX: d.tube.x, targetY: Math.max(d.tube.y - 88, d.tube.y + 84 - d.tube.ml * 30),
           overTarget: over2, isDragging: dragTarget === `k8b12_${expId}_b2`, isFull: d.tube.ml2 >= 1.5,
@@ -754,14 +852,18 @@ const LabK8Extra = {
       if (dragTarget === 'k8b1_probe') drawActiveHalo(ctx, d.probe.x, d.probe.y, 44);
       drawPhMeter(ctx, { x: 495, y: 155, probeX: d.probe.x, probeY: d.probe.y, ph: d.ph, readingLabel: d.cur ? items.find(x => x.id === d.cur)?.l : 'Kéo đầu dò vào từng cốc' }, isDark);
     } else if (lid === 'k8_b4') {
-      drawDigitalScale(ctx, { x: 500, y: 378, grams: 185.0, tared: true, label: d.poured ? 'm₁ = m₂ = 185,0 g (Bảo toàn!)' : 'Cân điện tử (m₁ = 185,0 g)' }, isDark);
-      drawGlassBeaker(ctx, { x: d.b1.x, y: d.b1.y, w: 94, h: 112, ml: d.b1.ml, maxMl: 200, liquidColor: d.poured ? `rgba(248,250,252,${0.55 + d.mixProg * 0.35})` : 'rgba(186,230,253,0.65)', liquidDeep: d.poured ? 'rgba(226,232,240,0.82)' : 'rgba(125,211,252,0.48)', label: d.poured ? 'BaSO₄↓ + NaCl' : 'BaCl₂' }, isDark);
-      if (!d.poured) {
-        if (d.b2.pouring) drawPouringStream(ctx, d.b2.x - 36, d.b2.y - 40, d.b1.x, d.b1.y - 24, 'rgba(226,232,240,0.78)', 4, nowMs);
-        if (dragTarget === 'k8b4_b2') drawActiveHalo(ctx, d.b2.x, d.b2.y, 54);
-        drawGlassBeaker(ctx, { x: d.b2.x, y: d.b2.y, w: 94, h: 112, ml: d.b2.ml, maxMl: 200, angle: d.b2.angle, liquidColor: 'rgba(226,232,240,0.68)', liquidDeep: 'rgba(203,213,225,0.52)', label: 'Na₂SO₄' }, isDark);
+      const b2OnScale = Math.abs(d.b2.x - d.b2.hx) < 60 && Math.abs(d.b2.y - d.b2.hy) < 40;
+      const grams = b2OnScale ? 185.0 : (d.poured ? 140.0 : 92.5);
+      drawDigitalScale(ctx, { x: 500, y: 378, grams, tared: true, label: d.poured ? (b2OnScale ? 'm₁ = m₂ = 185,0 g (Bảo toàn!)' : 'Đang nhấc cốc Na₂SO₄ rỗng') : 'Cân điện tử (m₁ = 185,0 g)' }, isDark);
+      drawGlassBeaker(ctx, { x: d.b1.x, y: d.b1.y, w: 94, h: 112, ml: d.b1.ml, maxMl: 200, liquidColor: d.poured ? `rgba(248,250,252,${0.55 + d.mixProg * 0.35})` : 'rgba(186,230,253,0.65)', liquidDeep: d.poured ? 'rgba(226,232,240,0.82)' : 'rgba(125,211,252,0.48)' }, isDark);
+      drawReadoutPill(ctx, d.b1.x, 222, d.poured ? 'BaSO₄↓ + NaCl' : 'Cốc BaCl₂', d.poured ? 'success' : 'normal', isDark, 106);
+      if (d.b2.pouring) drawPouringStream(ctx, d.b2.x - 36, d.b2.y - 40, d.b1.x, d.b1.y - 24, 'rgba(226,232,240,0.78)', 4, nowMs);
+      if (dragTarget === 'k8b4_b2') drawActiveHalo(ctx, d.b2.x, d.b2.y, 54);
+      drawGlassBeaker(ctx, { x: d.b2.x, y: d.b2.y, w: 94, h: 112, ml: d.b2.ml, maxMl: 200, angle: d.b2.angle, liquidColor: 'rgba(226,232,240,0.68)', liquidDeep: 'rgba(203,213,225,0.52)' }, isDark);
+      if (Math.abs(d.b2.x - d.b1.x) > 95 || Math.abs(d.b2.y - 300) > 45) {
+        drawReadoutPill(ctx, d.b2.x, d.b2.y - 78, d.poured ? 'Cốc rỗng' : 'Cốc Na₂SO₄', 'normal', isDark, 96);
       }
-      drawReadoutPill(ctx, 500, 464, d.run.done ? 'Khối lượng trước & sau phản ứng không đổi (185,0 g)!' : 'Kéo cốc Na₂SO₄ rót vào cốc BaCl₂ trên đĩa cân', d.run.done ? 'success' : 'normal', isDark, 300);
+      drawReadoutPill(ctx, 500, 462, d.run.done ? 'Khối lượng trước & sau phản ứng không đổi (185,0 g)!' : 'Kéo cốc Na₂SO₄ rót vào cốc BaCl₂ trên đĩa cân', d.run.done ? 'success' : 'normal', isDark, 300);
     } else if (lid === 'k8_b8_kl') {
       const col = expId === 'tn1' ? 'rgba(186,230,253,0.55)' : (d.fizzT > 0.6 ? 'rgba(134,239,172,0.58)' : 'rgba(186,230,253,0.55)');
       d.tube.liquidTop = col; d.tube.liquidBot = col;
@@ -791,7 +893,7 @@ const LabK8Extra = {
       ctx.fillStyle = stripCol;
       roundRect(ctx, 425, 237, 150, 18, 3, true, false);
       ctx.restore();
-      drawReadoutPill(ctx, 500, 200, d.selected ? `${d.selected.id}: pH = ${d.selected.ph} (${d.selected.ph < 7 ? 'Acid' : (d.selected.ph === 7 ? 'Trung tính' : 'Base')})` : 'Khay giấy chỉ thị pH (Nhỏ mẫu vào đây)', d.run.done ? 'success' : 'normal', isDark, 290);
+      drawReadoutPill(ctx, 500, 200, d.selected ? `${d.selected.name}: pH = ${d.selected.ph} (${d.selected.ph < 7 ? 'Acid' : (d.selected.ph === 7 ? 'Trung tính' : 'Base')})` : 'Khay giấy chỉ thị pH (Nhỏ mẫu vào đây)', d.run.done ? 'success' : 'normal', isDark, 290);
 
       const items = [
         { id: 'lemon', l: 'Chanh', x: 145, c: 'rgba(250,204,21,0.65)' },
@@ -861,7 +963,7 @@ const LabK8Extra = {
       drawBottlePourEffects(ctx, d.b1, nowMs);
       const b1Meta = (expId === 'tn1' || expId === 'tn4')
         ? { labelMain: 'MUỐI ĐỒNG', formula: 'CuSO₄', subNote: 'Xanh lam', accent: '#0369a1', liquidColor: 'rgba(14,165,233,0.72)' }
-        : { labelMain: 'BARIUM CLORUA', formula: 'BaCl₂', subNote: 'Không màu', accent: '#0369a1' };
+        : { labelMain: 'Barium chloride', formula: 'BaCl₂', subNote: 'Không màu', accent: '#0369a1' };
       if (dragTarget === `k8b12_${expId}_b1`) drawActiveHalo(ctx, d.b1.x, d.b1.y, 50);
       drawReagentBottle(ctx, d.b1, b1Meta, isDark);
 
@@ -869,12 +971,18 @@ const LabK8Extra = {
         drawSolidDish(ctx, d.dish, isDark);
         if (dragTarget === 'k8b12_tn1_forceps') drawActiveHalo(ctx, d.forceps.x, d.forceps.y, 46);
         drawStainlessForceps(ctx, d.forceps.x, d.forceps.y, d.forceps.holding);
+        if (d.forceps.holding === 'fe') {
+          ctx.save();
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(d.forceps.x - 62, d.forceps.y - 2); ctx.lineTo(d.forceps.x - 45, d.forceps.y + 3); ctx.stroke();
+          ctx.restore();
+        }
       } else {
         drawBottlePourEffects(ctx, d.b2, nowMs);
         const b2Meta = expId === 'tn2'
           ? { labelMain: 'ACID H₂SO₄', formula: 'H₂SO₄ loãng', subNote: '100 mL', accent: '#e11d48', capColor1: '#9f1239', capColor2: '#fb7185', capColor3: '#4c0519' }
           : (expId === 'tn3'
-            ? { labelMain: 'NATRI SUNFAT', formula: 'Na₂SO₄', subNote: '100 mL', accent: '#059669', capColor1: '#047857', capColor2: '#34d399', capColor3: '#064e3b' }
+            ? { labelMain: 'Sodium sulfate', formula: 'Na₂SO₄', subNote: '100 mL', accent: '#059669', capColor1: '#047857', capColor2: '#34d399', capColor3: '#064e3b' }
             : { labelMain: 'BASE NaOH', formula: 'NaOH', subNote: '100 mL', accent: '#0ea5e9' });
         if (dragTarget === `k8b12_${expId}_b2`) drawActiveHalo(ctx, d.b2.x, d.b2.y, 50);
         drawReagentBottle(ctx, d.b2, b2Meta, isDark);

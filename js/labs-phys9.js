@@ -34,6 +34,7 @@ const LabVL9B11 = {
         switchOn: false,
         stepIdx: 0, // 0..4 => U = 0, 3, 6, 9, 12 V (R = 6 Ω => I = 0.0, 0.5, 1.0, 1.5, 2.0 A)
         recorded: [false, false, false, false, false],
+        mgDone: false,
         run: { allRecorded: false }
       };
     }
@@ -94,7 +95,7 @@ const LabVL9B11 = {
       return { consumed: true };
     }
     if (helpers.hitBox(p.x, p.y, 305, 205, 260 * pad, 75 * pad)) {
-      return { target: 'vl9_ohm_slider', obj: { x: p.x, y: p.y } };
+      return { target: 'vl9_ohm_slider', obj: { x: 195 + d.stepIdx * 55, y: 205 } };
     }
     return null;
   },
@@ -159,6 +160,23 @@ const LabVL9B11 = {
       }
     } else {
       if (d.switchOn) d.recorded[d.stepIdx] = true;
+      const count = d.recorded.filter(Boolean).length;
+      if (count >= 3 && !autoActive && helpers.minigameEnabled && !LabMinigame.active && !d.mgDone) {
+        d.mgDone = true;
+        helpers.cancelDrag();
+        LabMinigame.open({
+          mode: 'circuit_closeup',
+          title: 'Đọc Vôn kế & Ampe kế theo Định luật Ohm',
+          subtitle: 'Chạm nút khi vạch trượt vào vùng xanh để chốt tỉ số U / I = R = 6 Ω',
+          actionLabel: 'GHI BẢNG ĐO',
+          hitText: 'Chính xác! U / I = 6 Ω không đổi!',
+          needed: 1,
+          speed: 0.88,
+          zoneWidth: 0.30,
+          onDismiss: () => { d.mgDone = true; },
+          onComplete: () => { d.mgDone = true; }
+        });
+      }
       if (d.recorded.every(Boolean) && !d.run.allRecorded) {
         d.run.allRecorded = true;
         helpers.unlock('vl9_b11_ohm', 'Định luật Ohm: I = U / R (U tăng bao nhiêu lần thì I tăng bấy nhiêu lần)!');

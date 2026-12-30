@@ -163,7 +163,7 @@ const LabBai18 = {
     const d = this.s[expId];
     d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
     if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - 4 - d.lamp.x, (d.lighter.y - 52) - (d.lamp.y - 42)) < 56) {
-      d.lamp.on = true; d.run.lampLit = true; d.lighter.on = false; LabAudio.playIgnite();
+      d.lamp.on = true; d.run.lampLit = true; LabAudio.playIgnite();
     }
     if (dragTarget !== `b18_${expId}_lighter` && !autoActive) {
       d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
@@ -240,7 +240,9 @@ const LabBai18 = {
     const d = this.s[expId], jar = d.jar;
     if (dragTarget === `b18_${expId}_lighter`) drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 42);
     drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.96, 0, 0, nowMs);
-    drawReadoutPill(ctx, d.lighter.x, 464, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 84);
+    if (Math.abs(d.lighter.x - d.lamp.x) > 105 && Math.abs(d.lighter.x - jar.x) > 140) {
+      drawReadoutPill(ctx, d.lighter.x, 464, d.lighter.on ? 'Bật lửa cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 84);
+    }
     drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
 
     // Draw Cl2 Gas Jar
@@ -361,28 +363,29 @@ const LabBai19 = {
   init(expId) {
     if (!expId || expId === 'tn1') {
       this.s.tn1 = {
-        basin: { x: 290, y: 396, hasNa: false, reactT: 0 },
-        t1: { x: 560, y: 355, hasFe: false },
-        t2: { x: 720, y: 355, hasCu: false },
-        na: { x: 290, y: 215, hx: 290, hy: 215, dropped: false },
-        fe: { x: 560, y: 215, hx: 560, hy: 215, dropped: false },
-        cu: { x: 720, y: 215, hx: 720, hy: 215, dropped: false },
+        basin: { x: 290, y: 360, hasNa: false, reactT: 0 },
+        t1: { x: 560, y: 332, hasFe: false },
+        t2: { x: 720, y: 332, hasCu: false },
+        na: { x: 290, y: 195, hx: 290, hy: 195, dropped: false },
+        fe: { x: 560, y: 195, hx: 560, hy: 195, dropped: false },
+        cu: { x: 720, y: 195, hx: 720, hy: 195, dropped: false },
+        mgDone: false,
         run: { naDone: false, feDone: false, cuDone: false, unlocked: false }
       };
     }
     if (!expId || expId === 'tn2') {
       this.s.tn2 = {
-        t1: { x: 380, y: 355, hasFe: false, fizzT: 0 },
-        t2: { x: 630, y: 355, hasCu: false },
-        fe: { x: 380, y: 205, hx: 380, hy: 205, dropped: false },
-        cu: { x: 630, y: 205, hx: 630, hy: 205, dropped: false },
+        t1: { x: 380, y: 332, hasFe: false, fizzT: 0 },
+        t2: { x: 630, y: 332, hasCu: false },
+        fe: { x: 380, y: 190, hx: 380, hy: 190, dropped: false },
+        cu: { x: 630, y: 190, hx: 630, hy: 190, dropped: false },
         run: { feDone: false, cuDone: false, unlocked: false }
       };
     }
     if (!expId || expId === 'tn3') {
       this.s.tn3 = {
-        tube: { x: 540, y: 355, hasCu: false, reactT: 0 },
-        cuWire: { x: 300, y: 310, hx: 300, hy: 310, inTube: false },
+        tube: { x: 540, y: 332, hasCu: false, reactT: 0 },
+        cuWire: { x: 300, y: 295, hx: 300, hy: 295, inTube: false },
         run: { dipped: false, silverDone: false }
       };
     }
@@ -434,7 +437,7 @@ const LabBai19 = {
     const d = this.s.tn3;
     if (!d.cuWire.inTube) return { text: 'Kéo dây đồng lò xo nhúng vào ống nghiệm chứa dung dịch AgNO₃ 2%.', from: { x: d.cuWire.x, y: d.cuWire.y }, to: { x: d.tube.x, y: d.tube.y - 25 } };
     if (!d.run.silverDone) return { text: 'Quan sát lớp kim loại bạc (Ag) bám trên dây đồng và dung dịch dần chuyển xanh lam...', from: null, to: null };
-    return { text: 'Hoàn thành! Cu đẩy được Ag ra khỏi dung dịch muối AgNO₃ → Cu > Ag. Dãy hoạt động: Na, Fe, H, Cu, Ag.', from: null, to: null };
+    return { text: 'Hoàn thành! Cu đẩy được Ag khỏi AgNO₃ → Cu > Ag (Na, Fe, H, Cu, Ag).', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -442,12 +445,24 @@ const LabBai19 = {
     if (expId === 'tn1') {
       if (!d.na.dropped && helpers.hitBox(p.x, p.y, d.na.x, d.na.y, 70 * pad, 60 * pad)) return { target: 'b19_na', obj: d.na };
       if (!d.fe.dropped && helpers.hitBox(p.x, p.y, d.fe.x, d.fe.y, 70 * pad, 70 * pad)) return { target: 'b19_fe1', obj: d.fe };
+      if (d.fe.dropped && helpers.hitBox(p.x, p.y, d.t1.x, d.t1.y, 64 * pad, 160 * pad)) {
+        d.fe.dropped = false; d.t1.hasFe = false; d.fe.x = d.t1.x; d.fe.y = d.t1.y;
+        return { target: 'b19_fe1', obj: d.fe };
+      }
       if (!d.cu.dropped && helpers.hitBox(p.x, p.y, d.cu.x, d.cu.y, 70 * pad, 70 * pad)) return { target: 'b19_cu1', obj: d.cu };
+      if (d.cu.dropped && helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 64 * pad, 160 * pad)) {
+        d.cu.dropped = false; d.t2.hasCu = false; d.cu.x = d.t2.x; d.cu.y = d.t2.y;
+        return { target: 'b19_cu1', obj: d.cu };
+      }
     } else if (expId === 'tn2') {
       if (!d.fe.dropped && helpers.hitBox(p.x, p.y, d.fe.x, d.fe.y, 75 * pad, 75 * pad)) return { target: 'b19_fe2', obj: d.fe };
       if (!d.cu.dropped && helpers.hitBox(p.x, p.y, d.cu.x, d.cu.y, 75 * pad, 75 * pad)) return { target: 'b19_cu2', obj: d.cu };
+      if (d.cu.dropped && helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 64 * pad, 160 * pad)) {
+        d.cu.dropped = false; d.t2.hasCu = false; d.cu.x = d.t2.x; d.cu.y = d.t2.y;
+        return { target: 'b19_cu2', obj: d.cu };
+      }
     } else if (expId === 'tn3') {
-      if (!d.cuWire.inTube && helpers.hitBox(p.x, p.y, d.cuWire.x, d.cuWire.y, 95 * pad, 125 * pad)) return { target: 'b19_cu3', obj: d.cuWire };
+      if (helpers.hitBox(p.x, p.y, d.cuWire.x, d.cuWire.y, 95 * pad, 125 * pad)) return { target: 'b19_cu3', obj: d.cuWire };
     }
     return null;
   },
@@ -458,7 +473,11 @@ const LabBai19 = {
     else if (target === 'b19_cu1') { this.s.tn1.cu.x = nx; this.s.tn1.cu.y = ny; }
     else if (target === 'b19_fe2') { this.s.tn2.fe.x = nx; this.s.tn2.fe.y = ny; }
     else if (target === 'b19_cu2') { this.s.tn2.cu.x = nx; this.s.tn2.cu.y = ny; }
-    else if (target === 'b19_cu3') { this.s.tn3.cuWire.x = nx; this.s.tn3.cuWire.y = ny; }
+    else if (target === 'b19_cu3') {
+      const d = this.s.tn3;
+      d.cuWire.x = nx; d.cuWire.y = ny;
+      if (Math.hypot(nx - d.tube.x, ny - d.tube.y) > 90) d.cuWire.inTube = false;
+    }
   },
 
   onPointerUp() {},
@@ -473,7 +492,7 @@ const LabBai19 = {
       if (!d.fe.dropped && helpers.hitBox(p.x, p.y, d.fe.x, d.fe.y, 68, 68)) return { text: 'Đinh sắt (Fe) — Kéo thả vào ống HCl (1)', x: d.fe.x, y: d.fe.y - 46, grab: true };
       if (!d.cu.dropped && helpers.hitBox(p.x, p.y, d.cu.x, d.cu.y, 68, 68)) return { text: 'Dây đồng (Cu) — Kéo thả vào ống HCl (2)', x: d.cu.x, y: d.cu.y - 46, grab: true };
     } else if (expId === 'tn3') {
-      if (!d.cuWire.inTube && helpers.hitBox(p.x, p.y, d.cuWire.x, d.cuWire.y, 88, 118)) return { text: 'Dây đồng lò xo — Kéo nhúng vào ống AgNO₃ 2%', x: d.cuWire.x, y: d.cuWire.y - 72, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.cuWire.x, d.cuWire.y, 88, 118)) return { text: d.cuWire.inTube ? 'Dây đồng (Kéo nhấc khỏi ống)' : 'Dây đồng lò xo — Kéo nhúng vào ống AgNO₃ 2%', x: d.cuWire.x, y: d.cuWire.y - 72, grab: true };
     }
     return null;
   },
@@ -499,13 +518,35 @@ const LabBai19 = {
     const d = this.s[expId];
     if (expId === 'tn1') {
       if (!d.na.dropped && Math.abs(d.na.x - d.basin.x) < 88 && Math.abs(d.na.y - d.basin.y) < 70) {
+        if (!autoActive && helpers.minigameEnabled && dragTarget === 'b19_na' && !LabMinigame.active && !d.mgDone) {
+          helpers.cancelDrag();
+          d.na.x = d.na.hx; d.na.y = d.na.hy;
+          LabMinigame.open({
+            mode: 'dish_solid_topdown',
+            solidKind: 'na',
+            title: 'Thả mẩu Sodium (Na) vào chậu nước',
+            subtitle: 'Góc nhìn cận cảnh · Canh đúng vùng xanh lá để kẹp & thả mẩu Na an toàn',
+            actionLabel: 'THẢ MẨU Na',
+            hitText: 'Na chạy tròn trên mặt nước, sủi bọt khí H₂ mạnh!',
+            needed: 1,
+            speed: 0.88,
+            zoneWidth: 0.32,
+            onHit: () => {
+              d.na.dropped = true; d.basin.hasNa = true; LabAudio.playDrop();
+              helpers.showToast('Na chạy tròn trên mặt nước, sủi bọt khí H₂ mạnh!', 'info');
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
+          });
+          return;
+        }
         d.na.dropped = true; d.basin.hasNa = true; LabAudio.playDrop();
         helpers.showToast('Na chạy tròn trên mặt nước, sủi bọt khí H₂ mạnh!', 'info');
       }
-      if (!d.fe.dropped && Math.abs(d.fe.x - d.t1.x) < 46 && Math.abs(d.fe.y - (d.t1.y - 40)) < 75) {
+      if (!d.fe.dropped && dragTarget !== 'b19_fe1' && Math.abs(d.fe.x - d.t1.x) < 46 && Math.abs(d.fe.y - (d.t1.y - 40)) < 75) {
         d.fe.dropped = true; d.t1.hasFe = true; d.run.feDone = true; LabAudio.playDrop();
       }
-      if (!d.cu.dropped && Math.abs(d.cu.x - d.t2.x) < 46 && Math.abs(d.cu.y - (d.t2.y - 40)) < 75) {
+      if (!d.cu.dropped && dragTarget !== 'b19_cu1' && Math.abs(d.cu.x - d.t2.x) < 46 && Math.abs(d.cu.y - (d.t2.y - 40)) < 75) {
         d.cu.dropped = true; d.t2.hasCu = true; d.run.cuDone = true; LabAudio.playDrop();
       }
       if (d.basin.hasNa && d.basin.reactT < 1) {
@@ -565,7 +606,7 @@ const LabBai19 = {
       if (!d.cu.dropped && dragTarget !== 'b19_cu2' && !autoActive) { d.cu.x = damp(d.cu.x, d.cu.hx, 6, dt); d.cu.y = damp(d.cu.y, d.cu.hy, 6, dt); }
     } else {
       const w = d.cuWire, tb = d.tube;
-      if (!w.inTube && Math.abs(w.x - tb.x) < 52 && Math.abs(w.y - (tb.y - 20)) < 85) {
+      if (!w.inTube && dragTarget !== 'b19_cu3' && Math.abs(w.x - tb.x) < 52 && Math.abs(w.y - (tb.y - 20)) < 85) {
         w.inTube = true; w.x = tb.x; w.y = tb.y + 10; tb.hasCu = true; d.run.dipped = true;
         LabAudio.playDrop();
         helpers.showToast('Đã nhúng dây đồng vào dung dịch AgNO₃ 2%. Hãy quan sát!', 'info');
@@ -595,11 +636,11 @@ const LabBai19 = {
       roundRect(ctx, -26, -86, 52, 180, [4, 4, 26, 26], false, true);
       ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
       ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
-      ctx.fillText(label, 0, 118);
+      ctx.fillText(label, 0, 114);
       if (sub) {
-        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+        ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
         ctx.font = `600 11.5px ${FONT}`;
-        ctx.fillText(sub, 0, 136);
+        ctx.fillText(sub, 0, 132);
       }
       ctx.restore();
     };
@@ -620,7 +661,7 @@ const LabBai19 = {
       }
       ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
       ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
-      ctx.fillText('Chậu nước (H₂O)', 0, 92);
+      ctx.fillText('Chậu nước (H₂O)', 0, 90);
       ctx.restore();
 
       drawSimpleTube(d.t1.x, d.t1.y, 'rgba(56, 189, 248, 0.24)', 'Ống (1) — Nước', d.t1.hasFe ? 'Không phản ứng' : '');
@@ -639,10 +680,8 @@ const LabBai19 = {
         ctx.restore();
       }
 
-      // Amber sodium storage jar + solid dishes + forceps on bench (Bài 19 TN1)
-      drawAmberSodiumJar(ctx, { x: 145, y: 378, lidOpen: true, lidX: 145, lidY: 438, flare: 0 });
-      drawSolidDish(ctx, { x: 560, y: 242, kind: 'mg', label: 'Đĩa Fe' }, isDark);
-      drawSolidDish(ctx, { x: 720, y: 242, kind: 'cuo', label: 'Đĩa Cu' }, isDark);
+      // Amber sodium storage jar + forceps on bench (Bài 19 TN1)
+      drawAmberSodiumJar(ctx, { x: 135, y: 372, lidOpen: true, lidX: 135, lidY: 432, flare: 0 });
       drawStainlessForceps(ctx, 845, 385, null);
 
       // Draggable pieces
@@ -745,9 +784,10 @@ const LabBai30 = {
     if (!expId || expId === 'tn1') {
       this.s.tn1 = {
         starch: { x: 245, y: 365, hx: 245, hy: 365, angle: 0, pouring: false, capOpen: false, capX: 245, capY: 283 },
-        tube: { x: 515, y: 360, ml: 0, targetMl: 5.0, pxPerMl: 15, iodineDrops: 0, dropCooldown: 0, bluePurple: 0 },
+        tube: { x: 515, y: 342, ml: 0, targetMl: 5.0, pxPerMl: 15, iodineDrops: 0, dropCooldown: 0, bluePurple: 0 },
         dropper: { x: 760, y: 345, hx: 760, hy: 345 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
+        mgDone: false,
         run: { poured: false, iodineAdded: false }
       };
     }
@@ -756,11 +796,12 @@ const LabBai30 = {
         lighter: { x: 120, y: 412, hx: 120, hy: 412, on: false, spark: 0 },
         lamp: { x: 255, y: 412, hx: 255, hy: 412, on: false },
         beaker: { x: 255, y: 292, temp: 25, boiling: false },
-        t1: { x: 525, y: 360, hx: 525, hy: 360, hclMl: 0, hasHCl: false, inBath: false, boilT: 0, hydrolyzed: false, iodine: false, bluePurple: 0 },
-        t2: { x: 645, y: 360, hx: 645, hy: 360, inBath: false, boilT: 0, iodine: false, bluePurple: 0 },
+        t1: { x: 525, y: 342, hx: 525, hy: 342, hclMl: 0, hasHCl: false, inBath: false, boilT: 0, hydrolyzed: false, iodine: false, bluePurple: 0 },
+        t2: { x: 645, y: 342, hx: 645, hy: 342, inBath: false, boilT: 0, iodine: false, bluePurple: 0 },
         hcl: { x: 785, y: 368, hx: 785, hy: 368, angle: 0, pouring: false, capOpen: false, capX: 785, capY: 286 },
         dropper: { x: 880, y: 345, hx: 880, hy: 345 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
+        mgDone: false,
         run: { hclAdded: false, boiled: false, tested: false }
       };
     }
@@ -806,8 +847,8 @@ const LabBai30 = {
     if (!d.run.boiled) return { text: 'Đang đun cách thủy 2 ống nghiệm trong nước sôi...', from: null, to: null };
     if (!d.t1.iodine) return { text: 'Kéo ống nhỏ giọt iodine nhỏ vào ống nghiệm (1) sau khi để nguội.', from: { x: d.dropper.x, y: d.dropper.y }, to: { x: d.t1.x, y: d.t1.y - 95 } };
     if (!d.t2.iodine) return { text: 'Kéo ống nhỏ giọt iodine nhỏ vào ống nghiệm (2) để so sánh.', from: { x: d.dropper.x, y: d.dropper.y }, to: { x: d.t2.x, y: d.t2.y - 95 } };
-    if (!d.t1.hydrolyzed) return { text: 'Ống (1) chưa thêm HCl trước khi đun nên vẫn hóa xanh tím — hãy bấm "Làm lại" và thêm HCl trước khi đun!', from: null, to: null };
-    return { text: 'Hoàn thành! Ống (1) có HCl đã thủy phân hết tinh bột nên không đổi màu; ống (2) hóa xanh tím.', from: null, to: null };
+    if (!d.t1.hydrolyzed) return { text: 'Ống (1) chưa thêm HCl trước khi đun! Bấm "Làm lại" để thêm HCl trước.', from: null, to: null };
+    return { text: 'Hoàn thành! Ống (1) có HCl thủy phân tinh bột nên không đổi màu.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -833,8 +874,8 @@ const LabBai30 = {
     }
     if (helpers.hitBox(p.x, p.y, d.hcl.x, d.hcl.y, 80 * pad, 150 * pad)) return { target: 'b30_hcl', obj: d.hcl };
     if (helpers.hitBox(p.x, p.y, d.dropper.x, d.dropper.y, 68 * pad, 128 * pad)) return { target: 'b30_dropper2', obj: d.dropper };
-    if (!d.run.boiled && !d.t1.inBath && helpers.hitBox(p.x, p.y, d.t1.x, d.t1.y, 62 * pad, 160 * pad)) return { target: 'b30_t1', obj: d.t1 };
-    if (!d.run.boiled && !d.t2.inBath && helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 62 * pad, 160 * pad)) return { target: 'b30_t2', obj: d.t2 };
+    if (helpers.hitBox(p.x, p.y, d.t1.x, d.t1.y, 62 * pad, 160 * pad)) return { target: 'b30_t1', obj: d.t1 };
+    if (helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 62 * pad, 160 * pad)) return { target: 'b30_t2', obj: d.t2 };
     return null;
   },
 
@@ -844,8 +885,8 @@ const LabBai30 = {
     else if (target === 'b30_hcl') { this.s.tn2.hcl.x = nx; this.s.tn2.hcl.y = ny; }
     else if (target === 'b30_dropper2') { this.s.tn2.dropper.x = nx; this.s.tn2.dropper.y = ny; }
     else if (target === 'b30_lighter') { this.s.tn2.lighter.x = nx; this.s.tn2.lighter.y = ny; }
-    else if (target === 'b30_t1') { this.s.tn2.t1.x = nx; this.s.tn2.t1.y = ny; }
-    else if (target === 'b30_t2') { this.s.tn2.t2.x = nx; this.s.tn2.t2.y = ny; }
+    else if (target === 'b30_t1') { this.s.tn2.t1.x = nx; this.s.tn2.t1.y = ny; this.s.tn2.t1.inBath = false; }
+    else if (target === 'b30_t2') { this.s.tn2.t2.x = nx; this.s.tn2.t2.y = ny; this.s.tn2.t2.inBath = false; }
   },
 
   onPointerUp(target, moved) {
@@ -868,8 +909,8 @@ const LabBai30 = {
     if (helpers.hitBox(p.x, p.y, d.hcl.capX, d.hcl.capY, 46, 36)) return { text: d.hcl.capOpen ? 'Nắp chai HCl 2 M (Chạm đậy)' : 'Nắp chai HCl 2 M (Chạm mở)', x: d.hcl.capX, y: d.hcl.capY - 22, grab: true };
     if (helpers.hitBox(p.x, p.y, d.hcl.x, d.hcl.y, 76, 144)) return { text: 'Chai dung dịch HCl 2 M', x: d.hcl.x, y: d.hcl.y - 90, grab: true };
     if (helpers.hitBox(p.x, p.y, d.dropper.x, d.dropper.y, 64, 122)) return { text: 'Ống nhỏ giọt dung dịch Iodine (I₂)', x: d.dropper.x, y: d.dropper.y - 78, grab: true };
-    if (!d.run.boiled && helpers.hitBox(p.x, p.y, d.t1.x, d.t1.y, 58, 154)) return { text: d.t1.inBath ? 'Ống (1) đang đun cách thủy' : 'Ống nghiệm (1) — Kéo vào cốc nước sôi', x: d.t1.x, y: d.t1.y - 84, grab: !d.t1.inBath };
-    if (!d.run.boiled && helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 58, 154)) return { text: d.t2.inBath ? 'Ống (2) đang đun cách thủy' : 'Ống nghiệm (2) — Kéo vào cốc nước sôi', x: d.t2.x, y: d.t2.y - 84, grab: !d.t2.inBath };
+    if (helpers.hitBox(p.x, p.y, d.t1.x, d.t1.y, 58, 154)) return { text: d.t1.inBath ? 'Ống (1) đang đun cách thủy (Kéo nhấc ra)' : 'Ống nghiệm (1) — Kéo vào cốc nước sôi', x: d.t1.x, y: d.t1.y - 84, grab: true };
+    if (helpers.hitBox(p.x, p.y, d.t2.x, d.t2.y, 58, 154)) return { text: d.t2.inBath ? 'Ống (2) đang đun cách thủy (Kéo nhấc ra)' : 'Ống nghiệm (2) — Kéo vào cốc nước sôi', x: d.t2.x, y: d.t2.y - 84, grab: true };
     return null;
   },
 
@@ -952,7 +993,34 @@ const LabBai30 = {
       if (dragTarget !== 'b30_starch' && !autoActive) { d.starch.x = damp(d.starch.x, d.starch.hx, 5.5, dt); d.starch.y = damp(d.starch.y, d.starch.hy, 5.5, dt); }
       const overTube = Math.abs(dr.x - tb.x) < 44 && dr.y > tb.y - 145 && dr.y < tb.y - 55;
       tb.dropCooldown = Math.max(0, (tb.dropCooldown || 0) - dt);
-      if (overTube && d.run.poured && !d.run.iodineAdded) {
+      if (overTube && d.run.poured) {
+        if (!autoActive && helpers.minigameEnabled && dragTarget === 'b30_dropper1' && !LabMinigame.active && !d.mgDone && !d.run.iodineAdded) {
+          helpers.cancelDrag();
+          dr.x = dr.hx; dr.y = dr.hy;
+          LabMinigame.open({
+            mode: 'tube_topdown',
+            title: 'Nhỏ dung dịch Iodine vào hồ tinh bột',
+            subtitle: 'Nhìn từ miệng ống nghiệm · Chạm vùng xanh lá để nhỏ Iodine',
+            actionLabel: 'NHỎ IODINE',
+            hitText: 'Hồ tinh bột chuyển màu xanh tím đặc trưng!',
+            needed: 2,
+            speed: 0.88,
+            zoneWidth: 0.30,
+            dropColor: 'rgba(180,83,9,0.9)',
+            getColor: () => `rgba(${Math.round(230 - tb.bluePurple * 185)}, ${Math.round(236 - tb.bluePurple * 198)}, ${Math.round(244 - tb.bluePurple * 114)}, 0.85)`,
+            onHit: () => {
+              tb.iodineDrops += 1.0;
+              LabAudio.playDrop();
+              if (tb.iodineDrops >= 1.5 && !d.run.iodineAdded) {
+                d.run.iodineAdded = true;
+                helpers.unlock('b30_iodine', 'Hồ tinh bột tác dụng với iodine tạo màu xanh tím đặc trưng!');
+              }
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
+          });
+          return;
+        }
         tb.iodineDrops += dt * 2.4;
         if (tb.dropCooldown <= 0) {
           tb.dropCooldown = 0.28;
@@ -964,7 +1032,7 @@ const LabBai30 = {
             size: 2.6, color: 'rgba(180, 83, 9, 0.88)', life: 0.6, decay: 1.2
           });
         }
-        if (tb.iodineDrops >= 1.5) {
+        if (tb.iodineDrops >= 1.5 && !d.run.iodineAdded) {
           d.run.iodineAdded = true;
           helpers.unlock('b30_iodine', 'Hồ tinh bột tác dụng với iodine tạo màu xanh tím đặc trưng!');
         }
@@ -974,7 +1042,7 @@ const LabBai30 = {
     } else {
       d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - 4 - d.lamp.x, (d.lighter.y - 52) - (d.lamp.y - 42)) < 56) {
-        d.lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+        d.lamp.on = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'b30_lighter' && !autoActive) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
@@ -996,6 +1064,30 @@ const LabBai30 = {
       }
 
       const overHcl2 = !d.t1.inBath && Math.abs(d.hcl.x - d.t1.x) < 88 && d.hcl.y > d.t1.y - 175 && d.hcl.y < d.t1.y - 40;
+      if (overHcl2 && d.hcl.capOpen && !autoActive && helpers.minigameEnabled && dragTarget === 'b30_hcl' && !LabMinigame.active && !d.mgDone && !d.t1.hasHCl) {
+        helpers.cancelDrag();
+        d.hcl.x = d.hcl.hx; d.hcl.y = d.hcl.hy; d.hcl.angle = 0; d.hcl.pouring = false;
+        LabMinigame.open({
+          mode: 'measure_closeup',
+          title: 'Đong 1,0 mL HCl 2 M vào Ống (1)',
+          subtitle: 'Góc nhìn cận cảnh · Chạm đúng vùng xanh lá để thêm 1,0 mL HCl xúc tác',
+          actionLabel: 'RÓT HCl 2 M',
+          hitText: 'Đã thêm 1,0 mL HCl 2 M vào Ống (1)!',
+          needed: 1,
+          speed: 0.88,
+          zoneWidth: 0.30,
+          onHit: () => {
+            d.t1.hclMl = 1.0;
+            d.t1.hasHCl = true;
+            d.run.hclAdded = true;
+            LabAudio.playDrop();
+            helpers.showToast('Đã thêm 1 mL HCl 2 M vào ống (1)! Hãy đun cách thủy cả 2 ống.', 'info');
+          },
+          onComplete: () => { d.mgDone = true; },
+          onDismiss: () => { d.mgDone = true; }
+        });
+        return;
+      }
       const pouringHcl2 = helpers.updateBottlePour({
         bottle: d.hcl, targetX: d.t1.x, targetY: d.t1.y - 68,
         overTarget: overHcl2, isFull: (d.t1.hclMl || 0) >= 1.5,
@@ -1013,23 +1105,21 @@ const LabBai30 = {
       if (dragTarget !== 'b30_hcl' && !autoActive) { d.hcl.x = damp(d.hcl.x, d.hcl.hx, 5.5, dt); d.hcl.y = damp(d.hcl.y, d.hcl.hy, 5.5, dt); }
 
       // Put tubes in boiling water bath
-      if (!d.run.boiled) {
-        if (!d.t1.inBath && Math.abs(d.t1.x - d.beaker.x) < 70 && Math.abs(d.t1.y - d.beaker.y) < 75) {
-          d.t1.inBath = true; d.t1.x = d.beaker.x - 24; d.t1.y = d.beaker.y - 12; LabAudio.playGlassClick();
-        }
-        if (!d.t2.inBath && Math.abs(d.t2.x - d.beaker.x) < 70 && Math.abs(d.t2.y - d.beaker.y) < 75) {
-          d.t2.inBath = true; d.t2.x = d.beaker.x + 24; d.t2.y = d.beaker.y - 12; LabAudio.playGlassClick();
-        }
-        if (d.t1.inBath && d.t2.inBath && d.beaker.boiling) {
-          d.t1.boilT = Math.min(1, d.t1.boilT + dt * 0.38);
-          d.t2.boilT = d.t1.boilT;
-          if (d.t1.boilT >= 1) {
-            d.run.boiled = true;
-            d.t1.hydrolyzed = d.t1.hasHCl;
-            d.t1.inBath = false; d.t2.inBath = false;
-            d.lamp.on = false;
-            helpers.showToast('Đã đun cách thủy 10 phút & để nguội! Nhỏ dung dịch iodine vào cả 2 ống.', 'info');
-          }
+      if (!d.t1.inBath && dragTarget !== 'b30_t1' && Math.abs(d.t1.x - d.beaker.x) < 70 && Math.abs(d.t1.y - d.beaker.y) < 75) {
+        d.t1.inBath = true; d.t1.x = d.beaker.x - 24; d.t1.y = d.beaker.y - 12; LabAudio.playGlassClick();
+      }
+      if (!d.t2.inBath && dragTarget !== 'b30_t2' && Math.abs(d.t2.x - d.beaker.x) < 70 && Math.abs(d.t2.y - d.beaker.y) < 75) {
+        d.t2.inBath = true; d.t2.x = d.beaker.x + 24; d.t2.y = d.beaker.y - 12; LabAudio.playGlassClick();
+      }
+      if (!d.run.boiled && d.t1.inBath && d.t2.inBath && d.beaker.boiling) {
+        d.t1.boilT = Math.min(1, d.t1.boilT + dt * 0.38);
+        d.t2.boilT = d.t1.boilT;
+        if (d.t1.boilT >= 1) {
+          d.run.boiled = true;
+          d.t1.hydrolyzed = d.t1.hasHCl;
+          d.t1.inBath = false; d.t2.inBath = false;
+          d.lamp.on = false;
+          helpers.showToast('Đã đun cách thủy 10 phút & để nguội! Nhỏ dung dịch iodine vào cả 2 ống.', 'info');
         }
       }
       if (!d.t1.inBath && dragTarget !== 'b30_t1' && (!autoActive || d.run.boiled)) { d.t1.x = damp(d.t1.x, d.t1.hx, 5.5, dt); d.t1.y = damp(d.t1.y, d.t1.hy, 5.5, dt); }
@@ -1115,9 +1205,10 @@ const LabBai30 = {
       if (dragTarget === 'b30_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 42);
       drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 0.94, 0, 0, nowMs);
       drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
-      drawGlassBeaker(ctx, { x: bk.x, y: bk.y + 8, w: 114, h: 116, ml: 165, maxMl: 250, temp: bk.temp, steam: bk.boiling, nowMs, label: 'Cốc nước' }, isDark);
+      drawGlassBeaker(ctx, { x: bk.x, y: bk.y + 8, w: 114, h: 116, ml: 165, maxMl: 250, steam: bk.boiling, nowMs }, isDark);
+      drawReadoutPill(ctx, bk.x, 148, `Nồi đun cách thủy · ${Math.round(bk.temp)}°C`, bk.boiling ? 'hot' : 'normal', isDark, 178);
 
-      const drawTube = (t, label, bp, hasHCl) => {
+      const drawTube = (t, label, bp, hasHCl, sideDx = 0) => {
         ctx.save(); ctx.translate(t.x, t.y);
         ctx.fillStyle = bp > 0.02
           ? `rgba(${Math.round(230 - bp * 185)}, ${Math.round(236 - bp * 198)}, ${Math.round(244 - bp * 114)}, ${0.42 + bp * 0.48})`
@@ -1126,16 +1217,26 @@ const LabBai30 = {
         ctx.strokeStyle = isDark ? 'rgba(226,232,240,0.68)' : 'rgba(51,65,85,0.58)';
         ctx.lineWidth = 2.2;
         roundRect(ctx, -20, -68, 40, 150, [4, 4, 20, 20], false, true);
-        ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
-        ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center';
-        ctx.fillText(label, 0, 102);
-        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-        ctx.font = `600 11px ${FONT}`;
-        ctx.fillText(t.iodine ? (bp > 0.4 ? 'Xanh tím' : 'Không đổi màu') : (hasHCl ? 'Hồ TB + HCl ✓' : (t.hclMl > 0.05 ? `HCl: ${fmtMl(t.hclMl)} / 1,0 mL` : 'Hồ tinh bột')), 0, 118);
+        const statusTxt = t.iodine ? (bp > 0.4 ? 'Xanh tím' : 'Không đổi màu') : (hasHCl ? 'Hồ TB + HCl ✓' : (t.hclMl > 0.05 ? `HCl: ${fmtMl(t.hclMl)} / 1,0 mL` : 'Hồ tinh bột'));
+        if (t.inBath) {
+          ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
+          ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center';
+          ctx.fillText(label, sideDx, -94);
+          ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
+          ctx.font = `600 11px ${FONT}`;
+          ctx.fillText(statusTxt, sideDx, -78);
+        } else {
+          ctx.fillStyle = isDark ? '#e2e8f0' : '#1e293b';
+          ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center';
+          ctx.fillText(label, 0, 102);
+          ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
+          ctx.font = `600 11px ${FONT}`;
+          ctx.fillText(statusTxt, 0, 118);
+        }
         ctx.restore();
       };
-      drawTube(d.t1, 'Ống (1)', d.t1.bluePurple, d.t1.hasHCl);
-      drawTube(d.t2, 'Ống (2)', d.t2.bluePurple, false);
+      drawTube(d.t1, 'Ống (1)', d.t1.bluePurple, d.t1.hasHCl, -42);
+      drawTube(d.t2, 'Ống (2)', d.t2.bluePurple, false, 42);
 
       drawReagentBottle(ctx, d.hcl, { title: 'ACID HCl', formula: 'HCl 2 M', sub: 'Xúc tác thủy phân', accent: '#f59e0b', capColor1: '#d97706', capColor2: '#fbbf24', capColor3: '#92400e', liquidColor: 'rgba(186,230,253,0.65)' }, isDark);
       drawBottlePourEffects(ctx, d.hcl, nowMs);
@@ -1155,11 +1256,12 @@ const LabBai31 = {
       this.s.tn1 = {
         lighter: { x: 105, y: 408, hx: 105, hy: 408, on: false, spark: 0 },
         lamp: { x: 205, y: 408, hx: 205, hy: 408, on: false },
-        t1: { x: 425, y: 360, hx: 425, hy: 360, coag: 0, done: false },
-        t2: { x: 550, y: 360, hx: 550, hy: 360, heat: 0, coag: 0, done: false },
-        t3: { x: 675, y: 360, hx: 675, hy: 360, heat: 0, coag: 0, char: 0, done: false },
+        t1: { x: 425, y: 342, hx: 425, hy: 342, coag: 0, done: false },
+        t2: { x: 550, y: 342, hx: 550, hy: 342, heat: 0, coag: 0, done: false },
+        t3: { x: 675, y: 342, hx: 675, hy: 342, heat: 0, coag: 0, char: 0, done: false },
         hcl: { x: 830, y: 365, hx: 830, hy: 365, angle: 0, pouring: false, capOpen: false, capX: 830, capY: 283 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
+        mgDone: false,
         run: { t1Done: false, t2Done: false, t3Done: false, unlocked: false }
       };
     }
@@ -1265,7 +1367,7 @@ const LabBai31 = {
     const d = this.s.tn1;
     d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
     if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - 4 - d.lamp.x, (d.lighter.y - 52) - (d.lamp.y - 42)) < 56) {
-      d.lamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+      d.lamp.on = true; LabAudio.playIgnite();
     }
     if (dragTarget !== 'b31_lighter' && !autoActive) {
       d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt);
@@ -1276,6 +1378,33 @@ const LabBai31 = {
     else { d.hcl.capX = d.hcl.x; d.hcl.capY = d.hcl.y - 82; }
 
     const overHcl31 = Math.abs(d.hcl.x - d.t1.x) < 88 && d.hcl.y > d.t1.y - 175 && d.hcl.y < d.t1.y - 40;
+    if (overHcl31 && d.hcl.capOpen && !autoActive && helpers.minigameEnabled && dragTarget === 'b31_hcl' && !LabMinigame.active && !d.mgDone && !d.t1.done) {
+      helpers.cancelDrag();
+      d.hcl.x = d.hcl.hx; d.hcl.y = d.hcl.hy; d.hcl.angle = 0; d.hcl.pouring = false;
+      LabMinigame.open({
+        mode: 'tube_topdown',
+        title: 'Nhỏ HCl 1 M vào lòng trắng trứng',
+        subtitle: 'Nhìn từ miệng ống nghiệm · Chạm vùng xanh lá để nhỏ vài giọt HCl',
+        actionLabel: 'NHỎ HCl 1 M',
+        hitText: 'Lòng trắng trứng bắt đầu đông tụ trắng đục!',
+        needed: 2,
+        speed: 0.88,
+        zoneWidth: 0.30,
+        getCloudiness: () => d.t1.coag,
+        getColor: () => 'rgba(252,248,224,0.85)',
+        onHit: () => {
+          d.t1.coag = Math.min(1, d.t1.coag + 0.55);
+          LabAudio.playDrop();
+          if (d.t1.coag >= 0.95) {
+            d.t1.done = true; d.run.t1Done = true;
+            helpers.showToast('Ống (1): Lòng trắng trứng đông tụ thành chất rắn trắng đục khi gặp HCl!', 'info');
+          }
+        },
+        onComplete: () => { d.mgDone = true; },
+        onDismiss: () => { d.mgDone = true; }
+      });
+      return;
+    }
     const pouringHcl31 = helpers.updateBottlePour({
       bottle: d.hcl, targetX: d.t1.x, targetY: d.t1.y - 72,
       overTarget: overHcl31, isFull: d.t1.done,
@@ -1352,7 +1481,7 @@ const LabBai31 = {
       ctx.font = `700 12.5px ${FONT}`; ctx.textAlign = 'center';
       ctx.fillText(title, 0, 110);
       if (status) {
-        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+        ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
         ctx.font = `600 11px ${FONT}`;
         ctx.fillText(status, 0, 126);
       }

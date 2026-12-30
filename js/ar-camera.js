@@ -482,11 +482,11 @@ const LabARCamera = {
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         this.starting = false;
-        showToast('Trình duyệt không hỗ trợ AR Cam. Hãy dùng chuột hoặc chạm tay.', 'warn');
+        showToast('Trình duyệt không hỗ trợ điều khiển bằng Camera. Hãy dùng chuột hoặc chạm tay.', 'warn');
         return false;
       }
 
-      this.updateHUD('Đang kết nối AR Cam...');
+      this.updateHUD('Đang kết nối Camera...');
 
       // Prefer 640x360 @ 60fps for crisp low-latency tracking & zero GPU bottleneck
       const constraintsList = [
@@ -524,7 +524,7 @@ const LabARCamera = {
       this.starting = false;
       const errName = lastErr && lastErr.name ? lastErr.name : '';
       if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-        showToast('Chưa được cấp quyền mở Camera. Hãy cho phép Camera trên trình duyệt để bật AR Cam.', 'warn');
+        showToast('Chưa được cấp quyền mở Camera. Hãy cho phép Camera trên trình duyệt để bật điều khiển tay.', 'warn');
       } else {
         showToast('Không tìm thấy Camera hoặc Camera đang bận. Đã giữ chế độ Chuột.', 'warn');
       }
@@ -604,7 +604,7 @@ const LabARCamera = {
       );
 
       this.engineMode = 'cv_fallback';
-      this.updateHUD('Đang nạp bộ tăng tốc GPU cho AR Cam...');
+      this.updateHUD('Đang bật chế độ nhận diện nhanh...');
 
       // Tier 1: Try GPU-accelerated @mediapipe/tasks-vision HandLandmarker
       const tasksOk = await this.loadTasksVisionHandLandmarker(7500, session);
@@ -663,10 +663,10 @@ const LabARCamera = {
       if (!this.active || session !== this._startSession) return false;
 
       const modeText = this.engineMode === 'tasks_gpu'
-        ? 'AR Cam (GPU) sẵn sàng! Chụm ngón (👌) để bấm mọi nút UI, kéo dụng cụ hoặc cuộn trang.'
+        ? 'Camera sẵn sàng! Chụm ngón (👌) để bấm nút, kéo dụng cụ hoặc cuộn trang.'
         : this.engineMode === 'tasks_cpu' || this.engineMode === 'mediapipe'
-        ? 'AR Cam sẵn sàng! Chụm ngón (👌) để bấm mọi nút UI, gắp dụng cụ · Nắm tay (✊) để bật lửa.'
-        : 'AR Cam sẵn sàng (Chế độ Offline)!';
+        ? 'Camera sẵn sàng! Chụm ngón (👌) để bấm nút, gắp dụng cụ · Nắm tay (✊) để bật lửa.'
+        : 'Camera sẵn sàng (Chế độ ngoại tuyến)!';
       showToast(modeText, 'check');
       return true;
     } catch (e) {
@@ -676,7 +676,7 @@ const LabARCamera = {
       }
       this.starting = false;
       this.stop();
-      showToast('Không thể khởi chạy luồng hình ảnh AR Cam.', 'warn');
+      showToast('Không thể khởi chạy luồng hình ảnh từ Camera.', 'warn');
       return false;
     } finally {
       if (session === this._startSession) {
@@ -777,7 +777,7 @@ const LabARCamera = {
       });
     }
     this.updateHUD();
-    showToast(this.modelComplexity === 1 ? 'AR Cam: Tốc độ tối đa (Cao)' : 'AR Cam: Chế độ mượt ổn định', 'info');
+    showToast(this.modelComplexity === 1 ? 'Độ nhạy Camera: Cao' : 'Độ nhạy Camera: Mượt ổn định', 'info');
   },
 
   // Zero-copy rVFC loop for GPU Tasks Vision HandLandmarker
@@ -1457,12 +1457,12 @@ const LabARCamera = {
         stateSlot.lighter.on = !stateSlot.lighter.on;
         stateSlot.lighter.spark = 0.28;
         LabAudio.playLighter();
-        showToast(stateSlot.lighter.on ? '✊ Đã bật bật lửa bằng AR Cam!' : '✊ Đã tắt bật lửa', 'info');
+        showToast(stateSlot.lighter.on ? '✊ Đã bật bật lửa bằng cử chỉ tay!' : '✊ Đã tắt bật lửa', 'info');
       } else if (stateSlot && stateSlot.lamp) {
         stateSlot.lamp.on = !stateSlot.lamp.on;
         if (stateSlot.lamp.on) LabAudio.playIgnite();
         else LabAudio.playGlassClick();
-        showToast(stateSlot.lamp.on ? '✊ Đã bật đèn cồn bằng AR Cam!' : '✊ Đã tắt đèn cồn', 'info');
+        showToast(stateSlot.lamp.on ? '✊ Đã bật đèn cồn bằng cử chỉ tay!' : '✊ Đã tắt đèn cồn', 'info');
       }
     }
   },
@@ -1516,9 +1516,6 @@ const LabARCamera = {
         h.lastDropTime = now;
       } else {
         const vp = this.normToVirtual(h.smoothX, h.smoothY);
-        const decay = Math.pow(0.08, dt);
-        h.grabOffX *= decay;
-        h.grabOffY *= decay;
         if (Math.hypot(vp.x - h.grabStartX, vp.y - h.grabStartY) > 16) {
           h.grabMoved = true;
         }
@@ -1657,7 +1654,7 @@ const LabARCamera = {
       ctx.fillStyle = '#a7f3d0';
       ctx.font = `700 13px ${FONT}`;
       ctx.textAlign = 'center';
-      ctx.fillText('Đặt lòng bàn tay vào khung để hiệu chuẩn...', w * 0.5, (h - bh) * 0.5 - 12);
+      ctx.fillText('Đặt lòng bàn tay vào khung để căn chỉnh...', w * 0.5, (h - bh) * 0.5 - 12);
       ctx.restore();
     }
 

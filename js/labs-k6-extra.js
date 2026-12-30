@@ -96,6 +96,7 @@ const LabK6Extra = {
         bottle: { x: 785, y: 364, hx: 785, hy: 364, angle: 0, capOpen: false, capX: 785, capY: 282 },
         pipette: { x: 675, y: 360, hx: 675, hy: 360, fill: 0, squeezing: false, dropCooldown: 0 },
         fizzT: 0,
+        mgDone: false,
         run: { scratched: false, capOpened: false, drawn: false, fizzed: false }
       };
     }
@@ -103,6 +104,7 @@ const LabK6Extra = {
       this.s.k6_b15_tn1 = {
         mud: { x: 215, y: 362, hx: 215, hy: 362, angle: 0, pouring: false, left: 1.0 },
         filtered: 0,
+        mgDone: false,
         run: { poured: false, done: false }
       };
       this.s.k6_b15_tn2 = {
@@ -130,8 +132,8 @@ const LabK6Extra = {
     ];
     if (lid === 'k6_b3' && expId === 'tn2') return [
       { label: 'Chạm công tắc bật đèn soi tiêu bản trên thân kính hiển vi', done: d.lampOn || r.sharp },
-      { label: 'Kéo/chỉnh ốc sơ cấp đạt khấc ~75% đưa ảnh vào vùng rõ', done: (Math.abs(d.focus - 75) <= 7) || r.sharp },
-      { label: 'Kéo/chỉnh ốc vi cấp đạt khấc ~70% lấy nét căng tế bào', done: r.sharp }
+      { label: 'Kéo/chỉnh ốc sơ cấp đạt mốc ~75% đưa ảnh vào vùng rõ', done: (Math.abs(d.focus - 75) <= 7) || r.sharp },
+      { label: 'Kéo/chỉnh ốc vi cấp đạt mốc ~70% lấy nét căng tế bào', done: r.sharp }
     ];
     if (lid === 'k6_b8' && expId === 'tn1') return [
       { label: 'Bật lửa và châm lửa vào bấc đèn cồn', done: r.lit },
@@ -191,8 +193,8 @@ const LabK6Extra = {
     }
     if (lid === 'k6_b3' && expId === 'tn2') {
       if (!d.lampOn && !r.sharp) return { text: 'Chạm công tắc Đèn soi trên chân đế kính hiển vi để bật đèn.', from: { x: d.mc.x - 28, y: d.mc.y + 87 }, to: null };
-      if (Math.abs(d.focus - 75) > 7 && !r.sharp) return { text: 'Kéo thanh trượt (hoặc chạm ốc sơ cấp trên thân kính) tới khấc ~75%.', from: { x: 690 + (d.focus / 100) * 140, y: 258 }, to: { x: 690 + 0.75 * 140, y: 258 } };
-      if (Math.abs(d.fine - 70) > 8 && !r.sharp) return { text: 'Kéo thanh trượt (hoặc chạm ốc vi cấp) tới khấc ~70% để lấy nét căng.', from: { x: 690 + (d.fine / 100) * 140, y: 338 }, to: { x: 690 + 0.70 * 140, y: 338 } };
+      if (Math.abs(d.focus - 75) > 7 && !r.sharp) return { text: 'Kéo thanh trượt (hoặc chạm ốc sơ cấp trên thân kính) tới mốc ~75%.', from: { x: 690 + (d.focus / 100) * 140, y: 258 }, to: { x: 690 + 0.75 * 140, y: 258 } };
+      if (Math.abs(d.fine - 70) > 8 && !r.sharp) return { text: 'Kéo thanh trượt (hoặc chạm ốc vi cấp) tới mốc ~70% để lấy nét căng.', from: { x: 690 + (d.fine / 100) * 140, y: 338 }, to: { x: 690 + 0.70 * 140, y: 338 } };
       if (!r.sharp) return { text: 'Đang ổn định ảnh nét căng tế bào biểu bì vảy hành...', from: null, to: null };
       return { text: 'Hoàn thành! Đã lấy nét rõ tiêu bản tế bào biểu bì vảy hành.', from: null, to: null };
     }
@@ -287,13 +289,16 @@ const LabK6Extra = {
         LabAudio.playGlassClick(); return { consumed: true };
       }
       if (helpers.hitBox(p.x, p.y, 760, 258, 175 * pad, 46 * pad)) {
-        d.coarseHandle.x = p.x; d.coarseHandle.y = 258;
-        this.onDragMove('k6b3_coarse', p.x, 258);
+        const clamped = Math.max(690, Math.min(830, p.x));
+        d.coarseHandle.x = clamped; d.coarseHandle.y = 258;
+        d.focus = ((clamped - 690) / 140) * 100;
+        if (Math.abs(d.focus - 75) <= 7) d.run.coarse = true;
         return { target: 'k6b3_coarse', obj: d.coarseHandle };
       }
       if (helpers.hitBox(p.x, p.y, 760, 338, 175 * pad, 46 * pad)) {
-        d.fineHandle.x = p.x; d.fineHandle.y = 338;
-        this.onDragMove('k6b3_fine', p.x, 338);
+        const clamped = Math.max(690, Math.min(830, p.x));
+        d.fineHandle.x = clamped; d.fineHandle.y = 338;
+        d.fine = ((clamped - 690) / 140) * 100;
         return { target: 'k6b3_fine', obj: d.fineHandle };
       }
     } else if (lid === 'k6_b8') {
@@ -304,16 +309,16 @@ const LabK6Extra = {
         d.lamp.on = false; LabAudio.playGlassClick(); return { consumed: true };
       }
     } else if (lid === 'k6_b11_kk' && expId === 'tn1') {
-      if (!d.iceInTube && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 60 * pad)) {
+      if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 60 * pad)) {
         return { target: 'k6b11_forceps', obj: d.forceps };
       }
     } else if (lid === 'k6_b11_kk' && expId === 'tn2') {
-      if (!d.jar.placed && helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) {
+      if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) {
         return { target: 'k6b11_lighter', obj: d.lighter };
       }
-      if (!d.jar.placed && helpers.hitBox(p.x, p.y, d.jar.x, d.jar.y, 120 * pad, 195 * pad)) return { target: 'k6b11_jar', obj: d.jar };
+      if (helpers.hitBox(p.x, p.y, d.jar.x, d.jar.y, 120 * pad, 195 * pad)) return { target: 'k6b11_jar', obj: d.jar };
     } else if (lid === 'k6_b12' && expId === 'tn1') {
-      if (!d.dipped && helpers.hitBox(p.x, p.y, d.rack.x, d.rack.y + 40, 380 * pad, 160 * pad)) {
+      if (helpers.hitBox(p.x, p.y, d.rack.x, d.rack.y + 40, 380 * pad, 160 * pad)) {
         return { target: 'k6b12_rack', obj: d.rack };
       }
     } else if (lid === 'k6_b12' && expId === 'tn2') {
@@ -352,38 +357,39 @@ const LabK6Extra = {
     if (target === 'k6b3_lens') { const d = this.s.k6_b3_tn1; d.lens.x = nx; d.lens.y = ny; d.run.moved = true; }
     else if (target === 'k6b3_coarse') {
       const d = this.s.k6_b3_tn2;
-      const pct = Math.max(0, Math.min(100, ((nx - 690) / 140) * 100));
-      const snapped = Math.abs(pct - 75) <= 4 ? 75 : pct;
-      if (snapped === 75 && d.focus !== 75) LabAudio.playGlassClick();
-      d.focus = snapped;
+      const clamped = Math.max(690, Math.min(830, nx));
+      d.focus = ((clamped - 690) / 140) * 100;
       if (Math.abs(d.focus - 75) <= 7) d.run.coarse = true;
-      d.coarseHandle.x = 690 + (d.focus / 100) * 140;
+      d.coarseHandle.x = clamped;
     } else if (target === 'k6b3_fine') {
       const d = this.s.k6_b3_tn2;
-      const pct = Math.max(0, Math.min(100, ((nx - 690) / 140) * 100));
-      const snapped = Math.abs(pct - 70) <= 4 ? 70 : pct;
-      if (snapped === 70 && d.fine !== 70) LabAudio.playGlassClick();
-      d.fine = snapped;
-      d.fineHandle.x = 690 + (d.fine / 100) * 140;
+      const clamped = Math.max(690, Math.min(830, nx));
+      d.fine = ((clamped - 690) / 140) * 100;
+      d.fineHandle.x = clamped;
     }
     else if (target === 'k6b8_tn1_lighter') { const d = this.s.k6_b8_tn1; d.lighter.x = nx; d.lighter.y = ny; }
     else if (target === 'k6b8_tn2_lighter') { const d = this.s.k6_b8_tn2; d.lighter.x = nx; d.lighter.y = ny; }
     else if (target === 'k6b11_forceps') {
       const d = this.s.k6_b11_kk_tn1;
       d.forceps.x = nx; d.forceps.y = ny;
-      if (!d.forceps.holding && !d.iceInTube && Math.hypot((nx - 52) - d.iceDish.x, ny - d.iceDish.y) < 58) {
+      if (!d.forceps.holding && Math.hypot((nx - 52) - d.iceDish.x, ny - d.iceDish.y) < 58) {
         d.forceps.holding = 'ice'; d.run.picked = true; LabAudio.playGlassClick();
       }
     }
     else if (target === 'k6b11_lighter') { const d = this.s.k6_b11_kk_tn2; d.lighter.x = nx; d.lighter.y = ny; }
-    else if (target === 'k6b11_jar') { const d = this.s.k6_b11_kk_tn2; d.jar.x = nx; d.jar.y = ny; }
+    else if (target === 'k6b11_jar') {
+      const d = this.s.k6_b11_kk_tn2;
+      if (d.jar.placed && Math.hypot(nx - 470, ny - 318) > 85) {
+        d.jar.placed = false; d.o2 = 1.0; d.waterRise = 0;
+      }
+      d.jar.x = nx; d.jar.y = ny;
+    }
     else if (target === 'k6b12_rack') {
       const d = this.s.k6_b12_tn1;
       d.rack.x = Math.max(440, Math.min(560, nx));
       d.rack.y = Math.max(150, Math.min(285, ny));
-      if (d.rack.y >= 248 && !d.dipped) {
-        d.dipped = true; d.run.dipped = true; d.rack.x = 500; d.rack.y = 268; LabAudio.playGlassClick();
-      }
+      d.dipped = d.rack.y >= 245;
+      if (d.dipped) d.run.dipped = true;
     }
     else if (target && target.startsWith('k6b12_sample_')) {
       const id = target.replace('k6b12_sample_', '');
@@ -397,7 +403,24 @@ const LabK6Extra = {
   },
 
   onPointerUp(target, moved, helpers) {
-    if ((target === 'k6b8_tn1_lighter' || target === 'k6b8_tn2_lighter') && !moved) {
+    if (target === 'k6b3_coarse') {
+      const d = this.s.k6_b3_tn2;
+      if (Math.abs(d.focus - 75) <= 4) {
+        d.focus = 75; d.coarseHandle.x = 690 + 0.75 * 140; d.run.coarse = true; LabAudio.playGlassClick();
+      }
+    } else if (target === 'k6b3_fine') {
+      const d = this.s.k6_b3_tn2;
+      if (Math.abs(d.fine - 70) <= 4) {
+        d.fine = 70; d.fineHandle.x = 690 + 0.70 * 140; LabAudio.playGlassClick();
+      }
+    } else if (target === 'k6b12_rack') {
+      const d = this.s.k6_b12_tn1;
+      if (d.rack.y >= 245) {
+        d.dipped = true; d.run.dipped = true; d.rack.x = 500; d.rack.y = 268; LabAudio.playGlassClick();
+      } else {
+        d.dipped = false;
+      }
+    } else if ((target === 'k6b8_tn1_lighter' || target === 'k6b8_tn2_lighter') && !moved) {
       const d = target === 'k6b8_tn1_lighter' ? this.s.k6_b8_tn1 : this.s.k6_b8_tn2;
       d.lighter.on = !d.lighter.on;
       if (d.lighter.on) { d.lighter.spark = 1; LabAudio.playLighter(); } else LabAudio.playGlassClick();
@@ -425,6 +448,9 @@ const LabK6Extra = {
         if (sm.cond) d.run.metal = true; else d.run.insul = true;
         LabAudio.playMetalClink();
         if (d.run.metal && d.run.insul) helpers.unlock('k6_b12_tn2', 'Kim loại dẫn điện tốt; nhựa, gỗ, cao su là vật liệu cách điện!');
+      } else if (sm && d.selected === sm.id) {
+        d.selected = null;
+        LabAudio.playGlassClick();
       }
     }
   },
@@ -436,19 +462,19 @@ const LabK6Extra = {
     if (lid === 'k6_b3' && expId === 'tn1' && helpers.hitBox(p.x, p.y, d.lens.x, d.lens.y, 120, 120)) return { text: 'Kính lúp cầm tay (Kéo đặt lên lá)', x: d.lens.x, y: d.lens.y - 68, grab: true };
     if (lid === 'k6_b3' && expId === 'tn2') {
       if (helpers.hitBox(p.x, p.y, d.mc.x - 28, d.mc.y + 87, 70, 32)) return { text: d.lampOn ? 'Tắt đèn soi' : 'Bật đèn soi tiêu bản', x: d.mc.x - 28, y: d.mc.y + 58, grab: true };
-      if (helpers.hitBox(p.x, p.y, 760, 258, 175, 44)) return { text: 'Ốc sơ cấp (Kéo chỉnh tới khấc ~75%)', x: 760, y: 224, grab: true };
-      if (helpers.hitBox(p.x, p.y, 760, 338, 175, 44)) return { text: 'Ốc vi cấp (Kéo chỉnh tới khấc ~70%)', x: 760, y: 304, grab: true };
+      if (helpers.hitBox(p.x, p.y, 760, 258, 175, 44)) return { text: 'Ốc sơ cấp (Kéo chỉnh tới mốc ~75%)', x: 760, y: 224, grab: true };
+      if (helpers.hitBox(p.x, p.y, 760, 338, 175, 44)) return { text: 'Ốc vi cấp (Kéo chỉnh tới mốc ~70%)', x: 760, y: 304, grab: true };
     }
     if (lid === 'k6_b8') {
       if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm đèn cồn)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 76, grab: true };
       if (d.lamp.on && helpers.hitBox(p.x, p.y, d.lamp.x, d.lamp.y, 100, 100)) return { text: 'Đèn cồn đang cháy (Chạm tắt)', x: d.lamp.x, y: d.lamp.y - 62, grab: true };
     }
-    if (lid === 'k6_b11_kk' && expId === 'tn1' && !d.iceInTube && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 54)) return { text: d.forceps.holding ? 'Panh kẹp viên nước đá (Thả vào ống A)' : 'Panh kẹp inox (Kéo gắp đá)', x: d.forceps.x, y: d.forceps.y - 38, grab: true };
+    if (lid === 'k6_b11_kk' && expId === 'tn1' && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 54)) return { text: d.forceps.holding ? 'Panh kẹp viên nước đá (Thả vào ống A)' : 'Panh kẹp inox (Kéo gắp đá)', x: d.forceps.x, y: d.forceps.y - 38, grab: true };
     if (lid === 'k6_b11_kk' && expId === 'tn2') {
-      if (!d.jar.placed && helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm nến)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 76, grab: true };
-      if (!d.jar.placed && helpers.hitBox(p.x, p.y, d.jar.x, d.jar.y, 116, 190)) return { text: 'Ống đong chia vạch (Kéo úp lên nến)', x: d.jar.x, y: d.jar.y - 98, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm nến)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 76, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.jar.x, d.jar.y, 116, 190)) return { text: d.jar.placed ? 'Ống đong chia vạch (Kéo nhấc lên để làm lại)' : 'Ống đong chia vạch (Kéo úp lên nến)', x: d.jar.x, y: d.jar.y - 98, grab: true };
     }
-    if (lid === 'k6_b12' && expId === 'tn1' && !d.dipped && helpers.hitBox(p.x, p.y, d.rack.x, d.rack.y + 40, 360, 150)) return { text: 'Giá giữ 4 thìa (Kéo xuống nhúng nước nóng)', x: d.rack.x, y: d.rack.y - 32, grab: true };
+    if (lid === 'k6_b12' && expId === 'tn1' && helpers.hitBox(p.x, p.y, d.rack.x, d.rack.y + 40, 360, 150)) return { text: d.dipped ? 'Giá giữ 4 thìa (Kéo nhấc lên)' : 'Giá giữ 4 thìa (Kéo xuống nhúng nước nóng)', x: d.rack.x, y: d.rack.y - 32, grab: true };
     if (lid === 'k6_b12' && expId === 'tn2') {
       for (const sm of d.samples) {
         if (helpers.hitBox(p.x, p.y, sm.x, sm.y, 146, 52)) return { text: `${sm.label} (Kéo vào kẹp cá sấu)`, x: sm.x, y: sm.y - 36, grab: true };
@@ -603,7 +629,7 @@ const LabK6Extra = {
     } else if (lid === 'k6_b8' && expId === 'tn1') {
       d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - 4 - d.lamp.x, (d.lighter.y - 52) - (d.lamp.y - 42)) < 56) {
-        d.lamp.on = true; d.run.lit = true; d.lighter.on = false; LabAudio.playIgnite();
+        d.lamp.on = true; d.run.lit = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'k6b8_tn1_lighter' && !autoActive) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
@@ -624,7 +650,7 @@ const LabK6Extra = {
     } else if (lid === 'k6_b8' && expId === 'tn2') {
       d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !d.lamp.on && Math.hypot(d.lighter.x - 4 - d.lamp.x, (d.lighter.y - 52) - (d.lamp.y - 42)) < 56) {
-        d.lamp.on = true; d.run.lit = true; d.lighter.on = false; LabAudio.playIgnite();
+        d.lamp.on = true; d.run.lit = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'k6b8_tn2_lighter' && !autoActive) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
@@ -658,12 +684,12 @@ const LabK6Extra = {
     } else if (lid === 'k6_b11_kk' && expId === 'tn2') {
       d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
       if (d.lighter.on && !d.candleOn && !d.jar.placed && Math.hypot(d.lighter.x - 4 - 470, (d.lighter.y - 52) - 294) < 56) {
-        d.candleOn = true; d.run.lit = true; d.lighter.on = false; LabAudio.playIgnite();
+        d.candleOn = true; d.run.lit = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'k6b11_lighter' && !autoActive) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
       }
-      if (!d.jar.placed && Math.hypot(d.jar.x - 470, d.jar.y - 318) < 85 && d.candleOn) {
+      if (!d.jar.placed && dragTarget !== 'k6b11_jar' && Math.hypot(d.jar.x - 470, d.jar.y - 318) < 85 && d.candleOn) {
         d.jar.placed = true; d.jar.x = 470; d.jar.y = 318; d.run.covered = true; LabAudio.playGlassClick();
       }
       if (d.jar.placed) {
@@ -694,6 +720,11 @@ const LabK6Extra = {
           d.run.compared = true;
           helpers.unlock('k6_b12_tn1', 'Kim loại dẫn nhiệt nhanh nhất; nhựa, gỗ và sứ dẫn nhiệt kém!');
         }
+      } else {
+        d.heat.metal = Math.max(26, d.heat.metal - dt * 12);
+        d.heat.ceramic = Math.max(26, d.heat.ceramic - dt * 6);
+        d.heat.plastic = Math.max(26, d.heat.plastic - dt * 5);
+        d.heat.wood = Math.max(26, d.heat.wood - dt * 4);
       }
     } else if (lid === 'k6_b12' && expId === 'tn2') {
       d.samples.forEach(sm => {
@@ -726,6 +757,33 @@ const LabK6Extra = {
       }
       const overLimestone = pip.fill > 0.08 && Math.hypot(pip.x - 475, (pip.y + 66) - 345) < 82;
       if (overLimestone) {
+        if (!autoActive && helpers.minigameEnabled && dragTarget === 'k6b13_pip' && !LabMinigame.active && !d.mgDone) {
+          helpers.cancelDrag();
+          pip.x = pip.hx; pip.y = pip.hy;
+          LabMinigame.open({
+            mode: 'dropper_topdown',
+            title: 'Nhỏ HCl 1 M lên đá vôi CaCO₃',
+            subtitle: 'Góc nhìn cận cảnh · Chạm đúng vùng xanh lá để nhỏ từng giọt acid',
+            actionLabel: 'NHỎ HCl',
+            hitText: 'Sủi bọt khí CO₂ mạnh!',
+            needed: 3,
+            speed: 0.90,
+            zoneWidth: 0.30,
+            dropColor: 'rgba(186,230,253,0.9)',
+            onHit: () => {
+              pip.fill = Math.max(0, pip.fill - 0.25);
+              d.fizzT += 0.4;
+              LabAudio.playDrop();
+              if (d.fizzT >= 1.0 && !d.run.fizzed) {
+                d.run.fizzed = true;
+                helpers.unlock('k6_b13_tn1', 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑ (đá vôi sủi bọt mạnh)!');
+              }
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
+          });
+          return;
+        }
         pip.squeezing = true;
         if (pip.dropCooldown <= 0) {
           pip.dropCooldown = 0.26;
@@ -747,6 +805,33 @@ const LabK6Extra = {
     } else if (lid === 'k6_b15' && expId === 'tn1') {
       const over = Math.hypot(d.mud.x - 525, d.mud.y - 155) < 105;
       if (over && d.mud.left > 0.02) {
+        if (!autoActive && helpers.minigameEnabled && dragTarget === 'k6b15_mud' && !LabMinigame.active && !d.mgDone) {
+          helpers.cancelDrag();
+          d.mud.x = d.mud.hx; d.mud.y = d.mud.hy; d.mud.angle = 0; d.mud.pouring = false;
+          LabMinigame.open({
+            mode: 'measure_closeup',
+            title: 'Rót từ từ hỗn hợp nước + cát qua phễu lọc',
+            subtitle: 'Góc nhìn cận cảnh · Chạm vùng xanh lá để rót đều không tràn giấy lọc',
+            actionLabel: 'RÓT QUA PHỄU',
+            hitText: 'Nước trong đang chảy xuống cốc!',
+            needed: 2,
+            speed: 0.88,
+            zoneWidth: 0.30,
+            onHit: () => {
+              d.mud.left = Math.max(0, d.mud.left - 0.5);
+              d.filtered = Math.min(1, d.filtered + 0.5);
+              d.run.poured = true;
+              LabAudio.playDrop();
+              if (d.filtered >= 0.95 && !d.run.done) {
+                d.run.done = true;
+                helpers.unlock('k6_b15_tn1', 'Lọc thành công! Cát giữ trên giấy lọc, nước trong chảy xuống cốc.');
+              }
+            },
+            onComplete: () => { d.mgDone = true; },
+            onDismiss: () => { d.mgDone = true; }
+          });
+          return;
+        }
         d.mud.angle = damp(d.mud.angle, 0.85, 6, dt);
         d.mud.pouring = true;
         d.mud.left = Math.max(0, d.mud.left - dt * 0.42);
@@ -884,7 +969,7 @@ const LabK6Extra = {
       drawDialSlider('Ốc sơ cấp', d.focus, 75, 258, '#0369a1');
       drawDialSlider('Ốc vi cấp', d.fine, 70, 338, '#7c3aed');
       ctx.restore();
-      drawReadoutPill(ctx, 510, 452, blurAmt < 0.2 ? 'Rõ nét! Tế bào biểu bì vảy hành' : (d.lampOn ? 'Kéo 2 ốc vào khấc xanh để lấy nét' : 'Chạm nút BẬT ĐÈN trên thân kính'), blurAmt < 0.2 ? 'success' : 'normal', isDark, 255);
+      drawReadoutPill(ctx, 510, 452, blurAmt < 0.2 ? 'Rõ nét! Tế bào biểu bì vảy hành' : (d.lampOn ? 'Kéo 2 ốc vào mốc xanh để lấy nét' : 'Chạm nút BẬT ĐÈN trên thân kính'), blurAmt < 0.2 ? 'success' : 'normal', isDark, 255);
     } else if (lid === 'k6_b8' && expId === 'tn1') {
       drawTripodGauze(ctx, 500, 330, 140, 98, isDark);
       drawSpiritLamp(ctx, d.lamp, isDark, nowMs);
@@ -896,7 +981,9 @@ const LabK6Extra = {
       drawLabThermometer(ctx, 645, 285, d.temp, isDark);
       if (dragTarget === 'k6b8_tn1_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 44);
       drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 1.0, 0, 0, nowMs);
-      drawReadoutPill(ctx, d.lighter.x, 456, d.lighter.on ? 'Bật lửa đang cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 108);
+      if (Math.abs(d.lighter.x - 500) > 185) {
+        drawReadoutPill(ctx, d.lighter.x, 456, d.lighter.on ? 'Bật lửa đang cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 108);
+      }
       drawReadoutPill(ctx, 500, 456, `${Math.round(d.temp)} °C · ${d.melted > 0.85 ? 'Lỏng (đã nóng chảy)' : (d.melted < 0.15 ? 'Rắn' : 'Đang chuyển thể')}`, d.melted > 0.85 ? 'warn' : 'normal', isDark, 240);
     } else if (lid === 'k6_b8' && expId === 'tn2') {
       drawRetortStand(ctx, { x: 645, y: 428, h: 275, armY: 195, clampX: 552, clampType: 'jaw' }, isDark);
@@ -906,7 +993,9 @@ const LabK6Extra = {
       drawLabThermometer(ctx, 540, 222, d.temp, isDark);
       if (dragTarget === 'k6b8_tn2_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 44);
       drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 1.0, 0, 0, nowMs);
-      drawReadoutPill(ctx, d.lighter.x, 456, d.lighter.on ? 'Bật lửa đang cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 108);
+      if (Math.abs(d.lighter.x - 500) > 185) {
+        drawReadoutPill(ctx, d.lighter.x, 456, d.lighter.on ? 'Bật lửa đang cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 108);
+      }
       drawReadoutPill(ctx, 500, 456, `Nhiệt độ: ${Math.round(d.temp)} °C${d.temp >= 99.5 ? ' (Đang sôi — ổn định!)' : ''}`, d.temp >= 99.5 ? 'success' : 'normal', isDark, 245);
     } else if (lid === 'k6_b11_kk' && expId === 'tn1') {
       drawTestTubeInRack(ctx, { x: 380, y: 315, ml: d.iceInTube ? 2.6 : 0.6, pxPerMl: 30, liquidTop: 'rgba(186,230,253,0.75)', liquidBot: 'rgba(56,189,248,0.65)', tagText: 'A · Đá', tagColor: '#0369a1', volumeLabel: d.mist > 0.4 ? 'Có giọt nước ngoài thành!' : 'Ống A (lạnh)', volumeMode: d.mist > 0.4 ? 'success' : 'normal' }, isDark, true);
@@ -966,11 +1055,14 @@ const LabK6Extra = {
       ctx.restore();
       if (dragTarget === 'k6b11_lighter') drawActiveHalo(ctx, d.lighter.x, d.lighter.y, 44);
       drawUtilityLighter(ctx, d.lighter.x, d.lighter.y, d.lighter.on, d.lighter.spark, 1.0, 0, 0, nowMs);
-      drawReadoutPill(ctx, d.lighter.x, 462, d.lighter.on ? 'Bật lửa đang cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 102);
+      if (Math.abs(d.lighter.x - 470) > 190) {
+        drawReadoutPill(ctx, d.lighter.x, 462, d.lighter.on ? 'Bật lửa đang cháy' : 'Bật lửa', d.lighter.on ? 'hot' : 'normal', isDark, 102);
+      }
       drawReadoutPill(ctx, 470, 462, d.jar.placed ? `Mực nước dâng: ${Math.round(d.waterRise * 20)}% thể tích (~1/5 O₂)` : 'Châm nến rồi úp ống đong vạch chia', d.waterRise > 0.9 ? 'success' : 'normal', isDark, 260);
     } else if (lid === 'k6_b12' && expId === 'tn1') {
       // Hot water bath + draggable 4-spoon rack
-      drawGlassBeaker(ctx, { x: 500, y: 345, w: 460, h: 145, ml: 190, maxMl: 250, liquidColor: 'rgba(253,186,116,0.52)', liquidDeep: 'rgba(251,146,60,0.40)', temp: 80, steam: true, nowMs }, isDark);
+      drawGlassBeaker(ctx, { x: 500, y: 345, w: 460, h: 145, ml: 190, maxMl: 250, liquidColor: 'rgba(253,186,116,0.52)', liquidDeep: 'rgba(251,146,60,0.40)', steam: true, nowMs }, isDark);
+      drawReadoutPill(ctx, 815, 330, 'Nước nóng 80°C', 'hot', isDark, 126);
       const spoons = [
         { k: 'metal', name: 'Kim loại', dx: -156, c: '#94a3b8' },
         { k: 'plastic', name: 'Nhựa', dx: -52, c: '#38bdf8' },

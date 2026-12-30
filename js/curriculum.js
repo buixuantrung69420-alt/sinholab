@@ -1596,6 +1596,17 @@ const QUIZ_BANK = {
         ],
         correct: 0,
         explain: 'Hơi nước H₂O ngưng tụ làm mờ thành bình, còn CO₂ tác dụng với Ca(OH)₂ tạo kết tủa trắng CaCO₃: CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O.'
+      },
+      {
+        q: 'Phương trình hóa học nào biểu diễn đúng phản ứng đốt cháy hoàn toàn khí butane (C₄H₁₀)?',
+        options: [
+          '2C₄H₁₀ + 13O₂ —(t°)→ 8CO₂ + 10H₂O',
+          'C₄H₁₀ + 4O₂ —(t°)→ 4CO + 5H₂',
+          'C₄H₁₀ + 5O₂ —(t°)→ 4CO₂ + 5H₂',
+          '2C₄H₁₀ + 9O₂ —(t°)→ 8CO + 10H₂O'
+        ],
+        correct: 0,
+        explain: 'Đốt cháy hoàn toàn alkane C₄H₁₀ tạo CO₂ và H₂O: 2C₄H₁₀ + 13O₂ —(t°)→ 8CO₂ + 10H₂O.'
       }
     ]
   },
@@ -1614,6 +1625,28 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Alkene là hydrocarbon mạch hở có chứa một liên kết đôi C=C trong phân tử, công thức chung CₙH₂ₙ (n ≥ 2).'
+      },
+      {
+        q: 'Phương trình hóa học đúng khi đốt cháy hoàn toàn khí ethylene (C₂H₄) là gì?',
+        options: [
+          'C₂H₄ + 2O₂ —(t°)→ 2CO + 2H₂O',
+          'C₂H₄ + 3O₂ —(t°)→ 2CO₂ + 2H₂O',
+          'C₂H₄ + O₂ —(t°)→ 2C + 2H₂O',
+          '2C₂H₄ + 5O₂ —(t°)→ 4CO₂ + 2H₂O'
+        ],
+        correct: 1,
+        explain: 'Ethylene cháy sáng và tỏa nhiệt mạnh: C₂H₄ + 3O₂ —(t°)→ 2CO₂ + 2H₂O.'
+      },
+      {
+        q: 'Trong thí nghiệm điều chế ethylene (C₂H₄) ở Hình 24.1, hỗn hợp hóa chất trong bình cầu gồm những chất nào?',
+        options: [
+          'Đá vôi CaCO₃ và dung dịch HCl.',
+          'Cồn 96° (ethylic alcohol) và dung dịch H₂SO₄ đặc.',
+          'Muối ăn NaCl và nước cất.',
+          'Giấm ăn CH₃COOH và bột CuO.'
+        ],
+        correct: 1,
+        explain: 'Đun nóng ethylic alcohol với H₂SO₄ đặc xúc tác tách nước tạo khí ethylene (C₂H₄).'
       }
     ]
   },
@@ -1632,6 +1665,28 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Ethylene làm mất màu dung dịch nước bromine (phản ứng cộng: C₂H₄ + Br₂ → C₂H₄Br₂), còn alkane không phản ứng ở điều kiện thường.'
+      },
+      {
+        q: 'Phương trình hóa học nào biểu diễn đúng phản ứng giữa ethylene và dung dịch bromine?',
+        options: [
+          'CH₂=CH₂ + Br₂ → CH₂Br–CH₂Br',
+          'CH₂=CH₂ + Br₂ → CH≡CH + 2HBr',
+          'CH₂=CH₂ + 2Br₂ → C₂Br₄ + 2H₂',
+          'CH₂=CH₂ + H₂O → C₂H₅OH'
+        ],
+        correct: 0,
+        explain: 'Liên kết đôi C=C dễ cộng phân tử Br₂ tạo sản phẩm không màu CH₂Br–CH₂Br (C₂H₄Br₂).'
+      },
+      {
+        q: 'Ngoài phản ứng cộng bromine, ethylene còn có phản ứng trùng hợp để sản xuất vật liệu quen thuộc nào?',
+        options: [
+          'Thủy tinh trong suốt.',
+          'Chất dẻo polyethylene (nhựa PE).',
+          'Muối ăn tinh khiết.',
+          'Gương bạc.'
+        ],
+        correct: 1,
+        explain: 'Nhiều phân tử ethylene kết hợp với nhau (trùng hợp) tạo nhựa polyethylene (PE), hoặc cộng nước tạo ethylic alcohol.'
       }
     ]
   },
@@ -1650,6 +1705,28 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Oxygen là khí duy trì sự cháy; nồng độ O₂ tinh khiết trong bình cao hơn nhiều so với ~21% trong không khí nên tàn đóm bùng cháy sáng.'
+      },
+      {
+        q: 'Trong thành phần không khí sạch, khí oxygen (O₂) chiếm tỉ lệ thể tích khoảng bao nhiêu?',
+        options: [
+          'Khoảng 78%.',
+          'Khoảng 21%.',
+          'Khoảng 1%.',
+          'Khoảng 50%.'
+        ],
+        correct: 1,
+        explain: 'Không khí gồm khoảng 78% nitrogen, 21% oxygen và 1% các khí khác (CO₂, hơi nước, khí hiếm).'
+      },
+      {
+        q: 'Ứng dụng nào sau đây dựa trực tiếp vào vai trò duy trì sự hô hấp và sự cháy của khí oxygen?',
+        options: [
+          'Bơm vào bình thở cho bệnh nhân, thợ lặn và cung cấp cho lò đốt, hàn cắt kim loại.',
+          'Dùng làm chất chữa cháy dập tắt đám cháy xăng dầu.',
+          'Dùng để làm đục nước vôi trong.',
+          'Dùng để tách dầu ăn khỏi nước.'
+        ],
+        correct: 0,
+        explain: 'Oxygen cần thiết cho sự hô hấp của con người/sinh vật và giúp nhiên liệu cháy nhanh, tỏa nhiệt cao.'
       }
     ]
   },
@@ -1668,6 +1745,28 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Thuốc tím rắn hòa tan đều vào nước tạo hỗn hợp đồng nhất màu tím: KMnO₄ là chất tan, nước là dung môi.'
+      },
+      {
+        q: 'Đặc điểm nào giúp phân biệt dung dịch (như nước muối, KMnO₄) với huyền phù (như nước phù sa)?',
+        options: [
+          'Dung dịch đồng nhất, trong suốt và không bị lắng cặn khi để yên.',
+          'Dung dịch luôn có các hạt rắn lơ lửng đục ngầu.',
+          'Huyền phù luôn trong suốt không màu.',
+          'Dung dịch luôn tách thành 2 lớp nổi trên nhau.'
+        ],
+        correct: 0,
+        explain: 'Dung dịch là hỗn hợp đồng nhất; còn huyền phù chứa chất rắn không tan lơ lửng, để yên sẽ lắng xuống đáy.'
+      },
+      {
+        q: 'Để pha đường hoặc muối ăn tan nhanh hơn vào nước, biện pháp thực tế nào hiệu quả nhất?',
+        options: [
+          'Để yên cốc nước trong tủ lạnh.',
+          'Khuấy đều, dùng nước ấm hoặc nghiền nhỏ hạt chất rắn.',
+          'Đậy nắp kín và không chạm vào cốc.',
+          'Cho thêm dầu ăn vào cốc.'
+        ],
+        correct: 1,
+        explain: 'Khuấy đều, đun nóng (tăng nhiệt độ) và nghiền nhỏ chất rắn giúp tăng tốc độ hòa tan.'
       }
     ]
   },
@@ -1686,6 +1785,28 @@ const QUIZ_BANK = {
         ],
         correct: 2,
         explain: 'Muối ăn tan trong nước nhưng không bay hơi khi đun nóng, nên đun bay hơi nước (cô cạn) sẽ thu được muối kết tinh.'
+      },
+      {
+        q: 'Trong thí nghiệm cô cạn dung dịch nước muối trên đèn cồn, quá trình nào đã giúp nước thoát ra khỏi bát sứ?',
+        options: [
+          'Sự đông đặc.',
+          'Sự bay hơi (hóa hơi) của nước khi đun nóng.',
+          'Sự ngưng tụ.',
+          'Sự cháy của muối ăn.'
+        ],
+        correct: 1,
+        explain: 'Nước bay hơi khi đun nóng, còn muối ăn không bay hơi nên kết tinh lại thành tinh thể màu trắng.'
+      },
+      {
+        q: 'Để tách hỗn hợp gồm cát lẫn trong nước và hỗn hợp gồm dầu ăn lẫn trong nước, lần lượt cần dùng phương pháp nào?',
+        options: [
+          'Phương pháp lọc (cát + nước) và phương pháp chiết (dầu ăn + nước).',
+          'Đều dùng phương pháp cô cạn.',
+          'Phương pháp chiết (cát + nước) và phương pháp lọc (dầu ăn + nước).',
+          'Dùng nam châm để tách cả hai.'
+        ],
+        correct: 0,
+        explain: 'Chất rắn không tan (cát) tách bằng lọc; hai chất lỏng không tan vào nhau (dầu và nước) tách bằng phễu chiết.'
       }
     ]
   },
@@ -1704,6 +1825,28 @@ const QUIZ_BANK = {
         ],
         correct: 0,
         explain: 'NaCl được tạo bởi liên kết ion; khi tan trong nước giải phóng các ion dương Na⁺ và ion âm Cl⁻ dẫn điện.'
+      },
+      {
+        q: 'Liên kết ion và liên kết cộng hóa trị được hình thành như thế nào?',
+        options: [
+          'Liên kết ion do cho–nhận electron; liên kết cộng hóa trị do dùng chung electron.',
+          'Cả hai đều chỉ do dùng chung electron.',
+          'Liên kết cộng hóa trị chỉ tạo thành giữa các kim loại.',
+          'Liên kết ion chỉ có ở chất khí.'
+        ],
+        correct: 0,
+        explain: 'Liên kết ion hình thành bởi lực hút giữa các ion trái dấu (cho–nhận electron); liên kết cộng hóa trị hình thành nhờ cặp electron dùng chung.'
+      },
+      {
+        q: 'Tính chất vật lí phổ biến của chất có liên kết ion (như NaCl) ở điều kiện thường là gì?',
+        options: [
+          'Chất khí nhẹ, dễ bay hơi ở nhiệt độ phòng.',
+          'Chất rắn, khó nóng chảy, khó bay hơi và thường tan tốt trong nước.',
+          'Không bao giờ tan trong nước.',
+          'Luôn ở thể lỏng có mùi thơm.'
+        ],
+        correct: 1,
+        explain: 'Các hợp chất ion có lực hút tĩnh điện mạnh giữa các ion nên thường là chất rắn, nhiệt độ nóng chảy cao.'
       }
     ]
   },
@@ -1722,11 +1865,33 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Trong hỗn hợp vật lí Fe + S, mỗi chất vẫn giữ nguyên tính chất riêng: Fe có từ tính nên bị nam châm hút sạch.'
+      },
+      {
+        q: 'Khi đưa hai cực của hai thanh nam châm lại gần nhau, tương tác từ xảy ra theo quy luật nào?',
+        options: [
+          'Các cực cùng tên đẩy nhau, các cực khác tên hút nhau.',
+          'Các cực cùng tên hút nhau, các cực khác tên đẩy nhau.',
+          'Chỉ có cực Bắc mới hút được vật liệu sắt.',
+          'Mọi cực đều luôn đẩy nhau.'
+        ],
+        correct: 0,
+        explain: 'Nam châm có hai cực Bắc (N) – Nam (S); hai cực cùng tên đẩy nhau, hai cực khác tên hút nhau.'
+      },
+      {
+        q: 'Trong các kim loại sau đây, nhóm vật liệu nào có từ tính bị nam châm hút mạnh?',
+        options: [
+          'Đồng (Cu), nhôm (Al), vàng (Au).',
+          'Sắt (Fe), thép, nickel (Ni), cobalt (Co).',
+          'Chì (Pb), kẽm (Zn), bạc (Ag).',
+          'Thủy tinh, nhựa và gỗ.'
+        ],
+        correct: 1,
+        explain: 'Vật liệu có từ tính gồm sắt, thép, nickel, cobalt; trong nhà máy tái chế thường dùng nam châm lớn để thu gom sắt thép.'
       }
     ]
   },
   k7_hohap: {
-    subtitle: 'KHTN 7 · Bài 25: Hô hấp tế bào ở thực vật (hạt nảy mầm)',
+    subtitle: 'KHTN 7 · Bài 27: Hô hấp tế bào ở thực vật (hạt nảy mầm)',
     conclusion: 'Hạt đang nảy mầm diễn ra quá trình hô hấp tế bào mạnh mẽ, phân giải chất hữu cơ với sự tham gia của O₂ và thải ra khí CO₂ (làm vẩn đục nước vôi trong) cùng năng lượng.',
     nextAction: { lesson: 'k8_puhh', exp: 'tn1', label: 'Khám phá tiếp Lớp 8' },
     questions: [
@@ -1740,13 +1905,35 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Khí CO₂ do quá trình hô hấp tế bào thải ra tác dụng với Ca(OH)₂ tạo kết tủa trắng CaCO₃.'
+      },
+      {
+        q: 'Phương trình hóa học giải thích lớp váng trắng đục xuất hiện trên mặt cốc nước vôi trong là gì?',
+        options: [
+          'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O',
+          'O₂ + Ca(OH)₂ → CaO + H₂O₂',
+          'H₂O + CaCO₃ → Ca(OH)₂ + CO₂',
+          'CO₂ + H₂O → C₆H₁₂O₆ + O₂'
+        ],
+        correct: 0,
+        explain: 'Khí CO₂ phản ứng với dung dịch Ca(OH)₂ tạo chất kết tủa CaCO₃ màu trắng không tan.'
+      },
+      {
+        q: 'Vì sao khi bảo quản hạt giống hoặc nông sản (thóc, đậu, ngô) trong kho, người ta phải phơi khô và giữ nơi thoáng mát?',
+        options: [
+          'Để hạn chế cường độ hô hấp tế bào, tránh làm hao hụt chất dinh dưỡng và sinh nhiệt làm hỏng hạt.',
+          'Để hạt quang hợp mạnh hơn trong bóng tối.',
+          'Để hạt hút thêm thật nhiều hơi nước.',
+          'Để tăng lượng khí CO₂ làm hạt nảy mầm ngay trong kho.'
+        ],
+        correct: 0,
+        explain: 'Độ ẩm cao và nhiệt độ ấm kích thích hạt hô hấp mạnh, tiêu tốn chất hữu cơ và dễ gây ẩm mốc.'
       }
     ]
   },
   k8_puhh: {
     subtitle: 'KHTN 8 · Bài 2: Phản ứng hóa học (Fe + S → FeS)',
     conclusion: 'Phản ứng hóa học là quá trình biến đổi từ chất này thành chất khác. Khi đun nóng, sắt tác dụng với lưu huỳnh tạo chất mới Iron(II) sulfide (FeS) màu xám đen, không bị nam châm hút.',
-    nextAction: { lesson: 'k8_xuctac', exp: 'tn1', label: 'Sang Bài 6: Chất xúc tác' },
+    nextAction: { lesson: 'k8_xuctac', exp: 'tn1', label: 'Sang Bài 7: Chất xúc tác' },
     questions: [
       {
         q: 'Dấu hiệu nào chứng tỏ đã xảy ra phản ứng hóa học khi đun nóng hỗn hợp bột Fe và S?',
@@ -1758,11 +1945,33 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Phương trình: Fe + S —(t°)→ FeS. Sản phẩm mới FeS không có từ tính chứng tỏ sắt đã biến đổi thành chất khác.'
+      },
+      {
+        q: 'Trong thí nghiệm ở Bài 2, vì sao phải phân biệt trường hợp "nước đá nóng chảy rồi sôi" với "đun bột Fe và S"?',
+        options: [
+          'Nước đá chuyển thể là biến đổi vật lí (không tạo chất mới), còn Fe + S tạo FeS là biến đổi hóa học (có chất mới).',
+          'Cả hai quá trình đều tạo ra chất mới.',
+          'Đun bột Fe và S chỉ là biến đổi vật lí.',
+          'Nước sôi tạo ra khí oxygen và hydrogen.'
+        ],
+        correct: 0,
+        explain: 'Chuyển thể của nước giữ nguyên bản chất H₂O (biến đổi vật lí), còn phản ứng Fe + S tạo chất mới FeS.'
+      },
+      {
+        q: 'Khi trộn bột sắt và lưu huỳnh theo tỉ lệ khối lượng 7 : 4 nhưng chưa đun nóng, dùng nam châm đưa lại gần sẽ có hiện tượng gì?',
+        options: [
+          'Không hút được gì cả.',
+          'Nam châm hút tách riêng được bột sắt vì chưa xảy ra phản ứng hóa học.',
+          'Nam châm hút cả bột lưu huỳnh màu vàng.',
+          'Hỗn hợp tự bốc cháy.'
+        ],
+        correct: 1,
+        explain: 'Khi chưa đun nóng, Fe và S mới chỉ là hỗn hợp vật lí nên Fe vẫn giữ nguyên từ tính.'
       }
     ]
   },
   k8_xuctac: {
-    subtitle: 'KHTN 8 · Bài 6: Tốc độ phản ứng và chất xúc tác',
+    subtitle: 'KHTN 8 · Bài 7: Tốc độ phản ứng và chất xúc tác',
     conclusion: 'Chất xúc tác là chất làm tăng tốc độ phản ứng nhưng không bị biến đổi về lượng và chất sau phản ứng: 2H₂O₂ —(MnO₂)→ 2H₂O + O₂↑.',
     nextAction: { lesson: 'k8_acidbase', exp: 'tn1', label: 'Sang Bài 8–9: Acid & Base' },
     questions: [
@@ -1776,6 +1985,28 @@ const QUIZ_BANK = {
         ],
         correct: 0,
         explain: 'MnO₂ là chất xúc tác giúp H₂O₂ phân hủy giải phóng khí O₂ cực nhanh ở ngay nhiệt độ thường.'
+      },
+      {
+        q: 'Phương trình hóa học của phản ứng phân hủy dung dịch hydrogen peroxide (H₂O₂) có xúc tác MnO₂ là gì?',
+        options: [
+          '2H₂O₂ —(MnO₂)→ 2H₂O + O₂↑',
+          'H₂O₂ —(MnO₂)→ H₂↑ + O₂↑',
+          '2H₂O₂ + MnO₂ → Mn(OH)₄ + O₂↑',
+          'H₂O₂ + H₂O → 2H₂O + H₂↑'
+        ],
+        correct: 0,
+        explain: 'H₂O₂ phân hủy thành nước và khí O₂; chất xúc tác MnO₂ không bị tiêu hao về lượng và chất sau phản ứng.'
+      },
+      {
+        q: 'Ngoài dùng chất xúc tác, những yếu tố nào khác cũng làm tăng tốc độ phản ứng hóa học?',
+        options: [
+          'Giảm nhiệt độ và giảm nồng độ chất phản ứng.',
+          'Tăng nồng độ, tăng nhiệt độ và tăng diện tích bề mặt tiếp xúc của chất rắn.',
+          'Đậy kín nắp ống nghiệm và giữ lạnh tuyệt đối.',
+          'Pha loãng tối đa dung dịch bằng nước cất.'
+        ],
+        correct: 1,
+        explain: 'Tốc độ phản ứng tăng khi tăng nồng độ, nhiệt độ, diện tích tiếp xúc (nghiền nhỏ) hoặc dùng chất xúc tác phù hợp.'
       }
     ]
   },
@@ -1794,6 +2025,28 @@ const QUIZ_BANK = {
         ],
         correct: 1,
         explain: 'Dung dịch Base (kiềm) như NaOH làm Phenolphthalein chuyển từ không màu sang màu hồng đặc trưng.'
+      },
+      {
+        q: 'Khi nhỏ vài giọt dung dịch HCl vào ống nghiệm chứa NaOH đã có màu hồng phenolphthalein, hiện tượng nào xảy ra khi acid vừa đủ?',
+        options: [
+          'Màu hồng nhạt dần rồi mất hẳn do phản ứng trung hòa: NaOH + HCl → NaCl + H₂O.',
+          'Màu hồng chuyển sang xanh lam đậm.',
+          'Dung dịch sủi bọt khí Cl₂ màu vàng lục.',
+          'Xuất hiện kết tủa trắng không tan.'
+        ],
+        correct: 0,
+        explain: 'Phản ứng trung hòa tạo muối NaCl và H₂O có môi trường trung tính nên phenolphthalein trở lại không màu.'
+      },
+      {
+        q: 'Nếu chỉ có một mẩu giấy quỳ tím, có thể phân biệt được hai lọ mất nhãn chứa dung dịch HCl và dung dịch NaOH không?',
+        options: [
+          'Không thể phân biệt vì cả hai đều không màu.',
+          'Có: dung dịch HCl làm quỳ tím hóa đỏ, dung dịch NaOH làm quỳ tím hóa xanh.',
+          'Chỉ nhận biết được HCl, còn NaOH không làm đổi màu quỳ.',
+          'Cả hai đều làm quỳ tím mất màu hoàn toàn.'
+        ],
+        correct: 1,
+        explain: 'Acid làm quỳ tím hóa đỏ, còn dung dịch kiềm (base tan) làm quỳ tím hóa xanh.'
       }
     ]
   },
@@ -1808,6 +2061,28 @@ const QUIZ_BANK = {
         options: ['Muối NaCl màu trắng.', 'Muối FeCl₃ dạng khói nâu đỏ.', 'Khí H₂ không màu.', 'Dung dịch màu xanh lam.'],
         correct: 1,
         explain: '2Fe + 3Cl₂ —t°→ 2FeCl₃ (iron(III) chloride màu nâu đỏ).'
+      },
+      {
+        q: 'Khi đưa mẩu natri (Na) nóng chảy vào bình chứa khí chlorine (Cl₂) màu vàng lục, hiện tượng và phương trình đúng là gì?',
+        options: [
+          'Na cháy sáng tạo tinh thể muối NaCl màu trắng: 2Na + Cl₂ —(t°)→ 2NaCl.',
+          'Na không phản ứng với khí Cl₂.',
+          'Tạo khí H₂ không màu: Na + Cl₂ → NaH + Cl₂.',
+          'Tạo kết tủa màu nâu đỏ dưới đáy bình.'
+        ],
+        correct: 0,
+        explain: 'Kim loại Na phản ứng mạnh với phi kim Cl₂ tạo muối ăn NaCl màu trắng: 2Na + Cl₂ —(t°)→ 2NaCl.'
+      },
+      {
+        q: 'Trong thí nghiệm với khí Cl₂ (khí độc màu vàng lục), nguyên tắc an toàn phòng thí nghiệm nào cần tuân thủ?',
+        options: [
+          'Thực hiện trong tủ hút hoặc đậy kín bình phản ứng ngay sau khi đưa kim loại vào, không hít trực tiếp khí Cl₂.',
+          'Mở rộng nắp bình và ghé sát mũi ngửi mùi khí.',
+          'Dùng tay không bốc trực tiếp mẩu natri.',
+          'Đổ nước vào bình natri ngay khi đang cháy.'
+        ],
+        correct: 0,
+        explain: 'Khí Cl₂ rất độc và ăn mòn đường hô hấp; kim loại Na phải gắp bằng panh, không cầm bằng tay.'
       }
     ]
   },
@@ -1822,6 +2097,28 @@ const QUIZ_BANK = {
         options: ['Ag, Cu, H, Fe, Na', 'Na, Fe, H, Cu, Ag', 'Cu, Fe, Na, H, Ag', 'Fe, Na, Cu, Ag, H'],
         correct: 1,
         explain: 'Na phản ứng nước > Fe đẩy H₂ khỏi HCl > H > Cu đẩy Ag khỏi AgNO₃ > Ag.'
+      },
+      {
+        q: 'Phương trình hóa học nào xảy ra ở TN 3 khi nhúng dây đồng vào dung dịch AgNO₃ 2%?',
+        options: [
+          'Cu + AgNO₃ → CuNO₃ + Ag↓',
+          'Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag↓',
+          '2Cu + AgNO₃ → Cu₂O + AgNO₃',
+          'Không có phản ứng xảy ra vì Ag mạnh hơn Cu.'
+        ],
+        correct: 1,
+        explain: 'Đồng đứng trước bạc nên đẩy bạc ra khỏi dung dịch muối: Cu + 2AgNO₃ → Cu(NO₃)₂ (xanh lam) + 2Ag.'
+      },
+      {
+        q: 'Dãy hoạt động hóa học đầy đủ K, Na, Ca, Mg, Al, Zn, Fe, Pb, (H), Cu, Ag, Au giúp dự đoán điều gì?',
+        options: [
+          'Khả năng phản ứng của kim loại với nước, dung dịch acid và dung dịch muối của kim loại khác.',
+          'Màu sắc của tất cả các nguyên tố phi kim.',
+          'Nhiệt độ sôi của các hydrocarbon.',
+          'Cách đọc giá trị trên lực kế.'
+        ],
+        correct: 0,
+        explain: 'Kim loại đứng trước (H) đẩy được H₂ khỏi acid loãng; kim loại đứng trước (trừ K, Na, Ca...) đẩy được kim loại đứng sau khỏi dung dịch muối.'
       }
     ]
   },
@@ -1836,6 +2133,28 @@ const QUIZ_BANK = {
         options: ['Vì iodine bị bay hơi hết.', 'Vì tinh bột trong ống (1) đã bị thủy phân hết dưới tác dụng của acid HCl và nhiệt.', 'Vì hồ tinh bột không phản ứng với iodine.', 'Vì nước sôi làm hỏng ống nghiệm.'],
         correct: 1,
         explain: 'Acid HCl xúc tác cho phản ứng thủy phân tinh bột khi đun nóng nên không còn tinh bột để tạo màu với iodine.'
+      },
+      {
+        q: 'Để nhận biết tinh bột có trong cơm, khoai tây hoặc mặt cắt củ sắn tươi, ta có thể nhỏ thuốc thử nào?',
+        options: [
+          'Dung dịch phenolphthalein.',
+          'Dung dịch iodine (I₂) — sẽ xuất hiện màu xanh tím đặc trưng.',
+          'Dung dịch muối ăn NaCl.',
+          'Nước vôi trong Ca(OH)₂.'
+        ],
+        correct: 1,
+        explain: 'Tinh bột tác dụng với iodine tạo hợp chất có màu xanh tím đặc trưng.'
+      },
+      {
+        q: 'Sản phẩm cuối cùng của quá trình thủy phân hoàn toàn tinh bột (trong môi trường acid hoặc enzyme) là gì?',
+        options: [
+          'Acetic acid (CH₃COOH).',
+          'Đường glucose (C₆H₁₂O₆).',
+          'Khí ethylene (C₂H₄).',
+          'Muối NaCl.'
+        ],
+        correct: 1,
+        explain: 'Phản ứng thủy phân hoàn toàn tinh bột (C₆H₁₀O₅)ₙ tạo thành các phân tử đường glucose C₆H₁₂O₆.'
       }
     ]
   },
@@ -1850,6 +2169,28 @@ const QUIZ_BANK = {
         options: ['Ngọn lửa màu xanh lam, không mùi.', 'Cháy sém và có mùi khét đặc trưng (như tóc cháy).', 'Tạo lớp bạc sáng bóng.', 'Tỏa mùi thơm như quả chín.'],
         correct: 1,
         explain: 'Khi bị đốt cháy mạnh, protein bị phân hủy tạo ra mùi khét đặc trưng.'
+      },
+      {
+        q: 'Ở ống (1) thêm vài giọt HCl 1 M và ống (2) hơ nóng nhẹ lòng trắng trứng, hiện tượng chung quan sát được là gì?',
+        options: [
+          'Lòng trắng trứng bị đông tụ thành khối trắng đục.',
+          'Lòng trắng trứng bay hơi hết không để lại dấu vết.',
+          'Lòng trắng trứng đổi sang màu xanh tím.',
+          'Sủi bọt khí H₂ rất mạnh.'
+        ],
+        correct: 0,
+        explain: 'Protein bị đông tụ khi đun nóng hoặc khi tác dụng với acid, base và một số muối.'
+      },
+      {
+        q: 'Cách đơn giản nhất để phân biệt vải tơ tằm/len tự nhiên (chứa protein) với vải sợi nhân tạo (nylon) là gì?',
+        options: [
+          'Ngâm cả hai vào nước muối.',
+          'Đốt một mẩu nhỏ: tơ tằm/len có mùi khét như tóc cháy và tro bóp vỡ vụn, còn sợi tổng hợp vón cục cứng.',
+          'Nhỏ giọt dung dịch iodine.',
+          'Đưa thanh nam châm lại gần.'
+        ],
+        correct: 1,
+        explain: 'Sợi tơ tằm, len tự nhiên bản chất là protein nên khi đốt có mùi khét đặc trưng (giống tóc/sừng cháy).'
       }
     ]
   },
@@ -1864,6 +2205,28 @@ const QUIZ_BANK = {
         options: ['Hướng Đông – Tây.', 'Hướng Bắc – Nam.', 'Một hướng ngẫu nhiên tùy lực đẩy.', 'Đứng yên tại chỗ bị đẩy.'],
         correct: 1,
         explain: 'Do tác dụng từ trường Trái Đất, kim nam châm tự do luôn chỉ theo hướng Bắc – Nam.'
+      },
+      {
+        q: 'Vì sao kim nam châm đặt tự do trên mặt đất luôn chỉ theo hướng Bắc – Nam?',
+        options: [
+          'Do lực hút của Mặt Trăng.',
+          'Do Trái Đất giống như một nam châm khổng lồ có từ trường tác dụng lên kim nam châm.',
+          'Do gió thổi theo một chiều cố định.',
+          'Do lực đẩy Archimedes của không khí.'
+        ],
+        correct: 1,
+        explain: 'Từ trường Trái Đất tác dụng lực từ lên kim nam châm khiến đầu cực Bắc (N) hướng về cực Bắc địa lí.'
+      },
+      {
+        q: 'Ứng dụng quan trọng nhất của tính chất tự định hướng Bắc – Nam của kim nam châm trong đời sống là gì?',
+        options: [
+          'Chế tạo la bàn dùng để xác định phương hướng trên biển, rừng núi và hàng không.',
+          'Chế tạo nhiệt kế đo thân nhiệt.',
+          'Chế tạo phễu chiết tách dầu ăn.',
+          'Chế tạo kính lúp soi gân lá.'
+        ],
+        correct: 0,
+        explain: 'La bàn hoạt động dựa trên kim nam châm quay tự do quanh trục thẳng đứng để chỉ hướng Bắc – Nam.'
       }
     ]
   },
@@ -1878,6 +2241,28 @@ const QUIZ_BANK = {
         options: ['Đi ra từ cực Nam (S), đi vào cực Bắc (N).', 'Đi ra từ cực Bắc (N), đi vào cực Nam (S).', 'Song song không cắt vào hai cực.', 'Luôn hướng thẳng lên trên.'],
         correct: 1,
         explain: 'Quy ước chiều đường sức từ theo chiều từ cực Nam đến cực Bắc của kim nam châm thử: đi ra cực Bắc (N) và đi vào cực Nam (S).'
+      },
+      {
+        q: 'Trong thí nghiệm Oersted, hiện tượng kim nam châm đặt dưới dây dẫn AB bị lệch khi đóng công tắc K chứng minh điều gì?',
+        options: [
+          'Dòng điện chạy qua dây dẫn tạo ra từ trường xung quanh dây dẫn đó.',
+          'Dây dẫn đồng là nam châm vĩnh cửu.',
+          'Kim nam châm bị nóng lên bởi dòng điện.',
+          'Không khí bị nhiễm điện khi đóng khóa K.'
+        ],
+        correct: 0,
+        explain: 'Vùng không gian xung quanh dòng điện tồn tại từ trường có khả năng tác dụng lực từ làm lệch kim nam châm.'
+      },
+      {
+        q: 'Khi quan sát hình ảnh từ phổ tạo bởi mạt sắt trên tấm nhựa, nơi nào có từ trường mạnh hơn?',
+        options: [
+          'Nơi các đường mạt sắt sắp xếp dày đặc hơn (gần hai cực nam châm).',
+          'Nơi hoàn toàn không có mạt sắt.',
+          'Ở bốn góc xa nhất của tấm nhựa.',
+          'Từ trường ở mọi điểm đều yếu như nhau.'
+        ],
+        correct: 0,
+        explain: 'Quy ước biểu diễn từ trường: chỗ nào đường sức từ (và mạt sắt) dày thì từ trường mạnh, chỗ nào thưa thì từ trường yếu.'
       }
     ]
   },
@@ -1892,6 +2277,28 @@ const QUIZ_BANK = {
         options: ['Khi dây nối bị hở.', 'Khi mạch điện kín và công tắc đang đóng.', 'Khi công tắc đang mở.', 'Khi tháo pin ra khỏi mạch.'],
         correct: 1,
         explain: 'Dòng điện chỉ chạy qua mạch kín khi công tắc đóng.'
+      },
+      {
+        q: 'Theo quy ước, chiều dòng điện trong mạch điện kín đi theo hướng nào?',
+        options: [
+          'Từ cực dương (+) của nguồn điện qua dây dẫn và thiết bị tiêu thụ tới cực âm (−).',
+          'Từ cực âm (−) qua bóng đèn tới cực dương (+).',
+          'Đổi chiều liên tục trong mạch pin một chiều.',
+          'Không có chiều xác định.'
+        ],
+        correct: 0,
+        explain: 'Chiều dòng điện quy ước là chiều từ cực dương qua dây dẫn và các dụng cụ điện tới cực âm của nguồn.'
+      },
+      {
+        q: 'Trên thực tế, vì sao trong mạch điện gia đình luôn cần lắp cầu chì hoặc cầu dao tự động (aptomat)?',
+        options: [
+          'Để tự động ngắt mạch khi dòng điện tăng quá mức (chập mạch/quá tải), bảo vệ an toàn cháy nổ.',
+          'Để làm tăng hiệu điện thế của nguồn điện.',
+          'Để bóng đèn sáng dù công tắc đang mở.',
+          'Để biến đổi dây đồng thành chất cách điện.'
+        ],
+        correct: 0,
+        explain: 'Cầu chì/aptomat ngắt mạch kịp thời khi xảy ra đoản mạch hoặc quá tải, tránh nguy cơ cháy nổ và hư hỏng thiết bị.'
       }
     ]
   },
@@ -1906,6 +2313,28 @@ const QUIZ_BANK = {
         options: ['Thỏi than nối với cực âm của nguồn điện.', 'Thỏi than nối với cực dương của nguồn điện.', 'Không bám vào cực nào.', 'Bám lên vỏ bóng đèn.'],
         correct: 0,
         explain: 'Tác dụng hóa học của dòng điện tách kim loại đồng (Cu) bám vào thỏi than nối với cực âm.'
+      },
+      {
+        q: 'Trong thí nghiệm I (dây Nicrom AB làm cháy đứt mảnh giấy) và thí nghiệm II (đèn LED), hai tác dụng nào của dòng điện được thể hiện?',
+        options: [
+          'Tác dụng nhiệt (nóng đỏ dây Nicrom) và tác dụng phát sáng (đèn LED chỉ sáng khi mắc đúng chiều).',
+          'Tác dụng từ và tác dụng sinh lí.',
+          'Chỉ có tác dụng hóa học ở cả hai thí nghiệm.',
+          'Dòng điện không làm thay đổi nhiệt độ dây dẫn.'
+        ],
+        correct: 0,
+        explain: 'Dây Nicrom nóng lên đốt cháy giấy minh họa tác dụng nhiệt; đèn LED minh họa tác dụng phát sáng một chiều.'
+      },
+      {
+        q: 'Những thiết bị nào trong gia đình hoạt động dựa trên tác dụng nhiệt và tác dụng hóa học của dòng điện?',
+        options: [
+          'Bàn là, ấm siêu tốc, bếp điện (tác dụng nhiệt) và công nghệ mạ điện, tinh chế kim loại (tác dụng hóa học).',
+          'La bàn từ và kính hiển vi.',
+          'Thước đo mm và lực kế lò xo.',
+          'Gương phẳng và lăng kính thủy tinh.'
+        ],
+        correct: 0,
+        explain: 'Tác dụng nhiệt ứng dụng vào thiết bị sưởi, nấu; tác dụng hóa học ứng dụng vào mạ điện, nạp ắc quy.'
       }
     ]
   },
@@ -1920,6 +2349,28 @@ const QUIZ_BANK = {
         options: ['Vôn kế và Nhiệt kế.', 'Ampe kế và Vôn kế.', 'Cân điện tử và Ampe kế.', 'Vôn kế và Thước đo.'],
         correct: 1,
         explain: 'Ampe kế (A) đo cường độ dòng điện I; Vôn kế (V) đo hiệu điện thế U.'
+      },
+      {
+        q: 'Khi lắp Ampe kế và Vôn kế vào mạch điện, cách mắc đúng là gì?',
+        options: [
+          'Ampe kế mắc nối tiếp với vật cần đo; Vôn kế mắc song song với hai đầu đoạn mạch cần đo.',
+          'Cả hai đều mắc song song.',
+          'Cả hai đều mắc nối tiếp.',
+          'Chốt (+) của đồng hồ nối thẳng vào cực âm nguồn điện.'
+        ],
+        correct: 0,
+        explain: 'Ampe kế mắc nối tiếp để đo dòng điện chạy qua; Vôn kế mắc song song để đo hiệu điện thế hai đầu vật dẫn (chú ý đúng chốt +, −).'
+      },
+      {
+        q: 'Khi thay nguồn pin từ 1,5 V lên 3,0 V rồi 4,5 V trong cùng một mạch đèn, kết quả quan sát được là gì?',
+        options: [
+          'Số chỉ vôn kế tăng, số chỉ ampe kế tăng và bóng đèn sáng mạnh hơn.',
+          'Đèn tối đi dần khi tăng số pin.',
+          'Chỉ số ampe kế giảm về 0.',
+          'Độ sáng bóng đèn giữ nguyên không đổi.'
+        ],
+        correct: 0,
+        explain: 'Hiệu điện thế U đặt vào hai đầu bóng đèn càng lớn thì cường độ dòng điện I chạy qua càng lớn và đèn càng sáng.'
       }
     ]
   },
@@ -1934,6 +2385,28 @@ const QUIZ_BANK = {
         options: ['0,5 A', '1,0 A', '1,5 A', '2,0 A'],
         correct: 2,
         explain: 'Áp dụng định luật Ohm: I = U / R = 9 / 6 = 1,5 A.'
+      },
+      {
+        q: 'Khi giữ nguyên hiệu điện thế nguồn 12 V và lần lượt thay các điện trở R₁ = 5 Ω, R₂ = 15 Ω, R₃ = 30 Ω nối tiếp bóng đèn, độ sáng đèn thay đổi ra sao?',
+        options: [
+          'Đèn sáng yếu dần vì điện trở càng lớn thì cản trở dòng điện càng mạnh (I giảm).',
+          'Đèn sáng mạnh dần lên.',
+          'Độ sáng của đèn không phụ thuộc vào điện trở.',
+          'Đèn chỉ sáng khi dùng điện trở R₃ lớn nhất.'
+        ],
+        correct: 0,
+        explain: 'Điện trở R đặc trưng cho mức độ cản trở dòng điện; theo I = U/R, khi R tăng thì cường độ dòng điện giảm.'
+      },
+      {
+        q: 'Biểu thức đúng của Định luật Ohm và công thức phụ thuộc của điện trở dây dẫn đồng chất là gì?',
+        options: [
+          'I = U / R và R = ρ · l / S',
+          'I = U · R và R = ρ · S / l',
+          'U = I / R và R = l · S / ρ',
+          'R = U · I và I = ρ · l / S'
+        ],
+        correct: 0,
+        explain: 'Định luật Ohm: I = U / R; điện trở dây dẫn tỉ lệ thuận với chiều dài l, tỉ lệ nghịch với tiết diện S: R = ρ · l / S.'
       }
     ]
   },
@@ -1948,6 +2421,28 @@ const QUIZ_BANK = {
         options: ['0,60 A', '1,00 A', '1,60 A', '0,40 A'],
         correct: 2,
         explain: 'I₁ = 6/10 = 0,60 A; I₂ = 6/6 = 1,00 A ⇒ I = I₁ + I₂ = 1,60 A.'
+      },
+      {
+        q: 'Trong đoạn mạch mắc nối tiếp hai điện trở R₁ = 6 Ω và R₂ = 10 Ω vào nguồn U = 12 V (Bảng 12.1), số chỉ hai ampe kế A₁ và A₂ như thế nào?',
+        options: [
+          'Bằng nhau tại mọi điểm: I₁ = I₂ = 0,75 A (vì R_tđ = R₁ + R₂ = 16 Ω).',
+          'I₁ lớn gấp đôi I₂.',
+          'I₁ + I₂ = 0,75 A.',
+          'I₂ luôn bằng 0 A.'
+        ],
+        correct: 0,
+        explain: 'Trong đoạn mạch nối tiếp: I = I₁ = I₂ và R_tđ = R₁ + R₂ = 16 Ω ⇒ I = 12 / 16 = 0,75 A.'
+      },
+      {
+        q: 'Vì sao các thiết bị điện trong gia đình (đèn, quạt, tivi) thường được mắc song song vào mạng điện 220 V?',
+        options: [
+          'Để mỗi thiết bị nhận cùng hiệu điện thế 220 V và hoạt động độc lập (tắt một thiết bị không làm tắt các thiết bị khác).',
+          'Để cường độ dòng điện qua mọi thiết bị phải luôn bằng nhau.',
+          'Để tăng điện trở tương đương lên cực lớn.',
+          'Để khi một bóng đèn hỏng thì cả nhà mất điện theo.'
+        ],
+        correct: 0,
+        explain: 'Mạch song song đảm bảo U = U₁ = U₂ và mỗi nhánh đóng/ngắt độc lập với nhau.'
       }
     ]
   }
@@ -1957,7 +2452,7 @@ const QUIZ_BANK = {
 // TRA CỨU NHANH 18 NGUYÊN TỐ HAY GẶP (THÊM TÊN TIẾNG VIỆT DỄ HIỂU)
 // =========================================================================
 const QUICK_PERIODIC_DATA = [
-  { sym: 'H',  Z: 1,  mass: '1',    name: 'Hydrogen (Hiđrô)',     valence: 'I',         group: 'Phi kim',  note: 'Khí nhẹ nhất, cháy nổ tiếng "PỐP!" khi thử bằng que đóm' },
+  { sym: 'H',  Z: 1,  mass: '1',    name: 'Hydrogen (Hiđrô)',     valence: 'I',         group: 'Phi kim',  note: 'Khí nhẹ nhất, cháy nổ tiếng "BỤP!" khi thử bằng que đóm' },
   { sym: 'C',  Z: 6,  mass: '12',   name: 'Carbon (Cacbon)',      valence: 'IV (II)',   group: 'Phi kim',  note: 'Có mặt trong mọi chất hữu cơ (cồn, giấm, đường, tinh bột)' },
   { sym: 'N',  Z: 7,  mass: '14',   name: 'Nitrogen (Nitơ)',      valence: 'III, IV, V', group: 'Phi kim', note: 'Có trong dung dịch ammonia NH₃ (Bài 29) và protein' },
   { sym: 'O',  Z: 8,  mass: '16',   name: 'Oxygen (Oxi)',         valence: 'II',        group: 'Phi kim',  note: 'Duy trì sự cháy; có trong nhóm –OH (cồn) và –COOH (giấm)' },

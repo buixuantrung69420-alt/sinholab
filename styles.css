@@ -660,44 +660,51 @@ html[data-theme="dark"] .seg-btn.is-locked {
   opacity: 0.72;
 }
 
-/* ==================== TOP FLOATING BANNERS ==================== */
+/* ==================== TOP FLOATING BANNERS (SINGLE TOP SLOT) ==================== */
 .top-banner {
   position: fixed;
   top: calc(max(10px, env(safe-area-inset-top)) + 54px);
   left: 50%;
   transform: translate3d(-50%, 0, 0);
   z-index: 32;
-  width: min(94vw, 660px);
+  width: min(94vw, 720px);
   border-radius: 22px;
-  padding: 15px 18px;
+  padding: 13px 16px;
 }
 .hint-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
 }
 .hint-left {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: 1 1 220px;
+  gap: 9px;
+  flex: 1 1 210px;
   min-width: 0;
 }
 .hint-text {
   margin: 0;
-  font-size: 0.87rem;
+  font-size: 0.85rem;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.38;
   color: var(--text-primary);
 }
 .hint-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
   margin-left: auto;
+  flex-wrap: wrap;
+}
+.hint-compact-btn {
+  padding: 6px 10px;
+  font-size: 0.77rem;
+  gap: 4px;
+  border: 1px solid var(--surface-border);
 }
 .banner-danger { border-color: rgba(244, 63, 94, 0.52); }
 .banner-amber { border-color: rgba(245, 158, 11, 0.52); }
@@ -1175,33 +1182,28 @@ html[data-theme="dark"] .cc-tile-periodic:hover {
 }
 .icon-close-btn:hover { color: var(--text-primary); }
 
-/* ==================== TOAST ==================== */
+/* ==================== TOAST (UNIFIED IN SINGLE TOP SLOT) ==================== */
 .toast-pill {
   position: fixed;
-  bottom: 76px;
+  top: calc(max(10px, env(safe-area-inset-top)) + 54px);
   left: 50%;
   transform: translate3d(-50%, 0, 0);
-  z-index: 60;
-  padding: 13px 22px;
-  border-radius: 9999px;
-  font-size: 0.94rem;
+  z-index: 62;
+  width: min(94vw, 660px);
+  padding: 12px 18px 16px;
+  border-radius: 22px;
+  font-size: 0.9rem;
   font-weight: 600;
   display: flex;
   align-items: center;
   gap: 11px;
-  max-width: min(94vw, 620px);
-}
-body.ar-mode-active .toast-pill {
-  bottom: 126px;
 }
 @media (max-width: 767px) {
   .toast-pill {
-    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px);
-    font-size: 0.82rem;
-    padding: 9px 15px;
-  }
-  body.ar-mode-active .toast-pill {
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 212px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 96px);
+    width: calc(100vw - 20px);
+    font-size: 0.83rem;
+    padding: 10px 14px 15px;
   }
 }
 
@@ -1263,8 +1265,8 @@ body.ar-mode-active .toast-pill {
 
 .anim-banner-in  { animation: enterDown 0.36s var(--ease-smooth) forwards; }
 .anim-banner-out { animation: exitUp 0.24s ease forwards; pointer-events: none; }
-.anim-toast-in   { animation: enterUp 0.34s var(--ease-smooth) forwards; }
-.anim-toast-out  { animation: exitDown 0.24s ease forwards; pointer-events: none; }
+.anim-toast-in   { animation: enterDown 0.34s var(--ease-smooth) forwards; }
+.anim-toast-out  { animation: exitUp 0.24s ease forwards; pointer-events: none; }
 .anim-modal-in   { animation: modalIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .anim-modal-out  { animation: modalOut 0.22s ease forwards; pointer-events: none; }
 .anim-pop-in     { animation: popIn 0.28s var(--ease-smooth) forwards; }
@@ -1880,8 +1882,8 @@ html[data-theme="dark"] .lesson-sub-btn.locked-surface:hover {
 }
 
 .knowledge-table-wrap {
-  overflow-x: auto;
-  border-radius: 18px;
+  overflow: auto;
+  border-radius: 16px;
   border: 1px solid var(--surface-border);
   background: var(--surface-card);
 }
@@ -1889,28 +1891,34 @@ html[data-theme="dark"] .lesson-sub-btn.locked-surface:hover {
 .knowledge-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
-  min-width: 620px;
+  font-size: 0.84rem;
+  min-width: 560px;
 }
 
 .knowledge-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   text-align: left;
-  padding: 12px 14px;
-  font-size: 0.76rem;
+  padding: 10px 12px;
+  font-size: 0.74rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--text-muted);
-  background: var(--seg-bg);
+  background: var(--surface-strong);
   border-bottom: 1px solid var(--divider);
+  white-space: nowrap;
 }
 
 .knowledge-table td {
-  padding: 12px 14px;
+  padding: 10px 12px;
   vertical-align: top;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--divider);
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .knowledge-table tr:last-child td {
@@ -2368,9 +2376,10 @@ body.ar-mode-active .mg-hud {
   }
   .pw-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin-top: 8px;
-    font-size: 9pt;
+    font-size: 8.8pt;
   }
   .pw-table tr {
     break-inside: avoid;
@@ -2381,6 +2390,8 @@ body.ar-mode-active .mg-hud {
     padding: 6px 8px;
     text-align: left;
     vertical-align: top;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
   .pw-table th {
     background: #e2e8f0 !important;
@@ -2888,7 +2899,7 @@ html[data-theme="dark"] {
 }
 .toast-pill.anim-toast-in {
   animation:
-    noticeLoomUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+    noticeLoomDown 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
     attnRing 0.95s ease-out 0.45s 2;
 }
 .toast-pill.toast-warn.anim-toast-in #toastIcon {
@@ -2945,6 +2956,7 @@ html[data-theme="dark"] {
   color: var(--text-primary) !important;
 }
 .top-banner.banner-amber.anim-banner-in,
+.top-banner.stuck-hint-banner.anim-banner-in,
 .top-banner.banner-danger.anim-banner-in {
   animation:
     noticeLoomDown 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
@@ -4426,36 +4438,36 @@ html[data-theme="dark"] #poeInlineBtn.poe-review {
   display: none;
 }
 
-/* 30-Second Stuck-Student Non-Blocking Floating Hint Banner */
+/* 30-Second Stuck-Student Hint Banner (Unified in Single Top Slot) */
 .stuck-hint-banner {
+  --attn-rgb: var(--attn-warn);
   position: fixed;
-  right: 20px;
-  bottom: 84px;
+  top: calc(max(10px, env(safe-area-inset-top)) + 54px);
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
   z-index: 33;
-  width: min(352px, calc(100vw - 24px));
-  padding: 12px 13px;
-  border-radius: 20px;
+  width: min(94vw, 720px);
+  padding: 13px 16px 16px;
+  border-radius: 22px;
   border: 1.5px solid rgba(245, 158, 11, 0.65);
   border-left: 5px solid #f59e0b;
+  background-image: linear-gradient(rgba(var(--attn-warn), 0.12), rgba(var(--attn-warn), 0.12));
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: 11px;
   pointer-events: auto;
 }
-body.ar-mode-active .stuck-hint-banner {
-  bottom: 132px;
-}
 .stuck-hint-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
 }
 .stuck-hint-body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 .stuck-hint-kicker {
   font-size: 0.72rem;
@@ -4465,8 +4477,8 @@ body.ar-mode-active .stuck-hint-banner {
   color: var(--amber-text);
 }
 .stuck-hint-text {
-  font-size: 0.83rem;
-  line-height: 1.42;
+  font-size: 0.85rem;
+  line-height: 1.38;
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -4474,7 +4486,7 @@ body.ar-mode-active .stuck-hint-banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 #stuckHintDemoBtn {
   padding: 6px 13px;
@@ -4483,13 +4495,10 @@ body.ar-mode-active .stuck-hint-banner {
 
 @media (max-width: 767px) {
   .stuck-hint-banner {
-    left: 10px;
-    right: 10px;
-    width: auto;
-    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px);
-  }
-  body.ar-mode-active .stuck-hint-banner {
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 212px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 96px);
+    width: calc(100vw - 20px);
+    padding: 11px 13px 15px;
+    align-items: flex-start;
   }
 }
 

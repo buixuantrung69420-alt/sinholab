@@ -16,11 +16,10 @@ const LabVL7B18 = {
   init(expId) {
     if (!expId || expId === 'tn1') {
       this.s.tn1 = {
-        cx: 500, cy: 318,
+        cx: 500, cy: 275,
         angle: 0,       // 0 rad = Bắc (trên) - Nam (dưới)
         vel: 0,
-        dragAngOffset: 0,
-        _dragCalibrated: false,
+        _lastPtrAng: null,
         pushed: false,
         snapped0: true,
         run: { pushed: false, returned: false }
@@ -40,16 +39,16 @@ const LabVL7B18 = {
 
   getNextStep() {
     const d = this.s.tn1, r = d.run;
-    if (!r.pushed) return { text: 'Chạm hoặc kéo xoay nhẹ đầu kim nam châm lệch đi một góc rồi buông tay.', from: { x: d.cx, y: d.cy }, to: { x: d.cx + 95, y: d.cy - 40 } };
-    if (!r.returned) return { text: 'Buông tay và quan sát kim nam châm tự dao động rồi quay về hướng Bắc – Nam...', from: null, to: null };
-    return { text: 'Hoàn thành! Khi đứng cân bằng tự do, kim nam châm luôn chỉ hướng Bắc – Nam.', from: null, to: null };
+    if (!r.pushed) return { text: 'Kéo xoay nhẹ kim nam châm lệch khỏi hướng rồi thả tay.', from: { x: d.cx, y: d.cy }, to: { x: d.cx + 95, y: d.cy - 40 } };
+    if (!r.returned) return { text: 'Quan sát kim nam châm tự quay về hướng Bắc – Nam...', from: null, to: null };
+    return { text: 'Hoàn thành! Kim nam châm tự do luôn chỉ hướng Bắc – Nam.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
     const d = this.s.tn1;
     if (helpers.hitBox(p.x, p.y, d.cx, d.cy, 240 * pad, 240 * pad)) {
-      d._dragCalibrated = false;
-      d.dragAngOffset = 0;
+      const dx = p.x - d.cx, dy = -(p.y - d.cy);
+      d._lastPtrAng = (dx * dx + dy * dy >= 196) ? Math.atan2(dx, dy) : null;
       return { target: 'vl7_b18_needle', obj: { x: p.x, y: p.y } };
     }
     return null;
@@ -60,14 +59,18 @@ const LabVL7B18 = {
     if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
     const d = this.s.tn1;
     const dx = nx - d.cx, dy = -(ny - d.cy);
-    if (dx * dx + dy * dy < 36) return;
+    if (dx * dx + dy * dy < 324) return;
     const ptrAng = Math.atan2(dx, dy);
     if (!Number.isFinite(ptrAng)) return;
-    if (!d._dragCalibrated) {
-      d._dragCalibrated = true;
-      d.dragAngOffset = d.angle - ptrAng;
+    if (d._lastPtrAng === null) {
+      d._lastPtrAng = ptrAng;
+      return;
     }
-    const raw = ptrAng + d.dragAngOffset;
+    let dAng = ptrAng - d._lastPtrAng;
+    dAng = ((dAng + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    dAng = Math.max(-0.45, Math.min(0.45, dAng));
+    d._lastPtrAng = ptrAng;
+    const raw = d.angle + dAng;
     d.angle = ((raw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     d.vel = 0;
     if (Math.abs(d.angle) > 0.25) {
@@ -79,7 +82,7 @@ const LabVL7B18 = {
   onPointerUp(target, moved) {
     if (target !== 'vl7_b18_needle') return;
     const d = this.s.tn1;
-    d._dragCalibrated = false;
+    d._lastPtrAng = null;
     if (!moved) {
       d.vel = 4.6;
       d.pushed = true;
@@ -193,9 +196,9 @@ const LabVL7B18 = {
 
     ctx.restore();
     if (d.run.returned) {
-      drawReadoutPill(ctx, d.cx, d.cy + 198, 'Khấc 0° · Cân bằng hướng Bắc – Nam ✓', 'success', isDark, 235);
+      drawReadoutPill(ctx, d.cx, d.cy + 194, 'Vị trí 0° · Cân bằng hướng Bắc – Nam ✓', 'success', isDark, 235);
     } else if (d.pushed) {
-      drawReadoutPill(ctx, d.cx, d.cy + 198, 'Đang tự quay về phương Bắc – Nam (0°)...', 'normal', isDark, 240);
+      drawReadoutPill(ctx, d.cx, d.cy + 194, 'Đang tự quay về phương Bắc – Nam (0°)...', 'normal', isDark, 240);
     }
   }
 };
@@ -208,6 +211,7 @@ const LabVL7B19 = {
       this.s.tn1 = {
         switchOn: false,
         needleAngle: 0,
+        mgDone: false,
         run: { closed: false, deflected: false }
       };
     }
@@ -292,9 +296,9 @@ const LabVL7B19 = {
       return { text: 'Hoàn thành! Mạt sắt xếp thành các đường cong nối hai cực, dày đặc ở gần hai cực nam châm.', from: null, to: null };
     }
     const d = this.s.tn3;
-    if (!d.traced) return { text: 'Chạm vào tấm nhựa có từ phổ để dùng bút màu tô các đường sức từ.', from: { x: 500, y: 310 }, to: null, allowRadius: 245 };
+    if (!d.traced) return { text: 'Chạm tấm nhựa có từ phổ để tô các đường sức từ.', from: { x: 500, y: 310 }, to: null, allowRadius: 245 };
     const nextSpot = d.spots.find(sp => !sp.visited);
-    if (nextSpot) return { text: 'Kéo kim nam châm nhỏ đặt vào vị trí đánh dấu trên đường sức từ để xác định chiều (ra Bắc N, vào Nam S).', from: { x: d.compass.x, y: d.compass.y }, to: { x: nextSpot.x, y: nextSpot.y } };
+    if (nextSpot) return { text: 'Kéo kim nam châm nhỏ đặt vào chấm tròn trên đường sức từ.', from: { x: d.compass.x, y: d.compass.y }, to: { x: nextSpot.x, y: nextSpot.y } };
     return { text: 'Hoàn thành! Chiều đường sức từ đi ra từ cực Bắc (N) và đi vào cực Nam (S) của nam châm.', from: null, to: null };
   },
 
@@ -310,7 +314,7 @@ const LabVL7B19 = {
       return null;
     }
     if (expId === 'tn2') {
-      if (d.plateOn && !d.sprinkled && helpers.hitBox(p.x, p.y, d.shaker.x, d.shaker.y, 85 * pad, 125 * pad)) {
+      if (d.plateOn && helpers.hitBox(p.x, p.y, d.shaker.x, d.shaker.y, 85 * pad, 125 * pad)) {
         return { target: 'vl7_shaker', obj: d.shaker };
       }
       if (!d.plateOn && helpers.hitBox(p.x, p.y, 460, 310, 360 * pad, 210 * pad)) {
@@ -330,13 +334,13 @@ const LabVL7B19 = {
       return null;
     }
     if (expId === 'tn3') {
+      if (helpers.hitBox(p.x, p.y, d.compass.x, d.compass.y, 90 * pad, 90 * pad)) {
+        return { target: 'vl7_mini_compass', obj: d.compass };
+      }
       if (!d.traced && helpers.hitBox(p.x, p.y, 500, 310, 460 * pad, 250 * pad)) {
         d.traced = true; d.run.traced = true; LabAudio.playGlassClick();
         helpers.showToast('Đã tô xong các đường sức từ! Kéo kim nam châm nhỏ lên 3 vị trí để xác định chiều.', 'info');
         return { consumed: true };
-      }
-      if (d.traced && helpers.hitBox(p.x, p.y, d.compass.x, d.compass.y, 90 * pad, 90 * pad)) {
-        return { target: 'vl7_mini_compass', obj: d.compass };
       }
     }
     return null;
@@ -355,13 +359,13 @@ const LabVL7B19 = {
       return { text: d.switchOn ? 'Công tắc K đang đóng (Chạm để mở)' : 'Công tắc K đang mở (Chạm để đóng)', x: 650, y: 340, grab: true };
     }
     if (expId === 'tn2') {
-      if (d.plateOn && !d.sprinkled && helpers.hitBox(p.x, p.y, d.shaker.x, d.shaker.y, 80, 120)) return { text: 'Lọ mạt sắt — Kéo rắc đều lên tấm nhựa', x: d.shaker.x, y: d.shaker.y - 72, grab: true };
+      if (d.plateOn && helpers.hitBox(p.x, p.y, d.shaker.x, d.shaker.y, 80, 120)) return { text: 'Lọ mạt sắt — Kéo rắc đều lên tấm nhựa', x: d.shaker.x, y: d.shaker.y - 72, grab: true };
       if (!d.plateOn && helpers.hitBox(p.x, p.y, 460, 310, 340, 200)) return { text: 'Chạm để đặt tấm nhựa trong lên nam châm', x: 460, y: 205, grab: true };
       if (d.sprinkled && !d.run.tapped && helpers.hitBox(p.x, p.y, 460, 310, 420, 230)) return { text: 'Chạm để gõ nhẹ tấm nhựa tạo từ phổ', x: 460, y: 190, grab: true };
     }
     if (expId === 'tn3') {
+      if (helpers.hitBox(p.x, p.y, d.compass.x, d.compass.y, 84, 84)) return { text: 'Kim nam châm nhỏ — Kéo đặt lên 3 chấm tròn', x: d.compass.x, y: d.compass.y - 52, grab: true };
       if (!d.traced && helpers.hitBox(p.x, p.y, 500, 310, 440, 240)) return { text: 'Chạm để dùng bút màu tô dọc các đường mạt sắt', x: 500, y: 185, grab: true };
-      if (d.traced && helpers.hitBox(p.x, p.y, d.compass.x, d.compass.y, 84, 84)) return { text: 'Kim nam châm nhỏ — Kéo đặt lên 3 chấm tròn', x: d.compass.x, y: d.compass.y - 52, grab: true };
     }
     return null;
   },
@@ -413,6 +417,22 @@ const LabVL7B19 = {
       if (d.switchOn && Math.abs(d.needleAngle - target) < 0.08 && !d.run.deflected) {
         d.run.deflected = true;
         helpers.unlock('vl7_b19_oersted', 'Thí nghiệm Oersted: Dây dẫn có dòng điện tạo ra từ trường làm lệch kim nam châm!');
+        if (!autoActive && helpers.minigameEnabled && !LabMinigame.active && !d.mgDone) {
+          d.mgDone = true;
+          helpers.cancelDrag();
+          LabMinigame.open({
+            mode: 'circuit_closeup',
+            title: 'Chốt góc lệch kim nam châm (Oersted)',
+            subtitle: 'Chạm nút khi vạch trượt vào vùng xanh để ghi nhận chiều lệch kim nam châm',
+            actionLabel: 'CHỐT GÓC LỆCH',
+            hitText: 'Chính xác! Dòng điện tạo ra từ trường làm lệch kim nam châm!',
+            needed: 1,
+            speed: 0.85,
+            zoneWidth: 0.30,
+            onDismiss: () => { d.mgDone = true; },
+            onComplete: () => { d.mgDone = true; }
+          });
+        }
       }
     } else if (expId === 'tn2') {
       if (d.plateOn && !d.sprinkled && Math.abs(d.shaker.x - 460) < 165 && Math.abs(d.shaker.y - 300) < 120) {
@@ -465,11 +485,11 @@ const LabVL7B19 = {
       // Wire AB label
       ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
       ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
-      ctx.fillText('A', 350, 210); ctx.fillText('B', 650, 210);
-      ctx.fillText(d.switchOn ? 'Dòng điện chạy qua dây dẫn AB → có từ trường!' : 'Dây dẫn AB song song kim nam châm', 500, 195);
+      ctx.fillText('A', 350, 206); ctx.fillText('B', 650, 206);
+      ctx.fillText(d.switchOn ? 'Dòng điện chạy qua dây dẫn AB → có từ trường!' : 'Dây dẫn AB song song kim nam châm', 500, 168);
 
       // Compass underneath wire AB
-      ctx.save(); ctx.translate(500, 275);
+      ctx.save(); ctx.translate(500, 290);
       ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.45)' : 'rgba(71,85,105,0.35)';
       ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
       ctx.rotate(d.needleAngle);

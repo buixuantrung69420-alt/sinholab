@@ -20,6 +20,7 @@ const LabBai23 = {
         },
         lime: { x: 785, y: 362, hx: 785, hy: 362, angle: 0, pouring: false, capOpen: false, capX: 785, capY: 280 },
         spill: { active: false, x: 0, y: 486, ml: 0, warned: false },
+        mgDone: false,
         run: { litUnder: false, waterMist: false, limeAdded: false, co2Turbid: false }
       };
     }
@@ -45,21 +46,21 @@ const LabBai23 = {
       return { text: 'Chạm vào bật lửa gas để bật ngọn lửa khí butane (C₄H₁₀).', from: { x: d.lighter.x, y: d.lighter.y - 24 }, to: null };
     }
     if (!r.waterMist) {
-      return { text: 'Kéo bật lửa đang cháy vào dưới miệng bình tam giác chịu nhiệt úp ngược để đốt cháy butane.', from: { x: d.lighter.x, y: d.lighter.y }, to: { x: fl.x, y: fl.y + 115 } };
+      return { text: 'Kéo bật lửa đang cháy vào dưới miệng bình tam giác để đốt butane.', from: { x: d.lighter.x, y: d.lighter.y }, to: { x: fl.x, y: fl.y + 115 } };
     }
     if (fl.inverted) {
-      return { text: 'Thành bình đã mờ hơi nước! Chạm vào bình tam giác để quay xuôi bình đặt lên bàn.', from: { x: fl.x, y: fl.y }, to: null };
+      return { text: 'Thành bình mờ hơi nước! Chạm bình tam giác để quay xuôi bình.', from: { x: fl.x, y: fl.y }, to: null };
     }
     if (!d.lime.capOpen && fl.ml < 4.2) {
-      return { text: 'Chạm vào nắp lọ nước vôi trong Ca(OH)₂ để mở nắp.', from: { x: d.lime.capX, y: d.lime.capY }, to: null };
+      return { text: 'Chạm nắp lọ nước vôi trong Ca(OH)₂ để mở.', from: { x: d.lime.capX, y: d.lime.capY }, to: null };
     }
     if (fl.ml < 4.2) {
-      return { text: `Kéo lọ nước vôi trong lên miệng bình tam giác rót 5,0 mL (hiện có ${fmtMl(fl.ml)} / 5,0 mL).`, from: { x: d.lime.x, y: d.lime.y }, to: { x: fl.x - 42, y: fl.y - 110 } };
+      return { text: `Kéo lọ nước vôi trong rót 5,0 mL vào bình (${fmtMl(fl.ml)}/5,0 mL).`, from: { x: d.lime.x, y: d.lime.y }, to: { x: fl.x - 42, y: fl.y - 110 } };
     }
     if (!r.co2Turbid) {
-      return { text: 'Kéo lắc nhẹ bình tam giác để khí CO₂ tác dụng với Ca(OH)₂ tạo kết tủa trắng.', from: { x: fl.x, y: fl.y }, to: { x: fl.x + 50, y: fl.y } };
+      return { text: 'Kéo lắc nhẹ bình tam giác để CO₂ làm đục nước vôi trong.', from: { x: fl.x, y: fl.y }, to: { x: fl.x + 50, y: fl.y } };
     }
-    return { text: 'Hoàn thành! Đốt alkane (butane) tạo H₂O (làm mờ bình) và CO₂ (làm đục nước vôi trong). Mở "Câu hỏi" để ôn tập.', from: null, to: null };
+    return { text: 'Hoàn thành! Đốt butane tạo hơi H₂O và khí CO₂ làm đục nước vôi trong.', from: null, to: null };
   },
 
   onPointerDown(expId, p, pad, helpers) {
@@ -201,7 +202,6 @@ const LabBai23 = {
       if (fl.mist >= 0.92 && !r.waterMist) {
         r.waterMist = true;
         helpers.unlockDiscovery('b23_waterMist', 'Thành bình mờ đi: sinh ra hơi nước (H₂O)!');
-        lt.on = false;
       }
     } else {
       fl.heat = Math.max(0, fl.heat - dt * 0.25);
@@ -227,6 +227,31 @@ const LabBai23 = {
     }
 
     const overFlask = !fl.inverted && Math.abs(li.x - fl.x) < 92 && li.y < fl.y - 52 && li.y > 70;
+    if (overFlask && li.capOpen && !isAutoDemo && helpers.minigameEnabled && dragTarget === 'b23_lime' && !LabMinigame.active && !d.mgDone && fl.ml < 4.2) {
+      helpers.cancelDrag();
+      li.x = li.hx; li.y = li.hy; li.angle = 0; li.pouring = false;
+      LabMinigame.open({
+        mode: 'measure_closeup',
+        title: 'Đong 5,0 mL nước vôi trong Ca(OH)₂',
+        subtitle: 'Góc nhìn cận cảnh · Canh vạch vào vùng xanh lá để rót đủ 5,0 mL',
+        actionLabel: 'RÓT Ca(OH)₂',
+        hitText: 'Chuẩn! Đã rót thêm 2,5 mL nước vôi trong.',
+        needed: 2,
+        speed: 0.88,
+        zoneWidth: 0.30,
+        onHit: () => {
+          fl.ml = Math.min(5.0, fl.ml + 2.5);
+          LabAudio.playDrop();
+          if (fl.ml >= 4.2 && !r.limeAdded) {
+            r.limeAdded = true;
+            helpers.showToast('Đã rót đủ 5 mL nước vôi trong!', 'info');
+          }
+        },
+        onComplete: () => { d.mgDone = true; },
+        onDismiss: () => { d.mgDone = true; }
+      });
+      return;
+    }
     const pouring = helpers.updateBottlePour({
       bottle: li, targetX: fl.x, targetY: fl.y - 45,
       overTarget: overFlask, isDragging: dragTarget === 'b23_lime', isFull: fl.ml >= 5.5,

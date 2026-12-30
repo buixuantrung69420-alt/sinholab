@@ -26,6 +26,7 @@ const LabK7Extra = {
         iodineBottle: { x: 845, y: 364, hx: 845, hy: 364, angle: 0, capOpen: false, capX: 845, capY: 282 },
         pipette: { x: 745, y: 356, hx: 745, hy: 356, fill: 0, squeezing: false, dropCooldown: 0 },
         iodine: false,
+        mgDone: false,
         run: { strip: false, bleach: false, iodine: false }
       };
       this.s.k7_b23_tn2 = {
@@ -128,12 +129,15 @@ const LabK7Extra = {
     const lid = this._lid(), d = this._st(expId, lid);
     if (!d) return null;
     if (lid === 'k7_b23' && expId === 'tn1') {
-      if (!d.strip.placed && helpers.hitBox(p.x, p.y, d.strip.x, d.strip.y, 90 * pad, 90 * pad)) return { target: 'k7b23_strip', obj: d.strip };
-      if (d.strip.placed && !d.deskLampOn && helpers.hitBox(p.x, p.y, 255, 120, 120 * pad, 70 * pad)) {
-        d.deskLampOn = true; d.run.strip = true; LabAudio.playGlassClick(); return { consumed: true };
+      if (helpers.hitBox(p.x, p.y, d.strip.x, d.strip.y, 90 * pad, 90 * pad)) return { target: 'k7b23_strip', obj: d.strip };
+      if (helpers.hitBox(p.x, p.y, 255, 120, 120 * pad, 70 * pad)) {
+        d.deskLampOn = !d.deskLampOn; if (d.strip.placed && d.deskLampOn) d.run.strip = true; LabAudio.playGlassClick(); return { consumed: true };
+      }
+      if (d.spiritLamp.on && helpers.hitBox(p.x, p.y, d.spiritLamp.x, d.spiritLamp.y, 92 * pad, 110 * pad)) {
+        d.spiritLamp.on = false; LabAudio.playGlassClick(); return { consumed: true };
       }
       if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) return { target: 'k7b23_tn1_lighter', obj: d.lighter };
-      if (!d.leafInDish && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 60 * pad)) return { target: 'k7b23_forceps', obj: d.forceps };
+      if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 130 * pad, 60 * pad)) return { target: 'k7b23_forceps', obj: d.forceps };
       if (helpers.hitBox(p.x, p.y, d.iodineBottle.capX, d.iodineBottle.capY, 50 * pad, 38 * pad)) {
         d.iodineBottle.capOpen = !d.iodineBottle.capOpen; LabAudio.playGlassClick(); return { consumed: true };
       }
@@ -143,17 +147,21 @@ const LabK7Extra = {
       if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 70 * pad, 120 * pad)) return { target: 'k7b23_tn2_lighter', obj: d.lighter };
       if (helpers.hitBox(p.x, p.y, d.splint.x, d.splint.y, 130 * pad, 58 * pad)) return { target: 'k7b23_splint', obj: d.splint };
     } else if (lid === 'k7_b28' && expId === 'tn1') {
-      if (!d.f1.inCup && helpers.hitBox(p.x, p.y, d.f1.x, d.f1.y, 100 * pad, 150 * pad)) return { target: 'k7b28_f1', obj: d.f1 };
-      if (!d.f2.inCup && helpers.hitBox(p.x, p.y, d.f2.x, d.f2.y, 100 * pad, 150 * pad)) return { target: 'k7b28_f2', obj: d.f2 };
+      if (helpers.hitBox(p.x, p.y, d.f1.x, d.f1.y, 100 * pad, 150 * pad)) return { target: 'k7b28_f1', obj: d.f1 };
+      if (helpers.hitBox(p.x, p.y, d.f2.x, d.f2.y, 100 * pad, 150 * pad)) return { target: 'k7b28_f2', obj: d.f2 };
     } else if (lid === 'k7_b28' && expId === 'tn2') {
-      if (!d.b1.onPot && helpers.hitBox(p.x, p.y, d.b1.x, d.b1.y, 140 * pad, 160 * pad)) return { target: 'k7b28_b1', obj: d.b1 };
-      if (!d.b2.onPot && helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 140 * pad, 160 * pad)) return { target: 'k7b28_b2', obj: d.b2 };
+      if (helpers.hitBox(p.x, p.y, d.b1.x, d.b1.y, 140 * pad, 160 * pad)) return { target: 'k7b28_b1', obj: d.b1 };
+      if (helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 140 * pad, 160 * pad)) return { target: 'k7b28_b2', obj: d.b2 };
     }
     return null;
   },
 
   onDragMove(target, nx, ny) {
-    if (target === 'k7b23_strip') { const d = this.s.k7_b23_tn1; d.strip.x = nx; d.strip.y = ny; }
+    if (target === 'k7b23_strip') {
+      const d = this.s.k7_b23_tn1;
+      d.strip.x = nx; d.strip.y = ny;
+      d.strip.placed = Math.hypot(nx - 255, ny - 205) < 62;
+    }
     else if (target === 'k7b23_tn1_lighter') { const d = this.s.k7_b23_tn1; d.lighter.x = nx; d.lighter.y = ny; }
     else if (target === 'k7b23_forceps') {
       const d = this.s.k7_b23_tn1;
@@ -165,10 +173,26 @@ const LabK7Extra = {
     else if (target === 'k7b23_pip') { const d = this.s.k7_b23_tn1; d.pipette.x = nx; d.pipette.y = ny; }
     else if (target === 'k7b23_tn2_lighter') { const d = this.s.k7_b23_tn2; d.lighter.x = nx; d.lighter.y = ny; }
     else if (target === 'k7b23_splint') { this.s.k7_b23_tn2.splint.x = nx; this.s.k7_b23_tn2.splint.y = ny; }
-    else if (target === 'k7b28_f1') { this.s.k7_b28_tn1.f1.x = nx; this.s.k7_b28_tn1.f1.y = ny; }
-    else if (target === 'k7b28_f2') { this.s.k7_b28_tn1.f2.x = nx; this.s.k7_b28_tn1.f2.y = ny; }
-    else if (target === 'k7b28_b1') { this.s.k7_b28_tn2.b1.x = nx; this.s.k7_b28_tn2.b1.y = ny; }
-    else if (target === 'k7b28_b2') { this.s.k7_b28_tn2.b2.x = nx; this.s.k7_b28_tn2.b2.y = ny; }
+    else if (target === 'k7b28_f1') {
+      const f1 = this.s.k7_b28_tn1.f1;
+      f1.x = nx; f1.y = ny;
+      if (Math.hypot(nx - 350, ny - 270) > 85) f1.inCup = false;
+    }
+    else if (target === 'k7b28_f2') {
+      const f2 = this.s.k7_b28_tn1.f2;
+      f2.x = nx; f2.y = ny;
+      if (Math.hypot(nx - 650, ny - 270) > 85) f2.inCup = false;
+    }
+    else if (target === 'k7b28_b1') {
+      const b1 = this.s.k7_b28_tn2.b1;
+      b1.x = nx; b1.y = ny;
+      if (Math.hypot(nx - 350, ny - 248) > 95) b1.onPot = false;
+    }
+    else if (target === 'k7b28_b2') {
+      const b2 = this.s.k7_b28_tn2.b2;
+      b2.x = nx; b2.y = ny;
+      if (Math.hypot(nx - 650, ny - 248) > 95) b2.onPot = false;
+    }
   },
 
   onPointerUp(target, moved) {
@@ -192,10 +216,10 @@ const LabK7Extra = {
     const lid = this._lid(), d = this._st(expId, lid);
     if (!d) return null;
     if (lid === 'k7_b23' && expId === 'tn1') {
-      if (!d.strip.placed && helpers.hitBox(p.x, p.y, d.strip.x, d.strip.y, 84, 84)) return { text: 'Băng giấy đen (Kéo che lên lá)', x: d.strip.x, y: d.strip.y - 48, grab: true };
-      if (d.strip.placed && !d.deskLampOn && helpers.hitBox(p.x, p.y, 255, 120, 114, 64)) return { text: 'Chạm bật đèn chiếu sáng', x: 255, y: 80, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.strip.x, d.strip.y, 84, 84)) return { text: 'Băng giấy đen (Kéo che lên lá)', x: d.strip.x, y: d.strip.y - 48, grab: true };
+      if (helpers.hitBox(p.x, p.y, 255, 120, 114, 64)) return { text: d.deskLampOn ? 'Tắt đèn chiếu sáng' : 'Chạm bật đèn chiếu sáng', x: 255, y: 80, grab: true };
       if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm đèn cồn)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
-      if (!d.leafInDish && helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 54)) return { text: 'Panh kẹp lá sang đĩa petri', x: d.forceps.x, y: d.forceps.y - 36, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.forceps.x, d.forceps.y, 124, 54)) return { text: d.forceps.holdingLeaf ? 'Panh kẹp lá (Đặt vào đĩa petri)' : 'Panh kẹp lá sang đĩa petri', x: d.forceps.x, y: d.forceps.y - 36, grab: true };
       if (helpers.hitBox(p.x, p.y, d.iodineBottle.capX, d.iodineBottle.capY, 44, 34)) return { text: d.iodineBottle.capOpen ? 'Nắp lọ Iodine (Chạm đậy)' : 'Nắp lọ Iodine (Chạm mở)', x: d.iodineBottle.capX, y: d.iodineBottle.capY - 22, grab: true };
       if (helpers.hitBox(p.x, p.y, d.pipette.x, d.pipette.y, 54, 155)) return { text: 'Ống nhỏ giọt Iodine', x: d.pipette.x, y: d.pipette.y - 82, grab: true };
     } else if (lid === 'k7_b23' && expId === 'tn2') {
@@ -203,11 +227,11 @@ const LabK7Extra = {
       if (helpers.hitBox(p.x, p.y, d.lighter.x, d.lighter.y - 16, 66, 114)) return { text: d.lighter.on ? 'Bật lửa đang cháy (Kéo châm que đóm)' : 'Bật lửa (Chạm bật lửa)', x: d.lighter.x, y: d.lighter.y - 74, grab: true };
       if (helpers.hitBox(p.x, p.y, d.splint.x, d.splint.y, 124, 52)) return { text: d.splint.ember ? 'Que đóm tàn đỏ (Kéo lên ống O₂)' : 'Que đóm gỗ (Châm lửa trước)', x: d.splint.x, y: d.splint.y - 36, grab: true };
     } else if (lid === 'k7_b28' && expId === 'tn1') {
-      if (!d.f1.inCup && helpers.hitBox(p.x, p.y, d.f1.x, d.f1.y, 96, 144)) return { text: 'Cành hoa trắng 1 (Kéo cắm vào cốc đỏ)', x: d.f1.x, y: d.f1.y - 68, grab: true };
-      if (!d.f2.inCup && helpers.hitBox(p.x, p.y, d.f2.x, d.f2.y, 96, 144)) return { text: 'Cành hoa trắng 2 (Kéo cắm vào cốc xanh)', x: d.f2.x, y: d.f2.y - 68, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.f1.x, d.f1.y, 96, 144)) return { text: d.f1.inCup ? 'Cành hoa 1 (Kéo nhấc khỏi cốc)' : 'Cành hoa trắng 1 (Kéo cắm vào cốc đỏ)', x: d.f1.x, y: d.f1.y - 68, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.f2.x, d.f2.y, 96, 144)) return { text: d.f2.inCup ? 'Cành hoa 2 (Kéo nhấc khỏi cốc)' : 'Cành hoa trắng 2 (Kéo cắm vào cốc xanh)', x: d.f2.x, y: d.f2.y - 68, grab: true };
     } else if (lid === 'k7_b28' && expId === 'tn2') {
-      if (!d.b1.onPot && helpers.hitBox(p.x, p.y, d.b1.x, d.b1.y, 136, 154)) return { text: 'Túi nylon 1 (Kéo trùm chậu A)', x: d.b1.x, y: d.b1.y - 78, grab: true };
-      if (!d.b2.onPot && helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 136, 154)) return { text: 'Túi nylon 2 (Kéo trùm chậu B)', x: d.b2.x, y: d.b2.y - 78, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.b1.x, d.b1.y, 136, 154)) return { text: d.b1.onPot ? 'Túi nylon 1 (Kéo nhấc ra)' : 'Túi nylon 1 (Kéo trùm chậu A)', x: d.b1.x, y: d.b1.y - 78, grab: true };
+      if (helpers.hitBox(p.x, p.y, d.b2.x, d.b2.y, 136, 154)) return { text: d.b2.onPot ? 'Túi nylon 2 (Kéo nhấc ra)' : 'Túi nylon 2 (Kéo trùm chậu B)', x: d.b2.x, y: d.b2.y - 78, grab: true };
     }
     return null;
   },
@@ -268,13 +292,15 @@ const LabK7Extra = {
     if (!d) return;
     if (lid === 'k7_b23' && expId === 'tn1') {
       d.lighter.spark = Math.max(0, d.lighter.spark - dt * 3);
-      if (!d.strip.placed && Math.hypot(d.strip.x - 255, d.strip.y - 205) < 62) {
-        d.strip.placed = true; d.stripOn = true; d.strip.x = 255; d.strip.y = 205; LabAudio.playGlassClick();
-      } else if (!d.strip.placed && dragTarget !== 'k7b23_strip' && !autoActive) {
-        d.strip.x = damp(d.strip.x, d.strip.hx, 5.5, dt); d.strip.y = damp(d.strip.y, d.strip.hy, 5.5, dt);
+      if (dragTarget !== 'k7b23_strip' && !autoActive) {
+        if (!d.strip.placed && Math.hypot(d.strip.x - 255, d.strip.y - 205) < 62) {
+          d.strip.placed = true; d.stripOn = true; LabAudio.playGlassClick();
+        }
+        if (d.strip.placed) { d.strip.x = damp(d.strip.x, 255, 6.5, dt); d.strip.y = damp(d.strip.y, 205, 6.5, dt); }
+        else { d.strip.x = damp(d.strip.x, d.strip.hx, 5.5, dt); d.strip.y = damp(d.strip.y, d.strip.hy, 5.5, dt); }
       }
       if (d.lighter.on && !d.spiritLamp.on && Math.hypot(d.lighter.x - 4 - d.spiritLamp.x, (d.lighter.y - 52) - (d.spiritLamp.y - 42)) < 56) {
-        d.spiritLamp.on = true; d.lighter.on = false; LabAudio.playIgnite();
+        d.spiritLamp.on = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'k7b23_tn1_lighter' && !autoActive) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
@@ -308,6 +334,32 @@ const LabK7Extra = {
         }
       }
       if (d.leafInDish && pip.fill > 0.1 && Math.hypot(pip.x - 615, (pip.y + 66) - 392) < 76) {
+        if (!autoActive && helpers.minigameEnabled && dragTarget === 'k7b23_pip' && !LabMinigame.active && !d.mgDone) {
+          helpers.cancelDrag();
+          pip.x = pip.hx; pip.y = pip.hy;
+          LabMinigame.open({
+            mode: 'dropper_topdown',
+            title: 'Nhỏ dung dịch Iodine lên lá đã tẩy diệp lục',
+            subtitle: 'Góc nhìn cận cảnh · Canh đúng vùng xanh lá để nhỏ Iodine thử tinh bột',
+            actionLabel: 'NHỎ IODINE',
+            hitText: 'Phần lá lộ sáng bắt đầu hóa xanh tím!',
+            needed: 2,
+            speed: 0.90,
+            zoneWidth: 0.30,
+            dropColor: 'rgba(180,83,9,0.9)',
+            onHit: () => {
+              pip.fill = Math.max(0, pip.fill - 0.35);
+              LabAudio.playDrop();
+            },
+            onComplete: () => {
+              d.mgDone = true;
+              d.iodine = true; d.run.iodine = true;
+              helpers.unlock('k7_b23_tn1', 'Phần lá được chiếu sáng hóa xanh tím → Quang hợp tạo tinh bột!');
+            },
+            onDismiss: () => { d.mgDone = true; }
+          });
+          return;
+        }
         pip.squeezing = true;
         if (pip.dropCooldown <= 0) {
           pip.dropCooldown = 0.28;
@@ -330,22 +382,43 @@ const LabK7Extra = {
         if (d.o2 >= 0.85 && !d.run.o2) { d.run.o2 = true; helpers.showToast('Đã thu đầy khí O₂! Bật lửa châm que đóm tạo tàn đỏ.', 'info'); }
       }
       if (d.lighter.on && !d.splint.ember && Math.hypot(d.lighter.x - 4 - (d.splint.x - 62), (d.lighter.y - 52) - d.splint.y) < 58) {
-        d.splint.ember = true; d.run.ember = true; d.lighter.on = false; LabAudio.playIgnite();
+        d.splint.ember = true; d.run.ember = true; LabAudio.playIgnite();
       }
       if (dragTarget !== 'k7b23_tn2_lighter' && !autoActive) {
         d.lighter.x = damp(d.lighter.x, d.lighter.hx, 5.5, dt); d.lighter.y = damp(d.lighter.y, d.lighter.hy, 5.5, dt);
       }
-      if (d.run.o2 && d.splint.ember && Math.hypot(d.splint.x - 525, d.splint.y - 175) < 90 && !d.run.flared) {
-        d.splint.flared = true; d.run.flared = true; LabAudio.playIgnite();
-        helpers.unlock('k7_b23_tn2', 'Que đóm bùng cháy! Quang hợp giải phóng khí Oxygen (O₂).');
-      } else if (!d.run.flared && dragTarget !== 'k7b23_splint' && !autoActive) {
-        d.splint.x = damp(d.splint.x, d.splint.hx, 5.5, dt); d.splint.y = damp(d.splint.y, d.splint.hy, 5.5, dt);
+      const nearO2Mouth = d.o2 >= 0.85 && d.splint.ember && Math.hypot(d.splint.x - 525, d.splint.y - 175) < 90;
+      if (nearO2Mouth) {
+        if (!d.splint.flared) {
+          d.splint.flared = true; LabAudio.playIgnite();
+        }
+        if (!d.run.flared) {
+          d.run.flared = true;
+          helpers.unlock('k7_b23_tn2', 'Que đóm bùng cháy! Quang hợp giải phóng khí Oxygen (O₂).');
+        }
+      } else {
+        d.splint.flared = false;
+        if (dragTarget !== 'k7b23_splint' && !autoActive) {
+          d.splint.x = damp(d.splint.x, d.splint.hx, 5.5, dt); d.splint.y = damp(d.splint.y, d.splint.hy, 5.5, dt);
+        }
       }
     } else if (lid === 'k7_b28' && expId === 'tn1') {
-      if (!d.f1.inCup && Math.hypot(d.f1.x - 350, d.f1.y - 270) < 76) { d.f1.inCup = true; d.f1.x = 350; d.f1.y = 260; LabAudio.playDrop(); }
-      if (!d.f2.inCup && Math.hypot(d.f2.x - 650, d.f2.y - 270) < 76) { d.f2.inCup = true; d.f2.x = 650; d.f2.y = 260; LabAudio.playDrop(); }
-      if (!d.f1.inCup && dragTarget !== 'k7b28_f1' && !autoActive) { d.f1.x = damp(d.f1.x, d.f1.hx, 5.5, dt); d.f1.y = damp(d.f1.y, d.f1.hy, 5.5, dt); }
-      if (!d.f2.inCup && dragTarget !== 'k7b28_f2' && !autoActive) { d.f2.x = damp(d.f2.x, d.f2.hx, 5.5, dt); d.f2.y = damp(d.f2.y, d.f2.hy, 5.5, dt); }
+      if (dragTarget !== 'k7b28_f1' && !autoActive) {
+        if (Math.hypot(d.f1.x - 350, d.f1.y - 270) < 76) {
+          if (!d.f1.inCup) LabAudio.playDrop();
+          d.f1.inCup = true; d.f1.x = damp(d.f1.x, 350, 7, dt); d.f1.y = damp(d.f1.y, 260, 7, dt);
+        } else {
+          d.f1.inCup = false; d.f1.x = damp(d.f1.x, d.f1.hx, 5.5, dt); d.f1.y = damp(d.f1.y, d.f1.hy, 5.5, dt);
+        }
+      }
+      if (dragTarget !== 'k7b28_f2' && !autoActive) {
+        if (Math.hypot(d.f2.x - 650, d.f2.y - 270) < 76) {
+          if (!d.f2.inCup) LabAudio.playDrop();
+          d.f2.inCup = true; d.f2.x = damp(d.f2.x, 650, 7, dt); d.f2.y = damp(d.f2.y, 260, 7, dt);
+        } else {
+          d.f2.inCup = false; d.f2.x = damp(d.f2.x, d.f2.hx, 5.5, dt); d.f2.y = damp(d.f2.y, d.f2.hy, 5.5, dt);
+        }
+      }
       if (d.f1.inCup && d.f2.inCup) {
         d.run.in = true;
         d.dyeProgress = Math.min(1, d.dyeProgress + dt * 0.34);
@@ -355,10 +428,22 @@ const LabK7Extra = {
         }
       }
     } else if (lid === 'k7_b28' && expId === 'tn2') {
-      if (!d.b1.onPot && Math.hypot(d.b1.x - 350, d.b1.y - 248) < 88) { d.b1.onPot = true; d.b1.x = 350; d.b1.y = 248; LabAudio.playGlassClick(); }
-      if (!d.b2.onPot && Math.hypot(d.b2.x - 650, d.b2.y - 248) < 88) { d.b2.onPot = true; d.b2.x = 650; d.b2.y = 248; LabAudio.playGlassClick(); }
-      if (!d.b1.onPot && dragTarget !== 'k7b28_b1' && !autoActive) { d.b1.x = damp(d.b1.x, d.b1.hx, 5.5, dt); d.b1.y = damp(d.b1.y, d.b1.hy, 5.5, dt); }
-      if (!d.b2.onPot && dragTarget !== 'k7b28_b2' && !autoActive) { d.b2.x = damp(d.b2.x, d.b2.hx, 5.5, dt); d.b2.y = damp(d.b2.y, d.b2.hy, 5.5, dt); }
+      if (dragTarget !== 'k7b28_b1' && !autoActive) {
+        if (Math.hypot(d.b1.x - 350, d.b1.y - 248) < 88) {
+          if (!d.b1.onPot) LabAudio.playGlassClick();
+          d.b1.onPot = true; d.b1.x = damp(d.b1.x, 350, 7, dt); d.b1.y = damp(d.b1.y, 248, 7, dt);
+        } else {
+          d.b1.onPot = false; d.b1.x = damp(d.b1.x, d.b1.hx, 5.5, dt); d.b1.y = damp(d.b1.y, d.b1.hy, 5.5, dt);
+        }
+      }
+      if (dragTarget !== 'k7b28_b2' && !autoActive) {
+        if (Math.hypot(d.b2.x - 650, d.b2.y - 248) < 88) {
+          if (!d.b2.onPot) LabAudio.playGlassClick();
+          d.b2.onPot = true; d.b2.x = damp(d.b2.x, 650, 7, dt); d.b2.y = damp(d.b2.y, 248, 7, dt);
+        } else {
+          d.b2.onPot = false; d.b2.x = damp(d.b2.x, d.b2.hx, 5.5, dt); d.b2.y = damp(d.b2.y, d.b2.hy, 5.5, dt);
+        }
+      }
       if (d.b1.onPot && d.b2.onPot) {
         d.run.bagged = true;
         d.mist = Math.min(1, d.mist + dt * 0.38);
@@ -470,7 +555,9 @@ const LabK7Extra = {
         ctx.beginPath(); ctx.arc(d.splint.x - 65, d.splint.y, 2, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-      drawReadoutPill(ctx, d.splint.x, 446, d.splint.flared ? 'Bùng cháy (Khí O₂)!' : (d.splint.ember ? 'Que đóm tàn đỏ' : 'Que đóm (Châm lửa trước)'), d.splint.flared ? 'hot' : 'normal', isDark, 165);
+      if (d.splint.x > 640) {
+        drawReadoutPill(ctx, d.splint.x, 446, d.splint.flared ? 'Bùng cháy (Khí O₂)!' : (d.splint.ember ? 'Que đóm tàn đỏ' : 'Que đóm (Châm lửa trước)'), d.splint.flared ? 'hot' : 'normal', isDark, 165);
+      }
     } else if (lid === 'k7_b28' && expId === 'tn1') {
       const cups = [
         { x: 350, c: 'rgba(244,63,94,0.68)', d: 'rgba(225,29,72,0.58)', r: 244, g: 63, b: 94, fl: d.f1, lbl: 'Nước đỏ', t: 'k7b28_f1' },

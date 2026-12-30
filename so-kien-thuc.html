@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sổ kiến thức gọn — KHTN 6–9</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --line: #d1d5db;
+      --accent: #0f766e;
+      --accent-bg: #ccfbf1;
+      --phys: #1d4ed8;
+      --phys-bg: #dbeafe;
+      --chem: #b45309;
+      --chem-bg: #fef3c7;
+      --bio: #15803d;
+      --bio-bg: #dcfce7;
+      --code-bg: #f3f4f6;
+    }
+    html.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #cbd5e1;
+      --line: #334155;
+      --accent: #2dd4bf;
+      --accent-bg: #134e4a;
+      --phys: #93c5fd;
+      --phys-bg: #1e3a8a;
+      --chem: #fcd34d;
+      --chem-bg: #78350f;
+      --bio: #86efac;
+      --bio-bg: #14532d;
+      --code-bg: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 14px;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn, a.btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    html.dark .tab.active { color: #042f2e; }
+    #search {
+      flex: 1 1 180px;
+      min-width: 150px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    main {
+      padding: 14px;
+    }
+    .count {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .grade-head {
+      margin: 18px 0 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent);
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 3px;
+    }
+    .grade-head:first-of-type { margin-top: 2px; }
+    .list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 8px;
+    }
+    .item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .lesson {
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .b-phys { background: var(--phys-bg); color: var(--phys); }
+    .b-chem { background: var(--chem-bg); color: var(--chem); }
+    .b-bio  { background: var(--bio-bg);  color: var(--bio); }
+    .text {
+      margin: 0;
+      color: var(--text);
+      font-size: 12.8px;
+    }
+    .eq {
+      margin-top: 4px;
+      padding: 3px 6px;
+      background: var(--code-bg);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--text);
+      overflow-x: auto;
+    }
+    .empty {
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+    @media print {
+      header { position: static; border: none; padding: 0 0 8px; }
+      .controls, .actions, .count { display: none !important; }
+      body { background: #fff; color: #000; font-size: 11px; }
+      .list { grid-template-columns: 1fr 1fr; gap: 6px; }
+      .item { break-inside: avoid; border: 1px solid #999; padding: 6px 8px; }
+      .eq { background: #f3f4f6; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top">
+        <h1>Sổ kiến thức gọn · KHTN 6–9</h1>
+        <div class="actions">
+          <button id="themeBtn" class="btn" type="button">Giao diện tối</button>
+          <button onclick="window.print()" class="btn" type="button">In A4</button>
+          <a id="backBtn" href="./index.html" class="btn">Về phòng thí nghiệm</a>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="tabs" id="gradeTabs">
+          <button class="tab active" data-grade="all">Tất cả</button>
+          <button class="tab" data-grade="6">Lớp 6</button>
+          <button class="tab" data-grade="7">Lớp 7</button>
+          <button class="tab" data-grade="8">Lớp 8</button>
+          <button class="tab" data-grade="9">Lớp 9</button>
+        </div>
+        <div class="tabs" id="subTabs">
+          <button class="tab active" data-sub="all">Mọi môn</button>
+          <button class="tab" data-sub="phys">Vật lí</button>
+          <button class="tab" data-sub="chem">Hóa học</button>
+          <button class="tab" data-sub="bio">Sinh–Hóa</button>
+        </div>
+        <input id="search" type="search" placeholder="Tìm nhanh (vd: Ohm, CaCO₃, thấu kính)..." autocomplete="off">
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="count" class="count"></div>
+    <div id="content"></div>
+  </main>
+
+  <script>
+    const NOTES = [
+      // === LỚP 6 ===
+      { g: 6, s: 'phys', b: 'Bài 5–8 · Đo lường', t: 'Đơn vị SI: m, kg, s, °C/K. Chọn đúng GHĐ, ĐCNN; đặt mắt vuông góc vạch chia.' },
+      { g: 6, s: 'chem', b: 'Bài 10 · Chuyển thể', t: 'Rắn ⇌ lỏng (nóng chảy/đông đặc); lỏng ⇌ hơi (bay hơi/ngưng tụ); nước sôi ở 100 °C. Đều là biến đổi vật lí.' },
+      { g: 6, s: 'chem', b: 'Bài 11 · Không khí & O₂', t: 'Không khí: ~78% N₂, 21% O₂, 1% khí khác. O₂ duy trì sự cháy (bùng cháy que đóm tàn đỏ).' },
+      { g: 6, s: 'chem', b: 'Bài 12 · Vật liệu', t: 'Kim loại dẫn điện, dẫn nhiệt tốt. Nhựa, gỗ, cao su, sứ cách điện, cách nhiệt.' },
+      { g: 6, s: 'chem', b: 'Bài 13 · Đá vôi (CaCO₃)', t: 'Tác dụng acid (HCl, giấm) sủi bọt khí CO₂.', e: 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑' },
+      { g: 6, s: 'chem', b: 'Bài 16–17 · Tách chất', t: 'Lọc: huyền phù (rắn không tan). Cô cạn: chất rắn tan không bay hơi. Chiết: 2 lỏng không tan (dầu–nước).' },
+      { g: 6, s: 'phys', b: 'Bài 40–43 · Lực & Lò xo', t: 'Lực làm biến dạng hoặc đổi chuyển động. Độ dãn tỉ lệ thuận khối lượng treo.', e: 'Δl = l - l₀  |  P = 10·m (N)' },
+      { g: 6, s: 'phys', b: 'Bài 45 · Lực cản nước', t: 'Diện tích mặt cản càng lớn thì lực cản càng lớn.' },
+
+      // === LỚP 7 ===
+      { g: 7, s: 'chem', b: 'Bài 6 · Liên kết (MR)', t: 'Dung dịch ion (NaCl) dẫn điện; cộng hóa trị (đường) không dẫn điện.' },
+      { g: 7, s: 'phys', b: 'Bài 9 · Tốc độ', t: 'Đo quãng đường s, thời gian t. 1 m/s = 3,6 km/h.', e: 'v = s / t  (m/s hoặc km/h)' },
+      { g: 7, s: 'phys', b: 'Bài 12–14 · Sóng âm', t: 'Âm là dao động; truyền: rắn > lỏng > khí, không qua chân không. Biên độ → độ to (dB); tần số f → độ cao (Hz).' },
+      { g: 7, s: 'phys', b: 'Bài 15–16 · Phản xạ ánh sáng', t: 'Ánh sáng truyền thẳng trong môi trường đồng tính. Tia phản xạ nằm trong mặt phẳng tới.', e: "i' = i" },
+      { g: 7, s: 'phys', b: 'Bài 17 · Gương phẳng', t: 'Ảnh ảo, bằng vật, đối xứng với vật qua gương.', e: "d' = d" },
+      { g: 7, s: 'phys', b: 'Bài 18 · Nam châm', t: 'Tự do định hướng Bắc–Nam. Cùng cực đẩy, khác cực hút.' },
+      { g: 7, s: 'phys', b: 'Bài 19 · Từ trường & Oersted', t: 'Dây có dòng điện sinh từ trường làm lệch kim nam châm. Đường sức từ ngoài nam châm đi ra N, vào S.' },
+      { g: 7, s: 'phys', b: 'Bài 20 · Nam châm điện', t: 'Có điện mới có từ tính. Lực từ tăng khi tăng I hoặc số vòng dây.' },
+      { g: 7, s: 'bio',  b: 'Bài 24 · Quang hợp', t: 'Tạo tinh bột (làm iodine hóa xanh tím) và thải O₂ (bùng cháy tàn đóm).' },
+      { g: 7, s: 'bio',  b: 'Bài 27 · Hô hấp thực vật', t: 'Hạt nảy mầm thải CO₂ làm đục nước vôi trong.', e: 'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O' },
+      { g: 7, s: 'bio',  b: 'Bài 32 · Vận chuyển nước', t: 'Nước và muối khoáng đi từ dưới lên theo mạch gỗ; lá thoát hơi nước.' },
+
+      // === LỚP 8 ===
+      { g: 8, s: 'chem', b: 'Bài 2 · Biến đổi hóa học', t: 'Tạo chất mới. Đun nóng Fe + S thành FeS không bị nam châm hút.', e: 'Fe + S —(t°)→ FeS' },
+      { g: 8, s: 'chem', b: 'Bài 3–4 · Mol & Nồng độ', t: '1 mol khí (25 °C, 1 bar) = 24,79 L.', e: 'n = m/M | C% = (m_ct/m_dd)·100% | C_M = n/V' },
+      { g: 8, s: 'chem', b: 'Bài 5 · Bảo toàn khối lượng', t: 'Tổng khối lượng sản phẩm bằng tổng khối lượng chất tham gia.', e: 'BaCl₂ + Na₂SO₄ → BaSO₄↓ + 2NaCl' },
+      { g: 8, s: 'chem', b: 'Bài 7 · Tốc độ phản ứng', t: 'Tăng khi tăng nồng độ, nhiệt độ, diện tích tiếp xúc hoặc dùng xúc tác (MnO₂).', e: '2H₂O₂ —(MnO₂)→ 2H₂O + O₂↑' },
+      { g: 8, s: 'chem', b: 'Bài 8 · Acid', t: 'Quỳ tím hóa đỏ; tác dụng kim loại (Zn, Fe) giải phóng H₂.', e: 'Zn + 2HCl → ZnCl₂ + H₂↑' },
+      { g: 8, s: 'chem', b: 'Bài 9 · Base & pH', t: 'Quỳ tím hóa xanh, phenolphthalein hóa hồng. pH < 7: acid; = 7: trung tính; > 7: base.', e: 'NaOH + HCl → NaCl + H₂O' },
+      { g: 8, s: 'chem', b: 'Bài 10 · Oxide', t: 'Oxide acid + base → muối + H₂O. Oxide base + acid → muối + H₂O.', e: 'CuO + H₂SO₄ → CuSO₄ (xanh) + H₂O' },
+      { g: 8, s: 'chem', b: 'Bài 11 · Muối', t: 'Phản ứng trao đổi tạo kết tủa, khí hoặc H₂O.', e: 'Fe + CuSO₄ → FeSO₄ + Cu | CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄' },
+      { g: 8, s: 'phys', b: 'Bài 13–14 · Khối lượng riêng', t: 'Trọng lượng riêng d = 10D.', e: 'D = m / V  (kg/m³ hoặc g/cm³)' },
+      { g: 8, s: 'phys', b: 'Bài 15–16 · Áp suất', t: 'Áp suất chất lỏng tác dụng mọi phương, tăng theo độ sâu.', e: 'p = F / S  (Pa = N/m²)' },
+      { g: 8, s: 'phys', b: 'Bài 17 · Lực đẩy Archimedes', t: 'Bằng trọng lượng phần chất lỏng bị chiếm chỗ. Nổi khi d_vật < d_lỏng.', e: 'F_A = d · V' },
+      { g: 8, s: 'phys', b: 'Bài 18–19 · Moment & Đòn bẩy', t: 'Tác dụng quay phụ thuộc lực F và khoảng cách d tới trục quay.' },
+      { g: 8, s: 'phys', b: 'Bài 20 · Nhiễm điện', t: '2 loại điện tích (+, −); cùng dấu đẩy, trái dấu hút.' },
+      { g: 8, s: 'phys', b: 'Bài 23 · Tác dụng dòng điện', t: 'Nhiệt (dây Ni–Cr), phát sáng (LED 1 chiều), hóa học (đồng bám cực âm từ CuSO₄).' },
+      { g: 8, s: 'phys', b: 'Bài 24–25 · Đo I và U', t: 'Ampe kế mắc nối tiếp đo I (A). Vôn kế mắc song song đo U (V).' },
+      { g: 8, s: 'phys', b: 'Bài 27–29 · Nhiệt', t: 'Truyền nhiệt: dẫn nhiệt (rắn), đối lưu (lỏng/khí), bức xạ (cả chân không). Khí nở nhiều nhất, rắn ít nhất.' },
+
+      // === LỚP 9 ===
+      { g: 9, s: 'chem', b: 'Bài 18 · Kim loại + Cl₂', t: 'Tính dẻo, dẫn điện, dẫn nhiệt, ánh kim.', e: '2Na + Cl₂ → 2NaCl | 2Fe + 3Cl₂ → 2FeCl₃' },
+      { g: 9, s: 'chem', b: 'Bài 19 · Dãy hoạt động HH', t: 'K, Na, Ca, Mg, Al, Zn, Fe, Pb, (H), Cu, Ag, Au.', e: '2Na + 2H₂O → 2NaOH + H₂↑ | Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag' },
+      { g: 9, s: 'chem', b: 'Bài 23 · Alkane (Butane)', t: 'Mạch hở, chỉ liên kết đơn (CₙH₂ₙ₊₂). Cháy tạo CO₂, H₂O.', e: '2C₄H₁₀ + 13O₂ —(t°)→ 8CO₂ + 10H₂O' },
+      { g: 9, s: 'chem', b: 'Bài 24 · Alkene (Ethylene)', t: 'Có 1 liên kết đôi (CₙH₂ₙ, n≥2). Làm mất màu nước bromine.', e: 'CH₂=CH₂ + Br₂ → CH₂Br–CH₂Br' },
+      { g: 9, s: 'chem', b: 'Bài 26 · Ethylic alcohol', t: 'Cháy lửa xanh; phản ứng thế H với Na.', e: 'C₂H₅OH + Na → C₂H₅ONa + ½H₂↑' },
+      { g: 9, s: 'chem', b: 'Bài 27 · Acetic acid', t: 'Đổi đỏ quỳ tím, + Mg, CuO, NaOH, CaCO₃; tạo ester với alcohol (H₂SO₄ đặc).', e: '2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O' },
+      { g: 9, s: 'chem', b: 'Bài 29 · Glucose', t: 'Tráng bạc với AgNO₃/NH₃ ở 70–80 °C (để yên ống nghiệm).', e: 'C₆H₁₂O₆ → lớp Ag sáng' },
+      { g: 9, s: 'chem', b: 'Bài 30 · Tinh bột', t: 'Hồ tinh bột + iodine → xanh tím. Thủy phân (HCl, t°) thành glucose (mất màu xanh tím).' },
+      { g: 9, s: 'chem', b: 'Bài 31 · Protein', t: 'Đông tụ khi gặp acid hoặc đun nóng; cháy có mùi khét đặc trưng.' },
+      { g: 9, s: 'phys', b: 'Bài 2–4 · Cơ năng & Công suất', t: 'Cơ năng W = W_đ + W_t.', e: 'W_đ = ½mv² | W_t = 10mh | A = F·s | P = A/t' },
+      { g: 9, s: 'phys', b: 'Bài 5 · Khúc xạ ánh sáng', t: 'Tia sáng đổi hướng khi qua mặt phân cách 2 môi trường.', e: 'sin i / sin r = n₂ / n₁' },
+      { g: 9, s: 'phys', b: 'Bài 6 · Phản xạ toàn phần', t: 'Xảy ra khi n₁ > n₂ và i ≥ i_th. Ứng dụng: cáp quang.', e: 'sin i_th = n₂ / n₁' },
+      { g: 9, s: 'phys', b: 'Bài 7 · Lăng kính', t: 'Tán sắc ánh sáng trắng thành cầu vồng (đỏ lệch ít nhất, tím nhiều nhất).' },
+      { g: 9, s: 'phys', b: 'Bài 8–10 · Thấu kính & Kính lúp', t: 'TKHT: rìa mỏng. TKPK: rìa dày. Silbermann (h′=h):', e: 'd = d′ = 2f → f = (d + d′)/4 | G = 25/f' },
+      { g: 9, s: 'phys', b: 'Bài 11 · Định luật Ohm', t: 'I tỉ lệ thuận U, tỉ lệ nghịch R.', e: 'I = U / R  |  R = ρ·(l / S)' },
+      { g: 9, s: 'phys', b: 'Bài 12 · Mạch nối tiếp & song song', t: 'Nối tiếp: I bằng nhau, R cộng. Song song: U bằng nhau.', e: 'NT: R = R₁+R₂  |  SS: 1/R = 1/R₁+1/R₂' },
+      { g: 9, s: 'phys', b: 'Bài 13 · Công suất điện', t: 'Năng lượng điện W = U·I·t (J hoặc kWh).', e: 'P = U·I = I²R = U²/R' },
+      { g: 9, s: 'phys', b: 'Bài 14 · Cảm ứng điện từ', t: 'Xuất hiện dòng điện cảm ứng khi số đường sức từ qua cuộn dây kín biến thiên. Quay nam châm tạo dòng xoay chiều.' }
+    ];
+
+    const SUB_LABEL = { phys: ['Vật lí', 'b-phys'], chem: ['Hóa học', 'b-chem'], bio: ['Sinh–Hóa', 'b-bio'] };
+    let grade = 'all', sub = 'all', q = '';
+
+    const contentEl = document.getElementById('content');
+    const countEl = document.getElementById('count');
+    const searchEl = document.getElementById('search');
+    const themeBtn = document.getElementById('themeBtn');
+
+    function norm(s) {
+      return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      const nq = norm(q.trim());
+      const filtered = NOTES.filter(item => {
+        if (grade !== 'all' && String(item.g) !== grade) return false;
+        if (sub !== 'all' && item.s !== sub) return false;
+        if (nq) {
+          const hay = norm(item.b + ' ' + item.t + ' ' + (item.e || ''));
+          if (!hay.includes(nq)) return false;
+        }
+        return true;
+      });
+
+      countEl.textContent = filtered.length + ' / ' + NOTES.length + ' mục kiến thức';
+      if (!filtered.length) {
+        contentEl.innerHTML = '<div class="empty">Không tìm thấy mục nào khớp.</div>';
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(it => { (groups[it.g] ||= []).push(it); });
+      contentEl.innerHTML = Object.keys(groups).sort().map(g => {
+        const cards = groups[g].map(it => {
+          const [label, cls] = SUB_LABEL[it.s];
+          const eqHtml = it.e ? `<div class="eq">${esc(it.e)}</div>` : '';
+          return `<article class="item">
+            <div class="meta">
+              <span class="lesson">${esc(it.b)}</span>
+              <span class="badge ${cls}">${label}</span>
+            </div>
+            <p class="text">${esc(it.t)}</p>${eqHtml}
+          </article>`;
+        }).join('');
+        return `<h2 class="grade-head">Lớp ${g}</h2><div class="list">${cards}</div>`;
+      }).join('');
+    }
+
+    function bindTabs(containerId, setter) {
+      const box = document.getElementById(containerId);
+      box.addEventListener('click', e => {
+        const btn = e.target.closest('button.tab');
+        if (!btn) return;
+        box.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        setter(btn.dataset.grade || btn.dataset.sub);
+        render();
+      });
+    }
+
+    bindTabs('gradeTabs', v => { grade = v; });
+    bindTabs('subTabs', v => { sub = v; });
+    searchEl.addEventListener('input', e => { q = e.target.value; render(); });
+
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      themeBtn.textContent = dark ? 'Giao diện sáng' : 'Giao diện tối';
+    }
+    const savedDark = localStorage.getItem('so_gon_dark') === '1';
+    applyTheme(savedDark);
+    themeBtn.addEventListener('click', () => {
+      const next = !document.documentElement.classList.contains('dark');
+      localStorage.setItem('so_gon_dark', next ? '1' : '0');
+      applyTheme(next);
+    });
+
+    const backBtn = document.getElementById('backBtn');
+    if (backBtn && window.parent && window.parent !== window) {
+      backBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        try {
+          if (typeof window.parent.toggleKnowledgeSheet === 'function') {
+            window.parent.toggleKnowledgeSheet(false);
+          }
+        } catch (err) {}
+      });
+    }
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'sinholab-theme') {
+        applyTheme(!!e.data.dark);
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

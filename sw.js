@@ -11,6 +11,7 @@ const CACHE_VERSION = 'sinholab-offline-v1';
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './so-kien-thuc.html',
   './styles.css',
   './manifest.json',
   './assets/favicon.svg',
